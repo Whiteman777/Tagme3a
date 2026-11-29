@@ -277,6 +277,25 @@ class _ProductBody extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
+            Builder(builder: (context) {
+              final avg = product.priceHistory
+                  .map((p) => p.price)
+                  .reduce((a, b) => a + b) ~/
+                  product.priceHistory.length;
+              final diff = ((avg - product.price) * 100 / avg).round();
+              if (diff <= 0) return const SizedBox.shrink();
+              return Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: Text(
+                  'أقل من متوسط 30 يوم بنسبة $diff%',
+                  style: const TextStyle(
+                    color: AppColors.success,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              );
+            }),
             Container(
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
