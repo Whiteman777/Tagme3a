@@ -779,7 +779,7 @@ class _BottomCta extends StatelessWidget {
                 child: LimeButton(
                   label: product.isLaptop
                       ? 'أضف اللابتوب للمقارنة'
-                      : 'أضف إلى التجميعة',
+                      : 'أضف إلى التجميعة · ${formatEgp(product.price)}',
                   icon: product.isLaptop
                       ? Icons.compare_arrows_rounded
                       : Icons.add_rounded,
