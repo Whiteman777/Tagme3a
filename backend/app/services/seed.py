@@ -86,6 +86,17 @@ PRODUCTS = [
         {"wattage": 750, "efficiency": "Gold", "form_factor": "ATX"},
     ),
     (
+        "cooler-peerless-assassin-120-se", ProductCategory.COOLER, "Thermalright",
+        "Peerless Assassin 120 SE",
+        "Thermalright Peerless Assassin 120 SE", "ثيرمالرايت بيرليس أسسين 120 إس إي",
+        {
+            "type": "air",
+            "sockets": "AM4,AM5,LGA1200,LGA1700,LGA1851",
+            "height_mm": 155,
+            "tdp_rating": 220,
+        },
+    ),
+    (
         "case-nzxt-h5", ProductCategory.CASE, "NZXT", "H5 Flow",
         "NZXT H5 Flow Mid Tower", "إن زد إكس تي H5",
         {"form_factor": "ATX", "max_gpu_mm": 365, "max_cooler_mm": 165},
@@ -119,6 +130,7 @@ BASE_PRICES = {
     "ddr5-16g-6000": 2600,
     "ddr5-32g-6000": 4900,
     "psu-750w-gold": 4300,
+    "cooler-peerless-assassin-120-se": 2500,
     "case-nzxt-h5": 3900,
     "ssd-1tb-nvme": 3100,
     "laptop-legion-5": 48900,

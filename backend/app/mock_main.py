@@ -27,6 +27,15 @@ from app import mock_data
 from app.models.catalog import ProductCategory
 from app.models.user import UserRole
 from app.schemas.auth import AuthSyncIn, UserRead
+from app.schemas.builder import (
+    BuildOptimizeRequest,
+    BuildOptimizeResponse,
+    BuildReport,
+    BuildValidateRequest,
+    SavedBuildCreate,
+    SavedBuildRead,
+    SavedBuildUpdate,
+)
 from app.schemas.catalog import (
     BestOffer,
     MerchantRead,
@@ -39,6 +48,9 @@ from app.schemas.catalog import (
     ProductUpdate,
     SortOption,
 )
+from app.services.builder import PricedComponent, build_result, optimize_from_components
+from app.services.builds import report_from_result
+from app.services.compatibility import BUILDER_CATEGORIES, CATEGORY_ORDER
 from app.services.pricing import best_offer_reason, rank_offers
 
 API_PREFIX = "/api/v1"
@@ -64,13 +76,27 @@ class MockUser:
 
 
 @dataclass
+class MockSavedBuild:
+    id: int
+    owner_token: str
+    name: str
+    product_ids: list[int]
+    total_egp: Decimal | None
+    compatibility: dict
+    created_at: datetime
+    updated_at: datetime
+
+
+@dataclass
 class MockState:
     """Per-app mutable state; a fresh copy is created by :func:`create_app`."""
 
     products: list[mock_data.MockProduct]
     price_history: dict[int, list[PricePoint]]
     users: dict[str, MockUser]
+    builds: list[MockSavedBuild]
     next_product_id: int
+    next_build_id: int
 
 
 def _new_state() -> MockState:
@@ -79,7 +105,9 @@ def _new_state() -> MockState:
         products=products,
         price_history=deepcopy(mock_data.PRICE_HISTORY),
         users={},
+        builds=[],
         next_product_id=max(p.id for p in products) + 1,
+        next_build_id=1,
     )
 
 
@@ -193,6 +221,94 @@ def _to_detail(state: MockState, product: mock_data.MockProduct) -> ProductDetai
             sponsored=False,
         )
     return detail
+
+
+def _priced_component(product: mock_data.MockProduct) -> PricedComponent:
+    best, _ = rank_offers(product.offers)  # type: ignore[arg-type]
+    if best is None:
+        return PricedComponent(product=product, price_egp=None)
+    return PricedComponent(
+        product=product,
+        price_egp=best.price_egp,
+        merchant_key=best.merchant.key,
+        offer_url=best.url,
+    )
+
+
+def _select_components(state: MockState, product_ids: list[int]) -> list[PricedComponent]:
+    unique_ids = list(dict.fromkeys(product_ids))
+    if not unique_ids:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Select at least one component.",
+        )
+    if len(unique_ids) != len(product_ids):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="The same product id cannot be selected twice.",
+        )
+
+    active = {product.id: product for product in state.products if product.is_active}
+    missing = sorted(set(unique_ids) - set(active))
+    if missing:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=f"Unknown or inactive product id(s): {', '.join(map(str, missing))}",
+        )
+
+    components: list[PricedComponent] = []
+    categories: set[ProductCategory] = set()
+    for product_id in unique_ids:
+        product = active[product_id]
+        if product.category not in BUILDER_CATEGORIES:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=(
+                    f"{product.name} is a {product.category.value} product and cannot be "
+                    "used in a PC build."
+                ),
+            )
+        if product.category in categories:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail=f"Only one {product.category.value} component can be selected.",
+            )
+        categories.add(product.category)
+        components.append(_priced_component(product))
+
+    return sorted(
+        components,
+        key=lambda item: (CATEGORY_ORDER[item.product.category], item.product.id),
+    )
+
+
+def _saved_report(state: MockState, row: MockSavedBuild) -> BuildReport:
+    try:
+        components = _select_components(state, row.product_ids)
+    except HTTPException:
+        return BuildReport.model_validate(row.compatibility)
+    return report_from_result(build_result(components))
+
+
+def _to_saved_read(row: MockSavedBuild, report: BuildReport) -> SavedBuildRead:
+    return SavedBuildRead(
+        id=row.id,
+        name=row.name,
+        product_ids=list(row.product_ids),
+        created_at=row.created_at,
+        updated_at=row.updated_at,
+        report=report,
+    )
+
+
+def _require_savable(report: BuildReport) -> None:
+    if not report.complete or not report.compatible:
+        messages = [issue.message for issue in report.issues if issue.severity == "error"]
+        messages += [issue.message for issue in report.issues if issue.code == "MISSING_COMPONENT"]
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Only a complete compatible build can be saved. " + " ".join(messages),
+        )
 
 
 router = APIRouter(prefix=API_PREFIX)
@@ -403,6 +519,160 @@ async def delete_product(
     state.products.remove(product)
     for offer in product.offers:
         state.price_history.pop(offer.id, None)
+
+
+@router.post(
+    "/builder/validate",
+    response_model=BuildReport,
+    tags=["builder"],
+    summary="Check a selection for compatibility and price it",
+)
+async def validate_build(request: Request, data: BuildValidateRequest) -> BuildReport:
+    components = _select_components(_state(request), data.product_ids)
+    return report_from_result(build_result(components))
+
+
+@router.post(
+    "/builder/optimize",
+    response_model=BuildOptimizeResponse,
+    tags=["builder"],
+    summary="Suggest compatible builds inside a budget",
+)
+async def optimize_build(request: Request, data: BuildOptimizeRequest) -> BuildOptimizeResponse:
+    state = _state(request)
+    components = [
+        _priced_component(product)
+        for product in state.products
+        if product.is_active and product.category in BUILDER_CATEGORIES
+    ]
+    results = optimize_from_components(
+        components,
+        budget_egp=data.budget_egp,
+        use_case=data.use_case,
+        max_results=data.max_results,
+    )
+    return BuildOptimizeResponse(
+        budget_egp=data.budget_egp,
+        use_case=data.use_case,
+        builds=[report_from_result(result) for result in results],
+    )
+
+
+@router.post(
+    "/builder/builds",
+    response_model=SavedBuildRead,
+    tags=["builder"],
+    status_code=status.HTTP_201_CREATED,
+    summary="Save a complete compatible build",
+)
+async def save_build(
+    request: Request,
+    data: SavedBuildCreate,
+    user: MockUser = Depends(mock_current_user),
+) -> SavedBuildRead:
+    state = _state(request)
+    components = _select_components(state, data.product_ids)
+    report = report_from_result(build_result(components))
+    _require_savable(report)
+    now = datetime.now(UTC)
+    row = MockSavedBuild(
+        id=state.next_build_id,
+        owner_token=user.firebase_uid,
+        name=data.name,
+        product_ids=list(dict.fromkeys(data.product_ids)),
+        total_egp=report.total_egp,
+        compatibility=report.model_dump(mode="json"),
+        created_at=now,
+        updated_at=now,
+    )
+    state.next_build_id += 1
+    state.builds.append(row)
+    return _to_saved_read(row, report)
+
+
+def _user_build(state: MockState, user: MockUser, build_id: int) -> MockSavedBuild:
+    row = next(
+        (
+            build
+            for build in state.builds
+            if build.id == build_id and build.owner_token == user.firebase_uid
+        ),
+        None,
+    )
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Saved build not found")
+    return row
+
+
+@router.get(
+    "/builder/builds",
+    response_model=list[SavedBuildRead],
+    tags=["builder"],
+    summary="List the current user's saved builds",
+)
+async def list_builds(
+    request: Request, user: MockUser = Depends(mock_current_user)
+) -> list[SavedBuildRead]:
+    state = _state(request)
+    rows = [row for row in state.builds if row.owner_token == user.firebase_uid]
+    rows.sort(key=lambda row: (row.created_at, row.id), reverse=True)
+    return [_to_saved_read(row, _saved_report(state, row)) for row in rows]
+
+
+@router.get(
+    "/builder/builds/{build_id}",
+    response_model=SavedBuildRead,
+    tags=["builder"],
+    summary="Read one saved build with live pricing",
+)
+async def read_build(
+    request: Request, build_id: int, user: MockUser = Depends(mock_current_user)
+) -> SavedBuildRead:
+    state = _state(request)
+    row = _user_build(state, user, build_id)
+    return _to_saved_read(row, _saved_report(state, row))
+
+
+@router.patch(
+    "/builder/builds/{build_id}",
+    response_model=SavedBuildRead,
+    tags=["builder"],
+    summary="Rename or replace the components of a saved build",
+)
+async def patch_build(
+    request: Request,
+    build_id: int,
+    data: SavedBuildUpdate,
+    user: MockUser = Depends(mock_current_user),
+) -> SavedBuildRead:
+    state = _state(request)
+    row = _user_build(state, user, build_id)
+    fields = data.model_dump(exclude_unset=True)
+    if fields.get("name") is not None:
+        row.name = fields["name"]
+    if fields.get("product_ids") is not None:
+        components = _select_components(state, fields["product_ids"])
+        report = report_from_result(build_result(components))
+        _require_savable(report)
+        row.product_ids = list(dict.fromkeys(fields["product_ids"]))
+        row.total_egp = report.total_egp
+        row.compatibility = report.model_dump(mode="json")
+    row.updated_at = datetime.now(UTC)
+    return _to_saved_read(row, _saved_report(state, row))
+
+
+@router.delete(
+    "/builder/builds/{build_id}",
+    tags=["builder"],
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete one of the current user's saved builds",
+)
+async def remove_build(
+    request: Request, build_id: int, user: MockUser = Depends(mock_current_user)
+) -> None:
+    state = _state(request)
+    row = _user_build(state, user, build_id)
+    state.builds.remove(row)
 
 
 def create_app() -> FastAPI:

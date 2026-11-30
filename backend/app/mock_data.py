@@ -77,7 +77,7 @@ CATALOG: list[CatalogEntry] = [
         "AMD Ryzen 5 7600",
         "إيه إم دي رايزن 5 7600",
         8900,
-        {"socket": "AM5", "cores": 6, "tdp": 65},
+        {"socket": "AM5", "cores": 6, "tdp": 65, "memory": "DDR5"},
     ),
     CatalogEntry(
         "intel-i5-14600kf",
@@ -87,7 +87,7 @@ CATALOG: list[CatalogEntry] = [
         "Intel Core i5-14600KF",
         "إنتل كور i5-14600KF",
         12900,
-        {"socket": "LGA1700", "cores": 14, "tdp": 125},
+        {"socket": "LGA1700", "cores": 14, "tdp": 125, "memory": "DDR5"},
     ),
     CatalogEntry(
         "ryzen-7-7800x3d",
@@ -97,7 +97,7 @@ CATALOG: list[CatalogEntry] = [
         "AMD Ryzen 7 7800X3D",
         "إيه إم دي رايزن 7 7800X3D",
         16900,
-        {"socket": "AM5", "cores": 8, "tdp": 120},
+        {"socket": "AM5", "cores": 8, "tdp": 120, "memory": "DDR5"},
     ),
     CatalogEntry(
         "rtx-4060-windforce",
@@ -107,7 +107,7 @@ CATALOG: list[CatalogEntry] = [
         "Gigabyte GeForce RTX 4060 Windforce 8G",
         "جيجابايت RTX 4060 ويندفورس 8 جيجا",
         18400,
-        {"vram": "8GB", "tdp": 115},
+        {"vram": "8GB", "tdp": 115, "length_mm": 272},
     ),
     CatalogEntry(
         "rtx-4070-super",
@@ -117,7 +117,7 @@ CATALOG: list[CatalogEntry] = [
         "MSI GeForce RTX 4070 SUPER Ventus 12G",
         "إم إس آي RTX 4070 SUPER 12 جيجا",
         31900,
-        {"vram": "12GB", "tdp": 220},
+        {"vram": "12GB", "tdp": 220, "length_mm": 308},
     ),
     CatalogEntry(
         "rx-7800-xt",
@@ -127,7 +127,7 @@ CATALOG: list[CatalogEntry] = [
         "Sapphire Radeon RX 7800 XT Pulse 16G",
         "سافاير RX 7800 XT 16 جيجا",
         26900,
-        {"vram": "16GB", "tdp": 263},
+        {"vram": "16GB", "tdp": 263, "length_mm": 320},
     ),
     CatalogEntry(
         "b650m-k",
@@ -137,7 +137,7 @@ CATALOG: list[CatalogEntry] = [
         "ASUS PRIME B650M-K",
         "أسوس PRIME B650M-K",
         6100,
-        {"socket": "AM5", "form_factor": "mATX"},
+        {"socket": "AM5", "memory": "DDR5", "form_factor": "mATX"},
     ),
     CatalogEntry(
         "z790-a",
@@ -147,7 +147,7 @@ CATALOG: list[CatalogEntry] = [
         "MSI PRO Z790-A DDR5",
         "إم إس آي PRO Z790-A",
         10500,
-        {"socket": "LGA1700", "form_factor": "ATX"},
+        {"socket": "LGA1700", "memory": "DDR5", "form_factor": "ATX"},
     ),
     CatalogEntry(
         "ddr5-16g-6000",
@@ -177,7 +177,22 @@ CATALOG: list[CatalogEntry] = [
         "Seasonic Focus GX-750 750W Gold",
         "سيزونيك 750 واط جولد",
         4300,
-        {"wattage": 750, "efficiency": "Gold"},
+        {"wattage": 750, "efficiency": "Gold", "form_factor": "ATX"},
+    ),
+    CatalogEntry(
+        "cooler-peerless-assassin-120-se",
+        ProductCategory.COOLER,
+        "Thermalright",
+        "Peerless Assassin 120 SE",
+        "Thermalright Peerless Assassin 120 SE",
+        "ثيرمالرايت بيرليس أسسين 120 إس إي",
+        2500,
+        {
+            "type": "air",
+            "sockets": "AM4,AM5,LGA1200,LGA1700,LGA1851",
+            "height_mm": 155,
+            "tdp_rating": 220,
+        },
     ),
     CatalogEntry(
         "case-nzxt-h5",
@@ -187,7 +202,7 @@ CATALOG: list[CatalogEntry] = [
         "NZXT H5 Flow Mid Tower",
         "إن زد إكس تي H5",
         3900,
-        {"max_gpu_mm": 365},
+        {"form_factor": "ATX", "max_gpu_mm": 365, "max_cooler_mm": 165},
     ),
     CatalogEntry(
         "ssd-1tb-nvme",

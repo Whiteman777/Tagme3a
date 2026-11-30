@@ -223,6 +223,17 @@ Laptop recommender · Alerts · Auth · Profile/Saved builds.
 - Saved builds API.
 - **Exit:** `/builder/validate` and `/builder/optimize` return compatible builds within budget.
 
+> **Status (2026-11-30):** implemented on `backend` (runbook: `backend/M4.md`).
+> Deterministic rules cover CPU/board socket, DDR generation, case form factor,
+> GPU length, cooler height/socket/TDP, PSU headroom and M.2/SATA storage.
+> `/builder/validate` and `/builder/optimize` are public; saved builds are
+> owner-scoped and require a complete compatible selection. Migration `0005` adds
+> the `builds` table. The seed adds one curated cooler, bringing the development
+> catalog to 16 products. A local PostgreSQL 18 smoke validated the demo build at
+> EGP 49,800 and returned three compatible EGP 60,000 gaming builds. No AI model
+> participates in compatibility, ranking or pricing; sparse scraped specs surface
+> as warnings instead of guessed values.
+
 ### M5 — Laptop Recommender
 
 - Scoring weights per use-case (gaming/engineering/editing/3D/student) + budget tiers.

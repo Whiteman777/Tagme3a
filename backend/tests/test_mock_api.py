@@ -67,7 +67,7 @@ async def test_list_search_and_filters(client: AsyncClient) -> None:
     page = await client.get("/api/v1/products")
     assert page.status_code == 200
     body = page.json()
-    assert body["total"] == 15
+    assert body["total"] == 16
     assert body["search_backend"] == "memory"
     assert body["items"][0]["lowest_price_egp"] is not None
 
@@ -85,7 +85,7 @@ async def test_list_search_and_filters(client: AsyncClient) -> None:
     assert prices == sorted(prices, reverse=True)
 
     paged = await client.get("/api/v1/products", params={"page": 2, "page_size": 5})
-    assert paged.json()["total"] == 15
+    assert paged.json()["total"] == 16
     assert len(paged.json()["items"]) == 5
     assert paged.json()["page"] == 2
 
@@ -155,4 +155,95 @@ async def test_admin_role_behavior(client: AsyncClient) -> None:
     assert deleted.status_code == 204
 
     gone = await client.get("/api/v1/products/test-part")
+    assert gone.status_code == 404
+
+
+async def _component_ids(client: AsyncClient) -> dict[str, int]:
+    page = await client.get("/api/v1/products", params={"page_size": 100})
+    return {item["slug"]: item["id"] for item in page.json()["items"]}
+
+
+def _full_build(ids: dict[str, int]) -> list[int]:
+    return [
+        ids["ryzen-5-7600"],
+        ids["b650m-k"],
+        ids["ddr5-16g-6000"],
+        ids["rtx-4060-windforce"],
+        ids["ssd-1tb-nvme"],
+        ids["case-nzxt-h5"],
+        ids["cooler-peerless-assassin-120-se"],
+        ids["psu-750w-gold"],
+    ]
+
+
+async def test_builder_validate_and_optimize(client: AsyncClient) -> None:
+    ids = await _component_ids(client)
+
+    validated = await client.post(
+        "/api/v1/builder/validate", json={"product_ids": _full_build(ids)}
+    )
+    assert validated.status_code == 200, validated.text
+    body = validated.json()
+    assert body["compatible"] is True
+    assert body["complete"] is True
+    assert Decimal(body["total_egp"]) > 0
+
+    optimized = await client.post(
+        "/api/v1/builder/optimize",
+        json={"budget_egp": "60000", "use_case": "gaming", "max_results": 2},
+    )
+    assert optimized.status_code == 200, optimized.text
+    builds = optimized.json()["builds"]
+    assert len(builds) >= 1
+    assert all(build["compatible"] for build in builds)
+    assert all(Decimal(build["total_egp"]) <= Decimal("60000") for build in builds)
+
+    incompatible = await client.post(
+        "/api/v1/builder/validate",
+        json={"product_ids": [ids["ryzen-5-7600"], ids["z790-a"]]},
+    )
+    assert incompatible.status_code == 200
+    assert incompatible.json()["compatible"] is False
+
+    rejected = await client.post("/api/v1/builder/validate", json={"product_ids": [9999]})
+    assert rejected.status_code == 422
+
+
+async def test_saved_builds_are_owner_scoped(client: AsyncClient) -> None:
+    ids = await _component_ids(client)
+
+    created = await client.post(
+        "/api/v1/builder/builds",
+        headers=auth(USER_TOKEN),
+        json={"name": "Mock gaming build", "product_ids": _full_build(ids)},
+    )
+    assert created.status_code == 201, created.text
+    build_id = created.json()["id"]
+
+    listed = await client.get("/api/v1/builder/builds", headers=auth(USER_TOKEN))
+    assert [item["id"] for item in listed.json()] == [build_id]
+
+    hidden = await client.get(f"/api/v1/builder/builds/{build_id}", headers=auth("another-token"))
+    assert hidden.status_code == 404
+    hidden_list = await client.get("/api/v1/builder/builds", headers=auth("another-token"))
+    assert hidden_list.json() == []
+
+    renamed = await client.patch(
+        f"/api/v1/builder/builds/{build_id}",
+        headers=auth(USER_TOKEN),
+        json={"name": "Renamed mock build"},
+    )
+    assert renamed.status_code == 200
+    assert renamed.json()["name"] == "Renamed mock build"
+
+    incomplete = await client.post(
+        "/api/v1/builder/builds",
+        headers=auth(USER_TOKEN),
+        json={"name": "Draft", "product_ids": [ids["ryzen-5-7600"]]},
+    )
+    assert incomplete.status_code == 422
+
+    deleted = await client.delete(f"/api/v1/builder/builds/{build_id}", headers=auth(USER_TOKEN))
+    assert deleted.status_code == 204
+    gone = await client.get(f"/api/v1/builder/builds/{build_id}", headers=auth(USER_TOKEN))
     assert gone.status_code == 404

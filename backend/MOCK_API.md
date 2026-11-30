@@ -21,6 +21,13 @@ Interactive docs: <http://127.0.0.1:8001/docs>
 | `GET` | `/api/v1/products/merchants` | no | Active merchants |
 | `GET` | `/api/v1/products/{slug}` | no | Ranked offers + best offer + price history |
 | `GET` | `/api/v1/products/{product_id}/price-history` | no | `limit` (1–500) |
+| `POST` | `/api/v1/builder/validate` | no | Compatibility report + priced total for component ids |
+| `POST` | `/api/v1/builder/optimize` | no | Budget + use case → deterministic compatible builds |
+| `POST` | `/api/v1/builder/builds` | yes | Save a complete compatible build |
+| `GET` | `/api/v1/builder/builds` | yes | Current user's saved builds |
+| `GET` | `/api/v1/builder/builds/{id}` | yes | One saved build with live prices |
+| `PATCH` | `/api/v1/builder/builds/{id}` | yes | Rename or replace components |
+| `DELETE` | `/api/v1/builder/builds/{id}` | yes | Delete; other users get 404 |
 | `POST` | `/api/v1/auth/sync` | yes | Fill empty profile fields |
 | `GET` | `/api/v1/auth/me` | yes | Current in-memory profile |
 | `POST` | `/api/v1/admin/products` | admin | 201 / 409 on duplicate slug |
@@ -43,11 +50,14 @@ curl -H 'Authorization: Bearer mock-admin-token' http://127.0.0.1:8001/api/v1/au
 
 ## Behaviour notes
 
-- 15 products across CPU/GPU/motherboard/RAM/PSU/case/storage/laptop, each with
-  four merchant offers and three price-history points per offer.
+- 16 products across CPU/GPU/motherboard/RAM/PSU/case/cooler/storage/laptop,
+  each with four merchant offers and three price-history points per offer.
 - Best-offer selection reuses the **production** `app.services.pricing` rules:
   cheapest in-stock, fresh, high-confidence offer. Amazon offers are deliberately
   out of stock so the eligibility gate is visible.
+- Builder validate/optimize and saved builds reuse the **production**
+  compatibility and optimizer code. Saved builds are scoped to the demo bearer
+  token; a different token cannot read or delete them.
 - Arabic search terms work (e.g. `q=جيجابايت`).
 - State lives per app process; restart resets all catalog edits and profiles.
 - `create_app()` from `app.mock_main` returns a fresh isolated instance, used by
