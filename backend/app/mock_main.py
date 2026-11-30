@@ -48,10 +48,17 @@ from app.schemas.catalog import (
     ProductUpdate,
     SortOption,
 )
+from app.schemas.laptop import LaptopRecommendResponse, LaptopUseCase
 from app.services.builder import PricedComponent, build_result, optimize_from_components
 from app.services.builds import report_from_result
 from app.services.compatibility import BUILDER_CATEGORIES, CATEGORY_ORDER
 from app.services.pricing import best_offer_reason, rank_offers
+from app.services.recommender import (
+    SCORING_VERSION,
+    LaptopCandidate,
+    budget_tier,
+    recommend_laptops_from_candidates,
+)
 
 API_PREFIX = "/api/v1"
 ADMIN_TOKENS = {"mock-admin-token", "admin"}
@@ -309,6 +316,27 @@ def _require_savable(report: BuildReport) -> None:
             status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Only a complete compatible build can be saved. " + " ".join(messages),
         )
+
+
+def _laptop_candidates(state: MockState) -> tuple[list[LaptopCandidate], int]:
+    candidates: list[LaptopCandidate] = []
+    unpriced = 0
+    for product in state.products:
+        if not product.is_active or product.category != ProductCategory.LAPTOP:
+            continue
+        best, _ = rank_offers(product.offers)  # type: ignore[arg-type]
+        if best is None:
+            unpriced += 1
+            continue
+        candidates.append(
+            LaptopCandidate(
+                product=product,
+                price_egp=best.price_egp,
+                merchant_key=best.merchant.key,
+                offer_url=best.url,
+            )
+        )
+    return candidates, unpriced
 
 
 router = APIRouter(prefix=API_PREFIX)
@@ -673,6 +701,38 @@ async def remove_build(
     state = _state(request)
     row = _user_build(state, user, build_id)
     state.builds.remove(row)
+
+
+@router.get(
+    "/laptops/recommend",
+    response_model=LaptopRecommendResponse,
+    tags=["laptops"],
+    summary="Rank laptops for a use case inside a budget",
+)
+async def recommend_laptops_endpoint(
+    request: Request,
+    use_case: LaptopUseCase = Query(description="Target workload"),
+    budget: Decimal = Query(gt=0, le=Decimal("10000000"), description="Maximum price in EGP"),
+    limit: int = Query(default=3, ge=1, le=10),
+) -> LaptopRecommendResponse:
+    candidates, unpriced = _laptop_candidates(_state(request))
+    result = recommend_laptops_from_candidates(
+        candidates,
+        use_case=use_case,
+        budget_egp=budget,
+        limit=limit,
+        unpriced_candidates=unpriced,
+    )
+    return LaptopRecommendResponse(
+        use_case=use_case,
+        budget_egp=budget,
+        budget_tier=budget_tier(budget),
+        scoring_version=SCORING_VERSION,
+        total_candidates=result.total_candidates,
+        insufficient_data=result.insufficient_data,
+        unpriced_candidates=result.unpriced_candidates,
+        recommendations=list(result.recommendations),
+    )
 
 
 def create_app() -> FastAPI:

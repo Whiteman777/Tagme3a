@@ -21,6 +21,7 @@ Interactive docs: <http://127.0.0.1:8001/docs>
 | `GET` | `/api/v1/products/merchants` | no | Active merchants |
 | `GET` | `/api/v1/products/{slug}` | no | Ranked offers + best offer + price history |
 | `GET` | `/api/v1/products/{product_id}/price-history` | no | `limit` (1–500) |
+| `GET` | `/api/v1/laptops/recommend` | no | `use_case`, `budget`, `limit` (1–10) → ranked, explained laptops |
 | `POST` | `/api/v1/builder/validate` | no | Compatibility report + priced total for component ids |
 | `POST` | `/api/v1/builder/optimize` | no | Budget + use case → deterministic compatible builds |
 | `POST` | `/api/v1/builder/builds` | yes | Save a complete compatible build |
@@ -50,7 +51,7 @@ curl -H 'Authorization: Bearer mock-admin-token' http://127.0.0.1:8001/api/v1/au
 
 ## Behaviour notes
 
-- 16 products across CPU/GPU/motherboard/RAM/PSU/case/cooler/storage/laptop,
+- 18 products across CPU/GPU/motherboard/RAM/PSU/case/cooler/storage/laptop,
   each with four merchant offers and three price-history points per offer.
 - Best-offer selection reuses the **production** `app.services.pricing` rules:
   cheapest in-stock, fresh, high-confidence offer. Amazon offers are deliberately
@@ -58,6 +59,9 @@ curl -H 'Authorization: Bearer mock-admin-token' http://127.0.0.1:8001/api/v1/au
 - Builder validate/optimize and saved builds reuse the **production**
   compatibility and optimizer code. Saved builds are scoped to the demo bearer
   token; a different token cannot read or delete them.
+- Laptop recommendations reuse the **production** `app.services.recommender`
+  weights, tier tables and pricing gates, so the mock ranking matches a freshly
+  seeded PostgreSQL catalog.
 - Arabic search terms work (e.g. `q=جيجابايت`).
 - State lives per app process; restart resets all catalog edits and profiles.
 - `create_app()` from `app.mock_main` returns a fresh isolated instance, used by

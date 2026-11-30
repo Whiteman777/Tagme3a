@@ -240,6 +240,18 @@ Laptop recommender · Alerts · Auth · Profile/Saved builds.
 - `/laptops/recommend` API.
 - **Exit:** recommendations ranked and explained via API.
 
+> **Status (2026-11-30):** implemented on `backend` (runbook: `backend/M5.md`).
+> `GET /api/v1/laptops/recommend` ranks laptops for gaming, engineering, editing,
+> 3D and student use cases. Seven curated signals (CPU, GPU, RAM, storage,
+> display, portability, battery) are normalised and weighted per use case with
+> fixed weights; CPU/GPU tiers come from curated tables, not AI. Missing specs
+> reduce reported coverage, produce warnings, and exclude rows below 40% instead
+> of guessing. Prices reuse the production in-stock/fresh/confidence gates.
+> Four curated laptops with complete specs bring the development catalog to 18
+> products. A clean PostgreSQL 18 run returned the Legion 5 first for EGP 60,000
+> gaming and the TUF A15 first for student because battery and portability weigh
+> more. The mock API shares the same recommender.
+
 ### M6 — Alerts & Release Polish
 
 - FCM device-token registration and price-drop alert delivery from the backend.

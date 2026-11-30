@@ -67,7 +67,7 @@ async def test_list_search_and_filters(client: AsyncClient) -> None:
     page = await client.get("/api/v1/products")
     assert page.status_code == 200
     body = page.json()
-    assert body["total"] == 16
+    assert body["total"] == 18
     assert body["search_backend"] == "memory"
     assert body["items"][0]["lowest_price_egp"] is not None
 
@@ -85,7 +85,7 @@ async def test_list_search_and_filters(client: AsyncClient) -> None:
     assert prices == sorted(prices, reverse=True)
 
     paged = await client.get("/api/v1/products", params={"page": 2, "page_size": 5})
-    assert paged.json()["total"] == 16
+    assert paged.json()["total"] == 18
     assert len(paged.json()["items"]) == 5
     assert paged.json()["page"] == 2
 
@@ -247,3 +247,36 @@ async def test_saved_builds_are_owner_scoped(client: AsyncClient) -> None:
     assert deleted.status_code == 204
     gone = await client.get(f"/api/v1/builder/builds/{build_id}", headers=auth(USER_TOKEN))
     assert gone.status_code == 404
+
+
+async def test_laptop_recommendations(client: AsyncClient) -> None:
+    response = await client.get(
+        "/api/v1/laptops/recommend",
+        params={"use_case": "gaming", "budget": "60000", "limit": 5},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+
+    assert body["total_candidates"] == 3
+    assert body["budget_tier"] == "premium"
+    assert body["scoring_version"] == "laptop-scoring-1"
+    names = [item["name"] for item in body["recommendations"]]
+    assert names == [
+        "Lenovo Legion 5 (Ryzen 7 / RTX 4060)",
+        "ASUS TUF Gaming A15 (Ryzen 7 / RTX 4050)",
+        "Lenovo IdeaPad Slim 3 (Ryzen 5 / 8GB)",
+    ]
+    assert all(Decimal(item["price_egp"]) <= Decimal("60000") for item in body["recommendations"])
+    assert all(item["reasons"] for item in body["recommendations"])
+
+    student = await client.get(
+        "/api/v1/laptops/recommend",
+        params={"use_case": "student", "budget": "30000"},
+    )
+    assert student.status_code == 200
+    assert [item["slug"] for item in student.json()["recommendations"]] == ["laptop-ideapad-slim-3"]
+
+    invalid = await client.get(
+        "/api/v1/laptops/recommend", params={"use_case": "mining", "budget": "60000"}
+    )
+    assert invalid.status_code == 422
