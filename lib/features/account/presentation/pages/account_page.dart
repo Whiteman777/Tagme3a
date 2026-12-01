@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/app_routes.dart';
 import '../../../../core/network/backend_auth_client.dart';
+import '../../../../core/notifications/fcm_token_service.dart';
 import '../../../../core/presentation/widgets/app_buttons.dart';
 import '../../../../core/presentation/widgets/app_snack.dart';
 import '../../../../core/presentation/widgets/brand_wordmark.dart';
@@ -935,6 +936,36 @@ class _BackendDebugCardState extends State<_BackendDebugCard> {
         return 'تم نسخ Firebase ID token إلى الحافظة.';
       });
 
+  Future<void> _copyFcmToken() async {
+    setState(() {
+      _busy = true;
+      _status = 'جاري طلب صلاحية الإشعارات وجلب FCM token...';
+    });
+    try {
+      final service = FcmTokenService();
+      final result = await service.getToken(requestPermission: true);
+      final status = result.permission?.authorizationStatus.name ?? 'unknown';
+      final token = result.token;
+      if (token == null || token.isEmpty) {
+        final err = result.error ?? 'لم يتم إرجاع token.';
+        if (!mounted) return;
+        setState(() => _status = 'FCM token غير متاح\npermission=$status\n$err');
+        return;
+      }
+      await Clipboard.setData(ClipboardData(text: token));
+      if (!mounted) return;
+      setState(() {
+        _status =
+            'تم نسخ FCM token\npermission=$status\napns=${result.apnsToken ?? '-'}\n$token';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _status = 'فشل جلب FCM token: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Future<void> _callMe() => _run((token, baseUrl) async {
         final client = BackendAuthClient();
         try {
@@ -1001,6 +1032,7 @@ class _BackendDebugCardState extends State<_BackendDebugCard> {
             runSpacing: 8,
             children: [
               OutlinedButton(onPressed: _busy ? null : _copyToken, child: const Text('نسخ ID token')),
+              OutlinedButton(onPressed: _busy ? null : _copyFcmToken, child: const Text('نسخ FCM token')),
               OutlinedButton(onPressed: _busy ? null : _callMe, child: const Text('اختبار /auth/me')),
               FilledButton(onPressed: _busy ? null : _callSync, child: const Text('اختبار /auth/sync')),
             ],
