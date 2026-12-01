@@ -64,6 +64,8 @@ class ProductListItem(BaseModel):
     image_url: str | None
     lowest_price_egp: Decimal | None = None
     merchant_count: int = 0
+    last_verified_at: datetime | None = None
+    is_stale: bool = True
 
 
 class ProductDetail(ProductListItem):

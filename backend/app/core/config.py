@@ -52,6 +52,7 @@ class Settings(BaseSettings):
     SCRAPE_CRON_HOUR: int = 2  # UTC = 04:00 Egypt (no DST)
     SCRAPE_CRON_MINUTE: int = 0
     RECOMPUTE_CRON_MINUTE: int = 30
+    PRICE_DROP_CRON_MINUTE: int = 45
 
     # Web Bot Auth (RFC 9421) for merchants that require signed agent traffic.
     # Disabled unless both the HTTPS agent directory URL and private key are set.

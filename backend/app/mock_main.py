@@ -18,14 +18,25 @@ from copy import deepcopy
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
+from typing import cast
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Query, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from app import mock_data
+from app.models.alerts import AlertMode, DevicePlatform
 from app.models.catalog import ProductCategory
 from app.models.user import UserRole
+from app.schemas.alerts import (
+    AlertCreate,
+    AlertRead,
+    AlertUpdate,
+    AnalyticsEventCreate,
+    AnalyticsEventRead,
+    DeviceTokenRead,
+    DeviceTokenRegister,
+)
 from app.schemas.auth import AuthSyncIn, UserRead
 from app.schemas.builder import (
     BuildOptimizeRequest,
@@ -49,9 +60,12 @@ from app.schemas.catalog import (
     SortOption,
 )
 from app.schemas.laptop import LaptopRecommendResponse, LaptopUseCase
+from app.services.alerts import AlertTargetError, price_drop_percent, validate_mode
 from app.services.builder import PricedComponent, build_result, optimize_from_components
 from app.services.builds import report_from_result
 from app.services.compatibility import BUILDER_CATEGORIES, CATEGORY_ORDER
+from app.services.freshness import is_stale as stale_price
+from app.services.freshness import latest_verification
 from app.services.pricing import best_offer_reason, rank_offers
 from app.services.recommender import (
     SCORING_VERSION,
@@ -95,6 +109,42 @@ class MockSavedBuild:
 
 
 @dataclass
+class MockAlert:
+    id: int
+    owner_token: str
+    product_id: int
+    mode: AlertMode
+    target_price_egp: Decimal | None
+    is_active: bool
+    last_notified_at: datetime | None
+    last_notified_price_egp: Decimal | None
+    created_at: datetime
+    updated_at: datetime
+
+
+@dataclass
+class MockDeviceToken:
+    id: int
+    owner_token: str
+    token: str
+    platform: DevicePlatform
+    is_active: bool
+    created_at: datetime
+    updated_at: datetime
+
+
+@dataclass
+class MockAnalyticsEvent:
+    id: int
+    owner_token: str
+    name: str
+    platform: DevicePlatform
+    app_version: str | None
+    properties: dict
+    occurred_at: datetime
+
+
+@dataclass
 class MockState:
     """Per-app mutable state; a fresh copy is created by :func:`create_app`."""
 
@@ -102,8 +152,14 @@ class MockState:
     price_history: dict[int, list[PricePoint]]
     users: dict[str, MockUser]
     builds: list[MockSavedBuild]
+    alerts: list[MockAlert]
+    device_tokens: list[MockDeviceToken]
+    analytics: list[MockAnalyticsEvent]
     next_product_id: int
     next_build_id: int
+    next_alert_id: int
+    next_device_token_id: int
+    next_analytics_id: int
 
 
 def _new_state() -> MockState:
@@ -113,8 +169,14 @@ def _new_state() -> MockState:
         price_history=deepcopy(mock_data.PRICE_HISTORY),
         users={},
         builds=[],
+        alerts=[],
+        device_tokens=[],
+        analytics=[],
         next_product_id=max(p.id for p in products) + 1,
         next_build_id=1,
+        next_alert_id=1,
+        next_device_token_id=1,
+        next_analytics_id=1,
     )
 
 
@@ -219,11 +281,13 @@ def _to_detail(state: MockState, product: mock_data.MockProduct) -> ProductDetai
     detail.description = product.description
     detail.specs = product.specs
     detail.lowest_price_egp = best.price_egp if best else None
-    detail.offers = [OfferRead(**_offer_shape(offer)) for offer in ranked]
+    detail.offers = [
+        OfferRead(**_offer_shape(offer)) for offer in cast(list[mock_data.MockOffer], ranked)
+    ]
     detail.price_history = _history_for(state, product)
     if best:
         detail.best_offer = BestOffer(
-            **_offer_shape(best),
+            **_offer_shape(cast(mock_data.MockOffer, best)),
             reason=best_offer_reason(best),  # type: ignore[arg-type]
             sponsored=False,
         )
@@ -337,6 +401,54 @@ def _laptop_candidates(state: MockState) -> tuple[list[LaptopCandidate], int]:
             )
         )
     return candidates, unpriced
+
+
+def _product_best_offer(
+    state: MockState, product: mock_data.MockProduct
+) -> mock_data.MockOffer | None:
+    best, _ = rank_offers(product.offers)  # type: ignore[arg-type]
+    return cast(mock_data.MockOffer | None, best)
+
+
+def _product_verification(product: mock_data.MockProduct) -> datetime | None:
+    return latest_verification(product.offers)  # type: ignore[arg-type]
+
+
+def _product_is_stale(product: mock_data.MockProduct) -> bool:
+    return stale_price(_product_verification(product))
+
+
+def _to_alert_read(state: MockState, row: MockAlert) -> AlertRead:
+    product = next((p for p in state.products if p.id == row.product_id), None)
+    if product is None:
+        raise HTTPException(status_code=404, detail="Product not found")
+    best = _product_best_offer(state, product)
+    current = best.price_egp if best else None
+    merchant_key = best.merchant.key if best else None
+    offer_url = best.url if best else None
+    history = state.price_history.get(best.id, []) if best else []
+    prices = [point.price_egp for point in history]
+    return AlertRead(
+        id=row.id,
+        product_id=product.id,
+        product_slug=product.slug,
+        product_name=product.name,
+        product_name_ar=product.name_ar,
+        image_url=product.image_url,
+        mode=row.mode,
+        target_price_egp=row.target_price_egp,
+        current_price_egp=current,
+        merchant_key=merchant_key,
+        offer_url=offer_url,
+        drop_percent=price_drop_percent(current, prices) if current is not None else 0.0,
+        last_checked_at=_product_verification(product),
+        is_stale=_product_is_stale(product),
+        is_active=row.is_active,
+        last_notified_at=row.last_notified_at,
+        last_notified_price_egp=row.last_notified_price_egp,
+        created_at=row.created_at,
+        updated_at=row.updated_at,
+    )
 
 
 router = APIRouter(prefix=API_PREFIX)
@@ -732,6 +844,281 @@ async def recommend_laptops_endpoint(
         insufficient_data=result.insufficient_data,
         unpriced_candidates=result.unpriced_candidates,
         recommendations=list(result.recommendations),
+    )
+
+
+def _user_alert(state: MockState, user: MockUser, alert_id: int) -> MockAlert:
+    row = next(
+        (
+            alert
+            for alert in state.alerts
+            if alert.id == alert_id and alert.owner_token == user.firebase_uid
+        ),
+        None,
+    )
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Alert not found")
+    return row
+
+
+def _user_device_token(state: MockState, user: MockUser, token_id: int) -> MockDeviceToken:
+    row = next(
+        (
+            token
+            for token in state.device_tokens
+            if token.id == token_id and token.owner_token == user.firebase_uid
+        ),
+        None,
+    )
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Device token not found")
+    return row
+
+
+@router.post(
+    "/alerts",
+    response_model=AlertRead,
+    tags=["alerts"],
+    status_code=status.HTTP_201_CREATED,
+    summary="Subscribe to a price-drop alert",
+)
+async def create_alert_endpoint(
+    request: Request,
+    data: AlertCreate,
+    user: MockUser = Depends(mock_current_user),
+) -> AlertRead:
+    state = _state(request)
+    product = next((p for p in state.products if p.id == data.product_id and p.is_active), None)
+    if product is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Product not found")
+
+    existing = next(
+        (
+            a
+            for a in state.alerts
+            if a.product_id == data.product_id and a.owner_token == user.firebase_uid
+        ),
+        None,
+    )
+    if existing is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="You already watch this product",
+        )
+
+    try:
+        validate_mode(data.mode, data.target_price_egp)
+    except AlertTargetError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(exc),
+        ) from exc
+
+    now = datetime.now(UTC)
+    row = MockAlert(
+        id=state.next_alert_id,
+        owner_token=user.firebase_uid,
+        product_id=data.product_id,
+        mode=data.mode,
+        target_price_egp=data.target_price_egp,
+        is_active=True,
+        last_notified_at=None,
+        last_notified_price_egp=None,
+        created_at=now,
+        updated_at=now,
+    )
+    state.next_alert_id += 1
+    state.alerts.append(row)
+    return _to_alert_read(state, row)
+
+
+@router.get(
+    "/alerts",
+    response_model=list[AlertRead],
+    tags=["alerts"],
+    summary="List the current user's price alerts",
+)
+async def list_alerts_endpoint(
+    request: Request, user: MockUser = Depends(mock_current_user)
+) -> list[AlertRead]:
+    state = _state(request)
+    rows = [row for row in state.alerts if row.owner_token == user.firebase_uid]
+    return [_to_alert_read(state, row) for row in rows]
+
+
+@router.patch(
+    "/alerts/{alert_id}",
+    response_model=AlertRead,
+    tags=["alerts"],
+    summary="Change the mode, target or enabled state of an alert",
+)
+async def update_alert_endpoint(
+    request: Request,
+    alert_id: int,
+    data: AlertUpdate,
+    user: MockUser = Depends(mock_current_user),
+) -> AlertRead:
+    state = _state(request)
+    row = _user_alert(state, user, alert_id)
+    fields = data.model_dump(exclude_unset=True)
+    mode = fields.get("mode", row.mode)
+    target = fields.get("target_price_egp", row.target_price_egp)
+    if "mode" in fields and "target_price_egp" not in fields:
+        target = None if mode == AlertMode.ANY_DROP else row.target_price_egp
+    try:
+        validate_mode(mode, target)
+    except AlertTargetError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail=str(exc),
+        ) from exc
+
+    row.mode = mode
+    row.target_price_egp = target
+    if "is_active" in fields and fields["is_active"] is not None:
+        row.is_active = bool(fields["is_active"])
+    row.updated_at = datetime.now(UTC)
+    return _to_alert_read(state, row)
+
+
+@router.delete(
+    "/alerts/{alert_id}",
+    tags=["alerts"],
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete one of the current user's alerts",
+)
+async def delete_alert_endpoint(
+    request: Request,
+    alert_id: int,
+    user: MockUser = Depends(mock_current_user),
+) -> None:
+    state = _state(request)
+    row = _user_alert(state, user, alert_id)
+    state.alerts.remove(row)
+
+
+@router.post(
+    "/device-tokens",
+    response_model=DeviceTokenRead,
+    tags=["alerts"],
+    status_code=status.HTTP_201_CREATED,
+    summary="Register or refresh an FCM registration token",
+)
+async def register_device_token_endpoint(
+    request: Request,
+    data: DeviceTokenRegister,
+    user: MockUser = Depends(mock_current_user),
+) -> DeviceTokenRead:
+    state = _state(request)
+    now = datetime.now(UTC)
+    # Upsert by token so a shared device follows the latest signed-in user
+    existing = next((t for t in state.device_tokens if t.token == data.token), None)
+    if existing is not None:
+        existing.owner_token = user.firebase_uid
+        existing.platform = data.platform
+        existing.is_active = True
+        existing.updated_at = now
+        return DeviceTokenRead(
+            id=existing.id,
+            token=existing.token,
+            platform=existing.platform,
+            is_active=existing.is_active,
+            created_at=existing.created_at,
+            updated_at=existing.updated_at,
+        )
+    row = MockDeviceToken(
+        id=state.next_device_token_id,
+        owner_token=user.firebase_uid,
+        token=data.token,
+        platform=data.platform,
+        is_active=True,
+        created_at=now,
+        updated_at=now,
+    )
+    state.next_device_token_id += 1
+    state.device_tokens.append(row)
+    return DeviceTokenRead(
+        id=row.id,
+        token=row.token,
+        platform=row.platform,
+        is_active=row.is_active,
+        created_at=row.created_at,
+        updated_at=row.updated_at,
+    )
+
+
+@router.get(
+    "/device-tokens",
+    response_model=list[DeviceTokenRead],
+    tags=["alerts"],
+    summary="List the current user's device tokens",
+)
+async def list_device_tokens_endpoint(
+    request: Request, user: MockUser = Depends(mock_current_user)
+) -> list[DeviceTokenRead]:
+    state = _state(request)
+    rows = [row for row in state.device_tokens if row.owner_token == user.firebase_uid]
+    return [
+        DeviceTokenRead(
+            id=row.id,
+            token=row.token,
+            platform=row.platform,
+            is_active=row.is_active,
+            created_at=row.created_at,
+            updated_at=row.updated_at,
+        )
+        for row in rows
+    ]
+
+
+@router.delete(
+    "/device-tokens/{token_id}",
+    tags=["alerts"],
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Remove one of the current user's device tokens",
+)
+async def delete_device_token_endpoint(
+    request: Request,
+    token_id: int,
+    user: MockUser = Depends(mock_current_user),
+) -> None:
+    state = _state(request)
+    row = _user_device_token(state, user, token_id)
+    state.device_tokens.remove(row)
+
+
+@router.post(
+    "/analytics/events",
+    response_model=AnalyticsEventRead,
+    tags=["analytics"],
+    status_code=status.HTTP_201_CREATED,
+    summary="Record one product analytics event",
+)
+async def record_analytics_event_endpoint(
+    request: Request,
+    data: AnalyticsEventCreate,
+    user: MockUser = Depends(mock_current_user),
+) -> AnalyticsEventRead:
+    state = _state(request)
+    now = datetime.now(UTC)
+    row = MockAnalyticsEvent(
+        id=state.next_analytics_id,
+        owner_token=user.firebase_uid,
+        name=data.name.value,
+        platform=data.platform,
+        app_version=data.app_version,
+        properties=data.properties,
+        occurred_at=now,
+    )
+    state.next_analytics_id += 1
+    state.analytics.append(row)
+    return AnalyticsEventRead(
+        id=row.id,
+        name=row.name,
+        platform=row.platform,
+        app_version=row.app_version,
+        properties=row.properties,
+        occurred_at=row.occurred_at,
     )
 
 

@@ -11,7 +11,16 @@ from sqlalchemy.pool import StaticPool
 from app.core.db import Base, get_db
 from app.core.security import decode_token
 from app.main import app
-from app.models import Merchant, Offer, PriceHistory, Product, User  # noqa: F401
+from app.models import (  # noqa: F401
+    AnalyticsEvent,
+    DeviceToken,
+    Merchant,
+    Offer,
+    PriceAlert,
+    PriceHistory,
+    Product,
+    User,
+)
 from app.models.user import UserRole
 
 TEST_UID = "test-firebase-uid"

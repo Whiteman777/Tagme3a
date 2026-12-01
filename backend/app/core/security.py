@@ -19,6 +19,11 @@ _bearer = HTTPBearer(auto_error=False, description="Firebase ID token")
 _firebase_app: firebase_admin.App | None = None
 
 
+def get_firebase_app() -> firebase_admin.App:
+    """Public accessor for background jobs that need the shared Firebase app."""
+    return _get_firebase_app()
+
+
 def _get_firebase_app() -> firebase_admin.App:
     """Lazily initialise the Firebase Admin SDK (single shared app)."""
     global _firebase_app

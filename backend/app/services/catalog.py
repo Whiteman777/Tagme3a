@@ -1,5 +1,6 @@
 """Catalog read/write service used by the v1 API."""
 
+from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import Select, case, func, or_, select
@@ -18,6 +19,8 @@ from app.schemas.catalog import (
     ProductUpdate,
     SortOption,
 )
+from app.services.freshness import as_utc, latest_verification
+from app.services.freshness import is_stale as stale_price
 from app.services.pricing import best_offer_reason, rank_offers
 from app.services.search import search_service
 
@@ -30,6 +33,7 @@ class CatalogService:
                 Offer.product_id.label("product_id"),
                 func.min(Offer.price_egp).label("min_price"),
                 func.count(Offer.id).label("offer_count"),
+                func.max(Offer.last_seen_at).label("last_seen_at"),
             )
             .where(Offer.in_stock.is_(True))
             .group_by(Offer.product_id)
@@ -37,7 +41,13 @@ class CatalogService:
         )
 
     @staticmethod
-    def _to_item(product: Product, min_price: Decimal | None, count: int) -> ProductListItem:
+    def _to_item(
+        product: Product,
+        min_price: Decimal | None,
+        count: int,
+        last_seen_at: datetime | None = None,
+    ) -> ProductListItem:
+        verified = as_utc(last_seen_at) if last_seen_at is not None else None
         return ProductListItem(
             id=product.id,
             slug=product.slug,
@@ -49,6 +59,8 @@ class CatalogService:
             image_url=product.image_url,
             lowest_price_egp=min_price,
             merchant_count=count,
+            last_verified_at=verified,
+            is_stale=stale_price(verified),
         )
 
     async def list_products(
@@ -67,7 +79,12 @@ class CatalogService:
     ) -> ProductPage:
         min_sq = self._min_price_subquery()
         stmt: Select = (
-            select(Product, min_sq.c.min_price, min_sq.c.offer_count)
+            select(
+                Product,
+                min_sq.c.min_price,
+                min_sq.c.offer_count,
+                min_sq.c.last_seen_at,
+            )
             .outerjoin(min_sq, min_sq.c.product_id == Product.id)
             .where(Product.is_active.is_(True))
         )
@@ -131,7 +148,8 @@ class CatalogService:
         rows = await db.execute(stmt.offset((page - 1) * page_size).limit(page_size))
 
         items = [
-            self._to_item(product, price, count or 0) for product, price, count in rows.all()
+            self._to_item(product, price, count or 0, last_seen)
+            for product, price, count, last_seen in rows.all()
         ]
         return ProductPage(
             items=items, total=int(total or 0), page=page, page_size=page_size,
@@ -168,6 +186,7 @@ class CatalogService:
             product,
             best.price_egp if best else None,
             len([o for o in product.offers if o.in_stock]),
+            latest_verification(list(product.offers)),
         )
         detail = ProductDetail.model_validate(item)
         detail.description = product.description

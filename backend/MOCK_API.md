@@ -22,6 +22,14 @@ Interactive docs: <http://127.0.0.1:8001/docs>
 | `GET` | `/api/v1/products/{slug}` | no | Ranked offers + best offer + price history |
 | `GET` | `/api/v1/products/{product_id}/price-history` | no | `limit` (1–500) |
 | `GET` | `/api/v1/laptops/recommend` | no | `use_case`, `budget`, `limit` (1–10) → ranked, explained laptops |
+| `POST` | `/api/v1/alerts` | yes | Create a price watch; `any_drop` or `target_price` + `target_price_egp` |
+| `GET` | `/api/v1/alerts` | yes | Current user's alerts with live price/staleness metadata |
+| `PATCH` | `/api/v1/alerts/{id}` | yes | Change mode, target or `is_active` |
+| `DELETE` | `/api/v1/alerts/{id}` | yes | Delete; other users get 404 |
+| `POST` | `/api/v1/device-tokens` | yes | Upsert an FCM token; shared device follows the latest signed-in user |
+| `GET` | `/api/v1/device-tokens` | yes | Current user's active/inactive tokens |
+| `DELETE` | `/api/v1/device-tokens/{id}` | yes | Delete; other users get 404 |
+| `POST` | `/api/v1/analytics/events` | yes | First-party product event; bounded scalar `properties` (≤ 24 keys) |
 | `POST` | `/api/v1/builder/validate` | no | Compatibility report + priced total for component ids |
 | `POST` | `/api/v1/builder/optimize` | no | Budget + use case → deterministic compatible builds |
 | `POST` | `/api/v1/builder/builds` | yes | Save a complete compatible build |
@@ -62,6 +70,12 @@ curl -H 'Authorization: Bearer mock-admin-token' http://127.0.0.1:8001/api/v1/au
 - Laptop recommendations reuse the **production** `app.services.recommender`
   weights, tier tables and pricing gates, so the mock ranking matches a freshly
   seeded PostgreSQL catalog.
+- Product list/detail responses include `last_verified_at` and `is_stale`;
+  the mock uses the production `app.services.freshness` rules with
+  `STALE_AFTER_HOURS`.
+- Alerts and device tokens are scoped to the demo bearer token. The mock does
+  **not** send push messages; it only stores the registration tokens so clients
+  can exercise the full endpoint contract offline.
 - Arabic search terms work (e.g. `q=جيجابايت`).
 - State lives per app process; restart resets all catalog edits and profiles.
 - `create_app()` from `app.mock_main` returns a fresh isolated instance, used by

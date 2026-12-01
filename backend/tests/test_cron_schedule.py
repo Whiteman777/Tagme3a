@@ -8,14 +8,19 @@ from arq.worker import Worker, default_queue_name
 
 from app.core.config import settings
 from app.workers import WorkerSettings, build_cron_jobs
-from app.workers.tasks import recompute_offers_job, scrape_all
+from app.workers.tasks import price_drop_notify_job, recompute_offers_job, scrape_all
 
 
-def test_worker_registers_both_jobs_and_crons() -> None:
-    assert set(WorkerSettings.functions) == {scrape_all, recompute_offers_job}
+def test_worker_registers_all_jobs_and_crons() -> None:
+    assert set(WorkerSettings.functions) == {
+        scrape_all,
+        recompute_offers_job,
+        price_drop_notify_job,
+    }
     assert {job.coroutine for job in WorkerSettings.cron_jobs} == {
         scrape_all,
         recompute_offers_job,
+        price_drop_notify_job,
     }
 
 
@@ -34,6 +39,7 @@ async def test_arq_enqueues_cron_jobs_when_due(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setattr(settings, "SCRAPE_CRON_HOUR", 12)
     monkeypatch.setattr(settings, "SCRAPE_CRON_MINUTE", 7)
     monkeypatch.setattr(settings, "RECOMPUTE_CRON_MINUTE", 7)
+    monkeypatch.setattr(settings, "PRICE_DROP_CRON_MINUTE", 7)
 
     pool = _FakePool()
     worker = Worker(
@@ -45,7 +51,11 @@ async def test_arq_enqueues_cron_jobs_when_due(monkeypatch: pytest.MonkeyPatch) 
     await worker.run_cron(just_before, delay=1.0)  # first heartbeat initialises next_run
     await worker.run_cron(just_before, delay=1.0)  # next heartbeat enqueues due jobs
 
-    assert {name for name, _ in pool.enqueued} == {"cron:scrape_all", "cron:recompute_offers_job"}
+    assert {name for name, _ in pool.enqueued} == {
+        "cron:scrape_all",
+        "cron:recompute_offers_job",
+        "cron:price_drop_notify_job",
+    }
     assert all(kwargs["_queue_name"] == default_queue_name for _, kwargs in pool.enqueued)
 
 
@@ -53,6 +63,7 @@ def test_cron_jobs_fire_at_configured_utc_times(monkeypatch: pytest.MonkeyPatch)
     monkeypatch.setattr(settings, "SCRAPE_CRON_HOUR", 12)
     monkeypatch.setattr(settings, "SCRAPE_CRON_MINUTE", 7)
     monkeypatch.setattr(settings, "RECOMPUTE_CRON_MINUTE", 37)
+    monkeypatch.setattr(settings, "PRICE_DROP_CRON_MINUTE", 47)
 
     jobs = {job.coroutine.__name__: job for job in build_cron_jobs()}
     previous = datetime(2026, 11, 27, 12, 6, tzinfo=UTC)
@@ -66,3 +77,8 @@ def test_cron_jobs_fire_at_configured_utc_times(monkeypatch: pytest.MonkeyPatch)
     recompute_job.calculate_next(previous)
     assert recompute_job.next_run is not None
     assert (recompute_job.next_run.hour, recompute_job.next_run.minute) == (12, 37)
+
+    notify_job = jobs["price_drop_notify_job"]
+    notify_job.calculate_next(previous)
+    assert notify_job.next_run is not None
+    assert (notify_job.next_run.hour, notify_job.next_run.minute) == (12, 47)

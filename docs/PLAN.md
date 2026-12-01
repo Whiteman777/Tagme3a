@@ -258,6 +258,23 @@ Laptop recommender · Alerts · Auth · Profile/Saved builds.
 - API support for stale/offline badges and analytics events; performance pass.
 - **Exit:** price-drop alerts are emitted and delivered via FCM.
 
+> **Status (2026-12-01):** implemented on `backend` (runbook: `backend/M6.md`).
+> `POST/GET/PATCH/DELETE /api/v1/alerts` are owner-scoped; `any_drop` and
+> `target_price` modes are validated, and duplicate watches return 409. Device
+> tokens are upserted by token so a shared installation follows the latest
+> signed-in user. Migration `0006` adds `alerts`, `device_tokens` and
+> `analytics_events`. `price_drop_notify_job` runs daily at 02:45 UTC (after the
+> 02:00 scrape and 02:30 recompute) and uses the cheapest eligible offer; it
+> emits once per new lower price, then records the notified price so a restart
+> cannot spam users. Firebase Admin is used only when `FIREBASE_CREDENTIALS` is
+> configured; otherwise a no-op sender logs the decision. Invalid FCM tokens
+> (`UnregisteredError`, `SenderIdMismatchError`) are deactivated. Catalog
+> responses now include `last_verified_at` and `is_stale`, and
+> `POST /api/v1/analytics/events` records bounded first-party product events.
+> The standalone mock API mirrors all M6 endpoints without Firebase/Postgres.
+> Verification: 140 tests pass, Ruff is clean, and PostgreSQL 18 `alembic check`
+> reports no drift; live FCM still requires real credentials and a device token.
+
 ---
 
 ## 5. Cross-cutting decisions locked

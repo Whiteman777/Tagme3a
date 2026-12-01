@@ -8,6 +8,7 @@ from app.core.db import AsyncSessionLocal
 from app.core.logging import logger
 from app.models.catalog import Merchant
 from app.scrapers.registry import SCRAPERS
+from app.services.alerts import notify_price_drops
 from app.services.ingestion import recompute_offers, run_merchant
 from app.services.monitoring import emit_alerts, evaluate_scraper_health
 
@@ -49,3 +50,17 @@ async def recompute_offers_job(ctx: dict[str, Any]) -> dict[str, int]:
     """Publish staged matches and mark ghost inventory without a fresh scrape."""
     async with AsyncSessionLocal() as db:
         return await recompute_offers(db)
+
+
+async def price_drop_notify_job(ctx: dict[str, Any]) -> dict[str, int]:
+    """Emit at most one FCM price-drop notification per matching alert."""
+    async with AsyncSessionLocal() as db:
+        result = await notify_price_drops(db)
+    return {
+        "alerts_checked": result.alerts_checked,
+        "alerts_triggered": result.alerts_triggered,
+        "notifications_emitted": result.notifications_emitted,
+        "push_sent": result.push_sent,
+        "push_failed": result.push_failed,
+        "tokens_deactivated": result.tokens_deactivated,
+    }

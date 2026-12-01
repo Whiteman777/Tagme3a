@@ -1,10 +1,11 @@
-"""M2 worker tests: job registration, cron schedule and scrape isolation."""
+"""Worker tests: job registration, cron schedule and scrape isolation."""
 
 from types import SimpleNamespace
 from typing import Any
 
 from app.models.catalog import Merchant
 from app.models.scraping import RunStatus
+from app.services.alerts import PriceDropResult
 from app.workers import WorkerSettings, tasks
 
 
@@ -12,8 +13,13 @@ def test_worker_registers_jobs_and_daily_cron() -> None:
     assert {func.__name__ for func in WorkerSettings.functions} == {
         "scrape_all",
         "recompute_offers_job",
+        "price_drop_notify_job",
     }
-    assert {(job.hour, job.minute) for job in WorkerSettings.cron_jobs} == {(2, 0), (2, 30)}
+    assert {(job.hour, job.minute) for job in WorkerSettings.cron_jobs} == {
+        (2, 0),
+        (2, 30),
+        (2, 45),
+    }
 
 
 async def test_scrape_all_skips_unregistered_and_isolates_failures(
@@ -76,4 +82,26 @@ async def test_recompute_job_delegates_to_service(monkeypatch: Any, session_fact
     monkeypatch.setattr(tasks, "recompute_offers", fake_recompute)
 
     assert await tasks.recompute_offers_job({}) == {"ghosts_marked": 1}
+    assert seen["called"] is True
+
+
+async def test_price_drop_job_delegates_to_service(monkeypatch: Any, session_factory: Any) -> None:
+    seen: dict[str, bool] = {}
+
+    async def fake_notify(db: Any, **kwargs: Any) -> PriceDropResult:
+        seen["called"] = True
+        return PriceDropResult(alerts_checked=2, notifications_emitted=1, push_sent=1)
+
+    monkeypatch.setattr(tasks, "AsyncSessionLocal", session_factory)
+    monkeypatch.setattr(tasks, "notify_price_drops", fake_notify)
+
+    result = await tasks.price_drop_notify_job({})
+    assert result == {
+        "alerts_checked": 2,
+        "alerts_triggered": 0,
+        "notifications_emitted": 1,
+        "push_sent": 1,
+        "push_failed": 0,
+        "tokens_deactivated": 0,
+    }
     assert seen["called"] is True
