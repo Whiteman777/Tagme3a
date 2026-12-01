@@ -9,6 +9,10 @@ abstract interface class AppPreferences {
   Future<bool> isGuest();
 
   Future<void> setGuest(bool value);
+
+  Future<String?> getBackendBaseUrl();
+
+  Future<void> setBackendBaseUrl(String value);
 }
 
 class SharedPreferencesAppPreferences implements AppPreferences {
@@ -17,6 +21,7 @@ class SharedPreferencesAppPreferences implements AppPreferences {
 
   static const _onboardingKey = 'onboarding_complete';
   static const _guestKey = 'guest_mode';
+  static const _backendBaseUrlKey = 'backend_base_url';
 
   final SharedPreferencesAsync _preferences;
 
@@ -39,14 +44,32 @@ class SharedPreferencesAppPreferences implements AppPreferences {
   Future<void> setGuest(bool value) {
     return _preferences.setBool(_guestKey, value);
   }
+
+  @override
+  Future<String?> getBackendBaseUrl() async {
+    final value = await _preferences.getString(_backendBaseUrlKey);
+    final trimmed = value?.trim();
+    if (trimmed == null || trimmed.isEmpty) return null;
+    return trimmed;
+  }
+
+  @override
+  Future<void> setBackendBaseUrl(String value) {
+    return _preferences.setString(_backendBaseUrlKey, value.trim());
+  }
 }
 
 /// Used by tests and by the mock composition root.
 class InMemoryAppPreferences implements AppPreferences {
-  InMemoryAppPreferences({this.onboardingComplete = false, this.guest = false});
+  InMemoryAppPreferences({
+    this.onboardingComplete = false,
+    this.guest = false,
+    this.backendBaseUrl = 'http://10.0.2.2:8000',
+  });
 
   bool onboardingComplete;
   bool guest;
+  String? backendBaseUrl;
 
   @override
   Future<bool> isOnboardingComplete() async => onboardingComplete;
@@ -62,5 +85,13 @@ class InMemoryAppPreferences implements AppPreferences {
   @override
   Future<void> setGuest(bool value) async {
     guest = value;
+  }
+
+  @override
+  Future<String?> getBackendBaseUrl() async => backendBaseUrl;
+
+  @override
+  Future<void> setBackendBaseUrl(String value) async {
+    backendBaseUrl = value.trim();
   }
 }
