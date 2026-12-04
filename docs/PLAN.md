@@ -180,6 +180,11 @@ Laptop recommender · Alerts · Auth · Profile/Saved builds.
 > List items expose `lowest_price_egp`, `highest_price_egp`, `price_spread_egp`
 > and an in-stock `merchant_count`. CI now runs Ruff, mypy, Alembic
 > migrate+check against PostgreSQL 16/pgvector and the test suite.
+>
+> **Status (2026-12-04, Flutter):** the store and product-details screens now
+> read this API through `StoreApiClient` (`AppDependencies.live()`), mapping
+> list rows, detail specs, offers and price history to the app entities, with a
+> bundled offline/demo fallback when the backend is unreachable.
 
 ### M2 — Scraping MVP
 

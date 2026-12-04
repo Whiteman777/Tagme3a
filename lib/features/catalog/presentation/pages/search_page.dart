@@ -133,7 +133,11 @@ class _SearchPageState extends State<SearchPage> {
                     return _SearchSuggestions(
                       popularSearches: _popularSearches,
                       trending: state.allProducts
-                          .where((product) => product.rating >= 4.7)
+                          .where(
+                            (product) => product.reviews > 0
+                                ? product.rating >= 4.7
+                                : product.stores >= 3,
+                          )
                           .take(4)
                           .toList(),
                       onSearch: _search,

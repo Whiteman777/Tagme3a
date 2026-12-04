@@ -76,17 +76,23 @@ class HomeDealCard extends StatelessWidget {
                   ),
                 ),
                 const Spacer(),
-                const Icon(Icons.star_rounded, size: 14, color: AppColors.gold),
-                const SizedBox(width: 2),
-                Text(
-                  product.rating.toStringAsFixed(1),
-                  style: const TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.inkSoft,
+                if (product.reviews > 0) ...[
+                  const Icon(
+                    Icons.star_rounded,
+                    size: 14,
+                    color: AppColors.gold,
                   ),
-                ),
+                  const SizedBox(width: 2),
+                  Text(
+                    product.rating.toStringAsFixed(1),
+                    style: const TextStyle(
+                      fontFamily: AppTheme.fontFamily,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.inkSoft,
+                    ),
+                  ),
+                ],
               ],
             ),
             const SizedBox(height: 4),

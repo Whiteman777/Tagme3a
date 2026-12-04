@@ -1,19 +1,24 @@
-import '../../../../core/data/mock_catalog_data.dart';
 import '../../../../core/domain/entities/product.dart';
 import '../../domain/repositories/catalog_repository.dart';
-
-class CatalogMockDataSource {
-  Future<List<Product>> fetchProducts() async {
-    await Future<void>.delayed(const Duration(milliseconds: 350));
-    return List<Product>.unmodifiable(MockCatalogData.products);
-  }
-}
+import '../datasources/catalog_data_source.dart';
 
 class CatalogRepositoryImpl implements CatalogRepository {
-  const CatalogRepositoryImpl(this._dataSource);
+  const CatalogRepositoryImpl(this._remote, {CatalogDataSource? fallback})
+    : _fallback = fallback;
 
-  final CatalogMockDataSource _dataSource;
+  final CatalogDataSource _remote;
+  final CatalogDataSource? _fallback;
 
   @override
-  Future<List<Product>> getProducts() => _dataSource.fetchProducts();
+  Future<List<Product>> getProducts() async {
+    try {
+      // An empty list is a valid backend answer and is returned as-is.
+      return await _remote.fetchProducts();
+    } catch (_) {
+      final fallback = _fallback;
+      if (fallback == null) rethrow;
+      // Offline demo, backend not started, timeout or malformed payload.
+      return fallback.fetchProducts();
+    }
+  }
 }

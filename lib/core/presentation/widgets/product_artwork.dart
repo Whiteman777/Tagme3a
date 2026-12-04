@@ -27,6 +27,19 @@ class ProductArtwork extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final image = product.imageAsset;
+    final networkImage = product.imageUrl;
+    final Widget placeholder = Center(
+      child: Container(
+        width: 74,
+        height: 74,
+        decoration: const BoxDecoration(
+          color: AppColors.softBlue,
+          shape: BoxShape.circle,
+        ),
+        child: Icon(product.category.icon, size: 36, color: AppColors.primary),
+      ),
+    );
+
     return Container(
       height: height,
       width: width,
@@ -35,23 +48,8 @@ class ProductArtwork extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
       ),
       clipBehavior: Clip.antiAlias,
-      child: image == null
-          ? Center(
-              child: Container(
-                width: 74,
-                height: 74,
-                decoration: const BoxDecoration(
-                  color: AppColors.softBlue,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(
-                  product.category.icon,
-                  size: 36,
-                  color: AppColors.primary,
-                ),
-              ),
-            )
-          : Padding(
+      child: image != null
+          ? Padding(
               padding: padding,
               child: Image.asset(
                 image,
@@ -65,7 +63,18 @@ class ProductArtwork extends StatelessWidget {
                   ),
                 ),
               ),
-            ),
+            )
+          : networkImage != null
+          ? Padding(
+              padding: padding,
+              child: Image.network(
+                networkImage,
+                fit: fit,
+                filterQuality: FilterQuality.high,
+                errorBuilder: (context, error, stackTrace) => placeholder,
+              ),
+            )
+          : placeholder,
     );
   }
 }

@@ -15,5 +15,5 @@ void main() {
       systemNavigationBarIconBrightness: Brightness.dark,
     ),
   );
-  runApp(Tagme3aApp(dependencies: AppDependencies.mock()));
+  runApp(Tagme3aApp(dependencies: AppDependencies.live()));
 }

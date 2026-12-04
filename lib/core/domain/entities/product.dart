@@ -50,6 +50,7 @@ class Product extends Equatable {
     required this.reviews,
     required this.stores,
     this.imageAsset,
+    this.imageUrl,
     this.oldPrice,
     this.badges = const [],
     this.highlights = const [],
@@ -68,6 +69,7 @@ class Product extends Equatable {
   final String tagline;
   final String description;
   final String? imageAsset;
+  final String? imageUrl;
   final int price;
   final int? oldPrice;
   final double rating;
@@ -104,6 +106,7 @@ class Product extends Equatable {
     tagline,
     description,
     imageAsset,
+    imageUrl,
     price,
     oldPrice,
     rating,

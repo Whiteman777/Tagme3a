@@ -76,17 +76,19 @@ class ProductCard extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              const Icon(Icons.star_rounded, size: 13, color: AppColors.gold),
-              const SizedBox(width: 2),
-              Text(
-                product.rating.toStringAsFixed(1),
-                style: const TextStyle(
-                  fontFamily: AppTheme.fontFamily,
-                  fontSize: 8.5,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.inkSoft,
+              if (product.reviews > 0) ...[
+                const Icon(Icons.star_rounded, size: 13, color: AppColors.gold),
+                const SizedBox(width: 2),
+                Text(
+                  product.rating.toStringAsFixed(1),
+                  style: const TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.inkSoft,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
           const SizedBox(height: 3),
@@ -132,7 +134,8 @@ class ProductCard extends StatelessWidget {
               const SizedBox(width: 3),
               Expanded(
                 child: Text(
-                  '${product.stores} متاجر · ${product.offers.length} عروض',
+                  '${product.stores} متاجر'
+                  '${product.offers.isEmpty ? '' : ' · ${product.offers.length} عروض'}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(

@@ -159,27 +159,29 @@ class _ProductBody extends StatelessWidget {
                 fontSize: 10,
               ),
               const Spacer(),
-              const Icon(Icons.star_rounded, size: 17, color: AppColors.gold),
-              const SizedBox(width: 3),
-              Text(
-                product.rating.toStringAsFixed(1),
-                style: const TextStyle(
-                  fontFamily: AppTheme.fontFamily,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.ink,
+              if (product.reviews > 0) ...[
+                const Icon(Icons.star_rounded, size: 17, color: AppColors.gold),
+                const SizedBox(width: 3),
+                Text(
+                  product.rating.toStringAsFixed(1),
+                  style: const TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.ink,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 3),
-              Text(
-                '(${product.reviews})',
-                style: const TextStyle(
-                  fontFamily: AppTheme.fontFamily,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.muted,
+                const SizedBox(width: 3),
+                Text(
+                  '(${product.reviews})',
+                  style: const TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.muted,
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
           const SizedBox(height: 10),
@@ -277,57 +279,70 @@ class _ProductBody extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 10),
-            Builder(builder: (context) {
-              final history = product.priceHistory;
-              if (history.isEmpty) return const SizedBox.shrink();
-              final avg =
-                  history.map((p) => p.price).reduce((a, b) => a + b) ~/
-                  history.length;
-              if (avg <= 0) return const SizedBox.shrink();
-              final diff = ((avg - product.price) * 100 / avg).round();
-              if (diff <= 0) return const SizedBox.shrink();
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Text(
-                  'أقل من متوسط 30 يوم بنسبة $diff%',
-                  style: const TextStyle(
-                    color: AppColors.success,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
+            Builder(
+              builder: (context) {
+                final history = product.priceHistory;
+                if (history.isEmpty) return const SizedBox.shrink();
+                final avg =
+                    history.map((p) => p.price).reduce((a, b) => a + b) ~/
+                    history.length;
+                if (avg <= 0) return const SizedBox.shrink();
+                final diff = ((avg - product.price) * 100 / avg).round();
+                if (diff <= 0) return const SizedBox.shrink();
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Text(
+                    'أقل من متوسط 30 يوم بنسبة $diff%',
+                    style: const TextStyle(
+                      color: AppColors.success,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
-                ),
-              );
-            }),
-            Builder(builder: (context) {
-              final low = product.low30d ?? product.price;
-              final high = product.high30d ?? product.price;
-              if (high <= low) return const SizedBox.shrink();
-              final pos = ((product.price - low) / (high - low)).clamp(0.0, 1.0);
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 10),
-                child: Column(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: LinearProgressIndicator(
-                        value: pos,
-                        minHeight: 6,
-                        backgroundColor: AppColors.line,
-                        color: AppColors.success,
+                );
+              },
+            ),
+            Builder(
+              builder: (context) {
+                final low = product.low30d ?? product.price;
+                final high = product.high30d ?? product.price;
+                if (high <= low) return const SizedBox.shrink();
+                final pos = ((product.price - low) / (high - low)).clamp(
+                  0.0,
+                  1.0,
+                );
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Column(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: pos,
+                          minHeight: 6,
+                          backgroundColor: AppColors.line,
+                          color: AppColors.success,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        Text(formatEgp(low), style: const TextStyle(fontSize: 11)),
-                        Text(formatEgp(high), style: const TextStyle(fontSize: 11)),
-                      ],
-                    ),
-                  ],
-                ),
-              );
-            }),
+                      const SizedBox(height: 4),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            formatEgp(low),
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                          Text(
+                            formatEgp(high),
+                            style: const TextStyle(fontSize: 11),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
             Container(
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
