@@ -20,6 +20,8 @@ Product? productFromListItem(Map<String, dynamic> json) {
   final brand = _text(json['brand']) ?? '—';
   final merchantCount = _int(json['merchant_count']) ?? 0;
   final lowest = _int(json['lowest_price_egp']);
+  final highest = _int(json['highest_price_egp']);
+  final spread = _int(json['price_spread_egp']);
   final inStock = lowest != null && lowest > 0;
   final isStale = json['is_stale'] != false;
 
@@ -47,6 +49,8 @@ Product? productFromListItem(Map<String, dynamic> json) {
     description: description,
     imageUrl: _text(json['image_url']),
     price: lowest ?? 0,
+    highestPrice: highest,
+    priceSpread: spread,
     rating: 0,
     reviews: 0,
     stores: merchantCount,
@@ -118,6 +122,8 @@ Product? productFromDetail(Map<String, dynamic> json) {
               .map((offer) => offer.price)
               .reduce((a, b) => a < b ? a : b)
         : base.price,
+    highestPrice: base.highestPrice,
+    priceSpread: base.priceSpread,
     oldPrice: null,
     rating: base.rating,
     reviews: base.reviews,
@@ -155,11 +161,13 @@ MerchantOffer? _offer(Map<String, dynamic> json, int? bestOfferId) {
       _text(merchantJson?['name_ar']) ?? _text(merchantJson?['name']) ?? 'متجر';
   final price = _int(json['price_egp']);
   if (price == null) return null;
+  final url = _text(json['url']);
   return MerchantOffer(
     merchant: name,
     price: price,
     inStock: json['in_stock'] == true,
     lastSeen: _relativeTime(_date(json['last_seen_at'])),
+    url: url == null || url.isEmpty ? null : url,
     isBest: bestOfferId != null && _int(json['id']) == bestOfferId,
   );
 }

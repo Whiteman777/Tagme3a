@@ -83,6 +83,8 @@ void main() {
       expect(product.name, 'إيه إم دي رايزن 5 7600');
       expect(product.category, ProductCategory.cpu);
       expect(product.price, 8900);
+      expect(product.highestPrice, 9345);
+      expect(product.priceSpread, 445);
       expect(product.oldPrice, isNull);
       expect(product.stores, 4);
       expect(product.inStock, isTrue);
@@ -127,6 +129,7 @@ void main() {
             'id': 11,
             'price_egp': '9100.00',
             'in_stock': true,
+            'url': 'https://2b.example/ryzen',
             'last_seen_at': '2026-11-30T09:00:00Z',
             'merchant': {
               'id': 2,
@@ -141,6 +144,7 @@ void main() {
             'id': 10,
             'price_egp': '8900.00',
             'in_stock': true,
+            'url': 'https://sigma.example/ryzen',
             'last_seen_at': '2026-12-01T10:00:00Z',
             'merchant': {
               'id': 1,
@@ -170,6 +174,8 @@ void main() {
 
       expect(product.id, 'ryzen-5-7600');
       expect(product.price, 8900);
+      expect(product.highestPrice, 9100);
+      expect(product.priceSpread, 200);
       expect(product.highlights, [
         'المقبس: AM5',
         'الأنوية: 6',
@@ -181,6 +187,7 @@ void main() {
       expect(product.offers.first.merchant, 'سيجما كمبيوتر');
       expect(product.offers.first.isBest, isTrue);
       expect(product.offers.first.price, 8900);
+      expect(product.offers.first.url, 'https://sigma.example/ryzen');
       expect(product.stores, 2);
 
       expect(product.priceHistory.map((point) => point.price), [8900, 9250]);

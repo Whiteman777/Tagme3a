@@ -135,8 +135,10 @@ class OffersCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        const Icon(
-                          Icons.chevron_left_rounded,
+                        Icon(
+                          offers[index].url == null
+                              ? Icons.chevron_left_rounded
+                              : Icons.open_in_new_rounded,
                           size: 15,
                           color: AppColors.muted,
                         ),

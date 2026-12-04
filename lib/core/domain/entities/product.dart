@@ -8,6 +8,7 @@ class MerchantOffer extends Equatable {
     required this.price,
     required this.inStock,
     required this.lastSeen,
+    this.url,
     this.isBest = false,
   });
 
@@ -15,6 +16,7 @@ class MerchantOffer extends Equatable {
   final int price;
   final bool inStock;
   final String lastSeen;
+  final String? url;
   final bool isBest;
 
   String get initials {
@@ -24,7 +26,7 @@ class MerchantOffer extends Equatable {
   }
 
   @override
-  List<Object?> get props => [merchant, price, inStock, lastSeen, isBest];
+  List<Object?> get props => [merchant, price, inStock, lastSeen, url, isBest];
 }
 
 class PricePoint extends Equatable {
@@ -59,6 +61,8 @@ class Product extends Equatable {
     this.low30d,
     this.high30d,
     this.change30dPercent,
+    this.highestPrice,
+    this.priceSpread,
     this.inStock = true,
   });
 
@@ -82,6 +86,8 @@ class Product extends Equatable {
   final int? low30d;
   final int? high30d;
   final int? change30dPercent;
+  final int? highestPrice;
+  final int? priceSpread;
   final bool inStock;
 
   int? get discountPercent {
@@ -119,6 +125,8 @@ class Product extends Equatable {
     low30d,
     high30d,
     change30dPercent,
+    highestPrice,
+    priceSpread,
     inStock,
   ];
 }

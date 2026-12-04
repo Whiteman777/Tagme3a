@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../core/domain/entities/product.dart';
 import '../../../../core/presentation/category_icons.dart';
@@ -240,7 +241,9 @@ class _ProductBody extends StatelessWidget {
           const SizedBox(height: 22),
           _SectionTitle(
             title: 'العروض المتاحة',
-            subtitle: '${product.stores} متاجر موثوقة · الأسعار محدثة',
+            subtitle: product.priceSpread != null && product.priceSpread! > 0
+                ? '${product.stores} متاجر موثوقة · فرق الأسعار حتى ${formatEgp(product.priceSpread!)}'
+                : '${product.stores} متاجر موثوقة · الأسعار محدثة',
             trailing: TagPill(
               label: 'أفضل سعر ${formatEgp(product.lowestOffer)}',
               background: AppColors.successSoft,
@@ -251,11 +254,7 @@ class _ProductBody extends StatelessWidget {
           const SizedBox(height: 10),
           OffersCard(
             offers: product.offers,
-            onOfferTap: (offer) => AppSnack.show(
-              context,
-              'فتح عرض ${offer.merchant} بسعر ${formatEgp(offer.price)}',
-              icon: Icons.storefront_rounded,
-            ),
+            onOfferTap: (offer) => _openMerchantOffer(context, offer),
           ),
           if (product.priceHistory.length > 1) ...[
             const SizedBox(height: 22),
@@ -634,10 +633,16 @@ class _PricePanel extends StatelessWidget {
                 ),
               ),
               TagPill(
-                label: 'متوفر',
-                icon: Icons.check_circle_rounded,
-                background: AppColors.successSoft,
-                foreground: AppColors.success,
+                label: product.inStock ? 'متوفر' : 'غير متوفر',
+                icon: product.inStock
+                    ? Icons.check_circle_rounded
+                    : Icons.cancel_rounded,
+                background: product.inStock
+                    ? AppColors.successSoft
+                    : AppColors.dangerSoft,
+                foreground: product.inStock
+                    ? AppColors.success
+                    : AppColors.danger,
                 fontSize: 9,
               ),
             ],
@@ -882,5 +887,42 @@ class _BottomCta extends StatelessWidget {
         ),
       ),
     );
+  }
+}
+
+/// Opens a retailer offer in the external browser, falling back to a message
+/// when the backend has no URL or the platform cannot handle it.
+Future<void> _openMerchantOffer(
+  BuildContext context,
+  MerchantOffer offer,
+) async {
+  final raw = offer.url;
+  final uri = raw == null || raw.isEmpty ? null : Uri.tryParse(raw);
+  if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
+    AppSnack.show(
+      context,
+      'رابط ${offer.merchant} غير متاح حالياً.',
+      icon: Icons.link_off_rounded,
+    );
+    return;
+  }
+
+  try {
+    final launched = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    if (!launched && context.mounted) {
+      AppSnack.show(
+        context,
+        'تعذر فتح متجر ${offer.merchant}.',
+        icon: Icons.error_outline_rounded,
+      );
+    }
+  } catch (_) {
+    if (context.mounted) {
+      AppSnack.show(
+        context,
+        'تعذر فتح متجر ${offer.merchant}.',
+        icon: Icons.error_outline_rounded,
+      );
+    }
   }
 }
