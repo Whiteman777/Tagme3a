@@ -181,10 +181,12 @@ Laptop recommender · Alerts · Auth · Profile/Saved builds.
 > and an in-stock `merchant_count`. CI now runs Ruff, mypy, Alembic
 > migrate+check against PostgreSQL 16/pgvector and the test suite.
 >
-> **Status (2026-12-04, Flutter):** the store and product-details screens now
-> read this API through `StoreApiClient` (`AppDependencies.live()`), mapping
-> list rows, detail specs, offers and price history to the app entities, with a
-> bundled offline/demo fallback when the backend is unreachable.
+> **Status (2026-12-04, Flutter):** the store, product details and home feed
+> now read this API through `StoreApiClient` (`AppDependencies.live()`),
+> mapping list rows, detail specs, offers, retailer URLs and price history to
+> the app entities, with a bundled offline/demo fallback when the backend is
+> unreachable. Home derives deals/trending from the catalog and its trust strip
+> uses real tracked-offer and active-merchant counts.
 
 ### M2 — Scraping MVP
 

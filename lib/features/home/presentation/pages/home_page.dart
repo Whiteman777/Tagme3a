@@ -12,6 +12,7 @@ import '../../../../core/presentation/widgets/tag_pill.dart';
 import '../../../../core/presentation/load_status.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../core/utils/currency.dart';
 import '../../../catalog/presentation/bloc/catalog_bloc.dart';
 import '../../../catalog/presentation/bloc/catalog_event.dart';
 import '../../../navigation/presentation/cubit/navigation_cubit.dart';
@@ -332,7 +333,7 @@ class _TrustStrip extends StatelessWidget {
           const _TrustDivider(),
           _TrustItem(
             icon: Icons.track_changes_rounded,
-            value: '12,480',
+            value: formatNumber(feed.trackedOffers),
             label: 'عرض متابع',
           ),
           const _TrustDivider(),

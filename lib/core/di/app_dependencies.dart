@@ -9,6 +9,7 @@ import '../../features/catalog/domain/repositories/catalog_repository.dart';
 import '../../features/finder/data/repositories/finder_repository_impl.dart';
 import '../../features/finder/data/services/finder_api_client.dart';
 import '../../features/finder/domain/repositories/finder_repository.dart';
+import '../../features/home/data/datasources/home_data_source.dart';
 import '../../features/home/data/repositories/home_repository_impl.dart';
 import '../../features/home/domain/repositories/home_repository.dart';
 import '../../features/laptops/data/repositories/laptops_repository_impl.dart';
@@ -67,7 +68,10 @@ class AppDependencies {
     final builderRepository = BuilderRepositoryImpl(BuilderMockDataSource());
 
     return AppDependencies(
-      homeRepository: HomeRepositoryImpl(HomeMockDataSource()),
+      homeRepository: HomeRepositoryImpl(
+        HomeApiDataSource(client),
+        fallback: HomeMockDataSource(),
+      ),
       catalogRepository: CatalogRepositoryImpl(
         CatalogApiDataSource(client),
         fallback: CatalogMockDataSource(),

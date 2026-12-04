@@ -68,6 +68,21 @@ class StoreApiClient {
     return List<Product>.unmodifiable(products);
   }
 
+  /// Number of active merchants, used by the home trust strip.
+  Future<int> fetchMerchantCount() async {
+    final uri = Uri.parse('$_baseUrl/api/v1/products/merchants');
+    final response = await _client
+        .get(uri, headers: const {'Accept': 'application/json'})
+        .timeout(timeout);
+    _ensureOk(response);
+
+    final payload = jsonDecode(utf8.decode(response.bodyBytes));
+    if (payload is! List) {
+      throw const FormatException('Unexpected merchants response.');
+    }
+    return payload.length;
+  }
+
   Future<Product> fetchProduct(String slug) async {
     final uri = Uri.parse(
       '$_baseUrl/api/v1/products/${Uri.encodeComponent(slug)}',
