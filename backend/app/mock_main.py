@@ -312,6 +312,7 @@ def _to_list_item(product: mock_data.MockProduct) -> ProductListItem:
             highest - lowest if highest is not None and lowest is not None else None
         ),
         merchant_count=_in_stock_count(product),
+        specs=product.specs,
     )
 
 

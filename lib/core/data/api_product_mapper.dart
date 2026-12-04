@@ -26,6 +26,7 @@ Product? productFromListItem(Map<String, dynamic> json) {
   final isStale = json['is_stale'] != false;
 
   final specs = _specs(json['specs']);
+  final specValues = _specValues(json['specs']);
   final highlights = [
     for (final entry in specs) '${entry.label}: ${entry.value}',
   ];
@@ -60,6 +61,7 @@ Product? productFromListItem(Map<String, dynamic> json) {
       if (merchantCount >= 3) 'أفضل تغطية',
     ],
     highlights: highlights,
+    specs: specValues,
     inStock: inStock,
   );
 }
@@ -130,6 +132,7 @@ Product? productFromDetail(Map<String, dynamic> json) {
     stores: offers.where((offer) => offer.inStock).length,
     badges: base.badges,
     highlights: base.highlights,
+    specs: base.specs,
     offers: List<MerchantOffer>.unmodifiable(offers),
     priceHistory: List<PricePoint>.unmodifiable(history),
     low30d: low,
@@ -201,6 +204,19 @@ List<_SpecEntry> _specs(Object? value) {
     entries.add(_SpecEntry(_specLabel(entry.key), formatted));
   }
   return entries;
+}
+
+/// Raw spec values keyed by their catalog field, kept for features that need
+/// exact values (`socket`, `tdp`, `wattage`, `ram_gb`, ...).
+Map<String, String> _specValues(Object? value) {
+  if (value is! Map<String, dynamic>) return const {};
+  final values = <String, String>{};
+  for (final entry in value.entries) {
+    final formatted = _formatSpec(entry.key, entry.value);
+    if (formatted == null || formatted.isEmpty) continue;
+    values[entry.key] = formatted;
+  }
+  return Map.unmodifiable(values);
 }
 
 String? _formatSpec(String key, Object? value) {

@@ -75,6 +75,7 @@ class CatalogService:
             merchant_count=count,
             last_verified_at=verified,
             is_stale=stale_price(verified),
+            specs=product.specs or {},
         )
 
     async def list_products(
@@ -258,7 +259,6 @@ class CatalogService:
         )
         detail = ProductDetail.model_validate(item)
         detail.description = product.description
-        detail.specs = product.specs or {}
         detail.price_history = [
             PricePoint(
                 price_egp=p.price_egp, in_stock=p.in_stock, captured_at=p.captured_at

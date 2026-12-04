@@ -73,11 +73,11 @@ class ProductListItem(BaseModel):
     merchant_count: int = 0
     last_verified_at: datetime | None = None
     is_stale: bool = True
+    specs: dict = Field(default_factory=dict)
 
 
 class ProductDetail(ProductListItem):
     description: str | None = None
-    specs: dict = Field(default_factory=dict)
     best_offer: BestOffer | None = None
     offers: list[OfferRead] = Field(default_factory=list)
     price_history: list[PricePoint] = Field(default_factory=list)

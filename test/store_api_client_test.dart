@@ -182,6 +182,7 @@ void main() {
         'الاستهلاك: 65 واط',
       ]);
       expect(product.tagline, 'AM5 • 6 • 65 واط');
+      expect(product.specs, {'socket': 'AM5', 'cores': '6', 'tdp': '65 واط'});
 
       expect(product.offers, hasLength(2));
       expect(product.offers.first.merchant, 'سيجما كمبيوتر');

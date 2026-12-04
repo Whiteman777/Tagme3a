@@ -141,7 +141,7 @@ class BuilderBloc extends Bloc<BuilderEvent, BuilderState> {
   void _onProductAdded(BuilderProductAdded event, Emitter<BuilderState> emit) {
     final build = state.build;
     if (build == null) return;
-    final slot = _slotFor(event.product.category);
+    final slot = componentSlotForCategory(event.product.category);
     if (slot == null) return;
     final part = BuildPart(
       id: event.product.id,
@@ -165,18 +165,6 @@ class BuilderBloc extends Bloc<BuilderEvent, BuilderState> {
       ),
     );
   }
-
-  ComponentSlot? _slotFor(ProductCategory category) => switch (category) {
-    ProductCategory.cpu => ComponentSlot.cpu,
-    ProductCategory.gpu => ComponentSlot.gpu,
-    ProductCategory.motherboard => ComponentSlot.motherboard,
-    ProductCategory.ram => ComponentSlot.ram,
-    ProductCategory.psu => ComponentSlot.psu,
-    ProductCategory.pcCase => ComponentSlot.pcCase,
-    ProductCategory.cooler => ComponentSlot.cooler,
-    ProductCategory.storage => ComponentSlot.storage,
-    ProductCategory.laptop => null,
-  };
 
   int _powerDrawFor(ProductCategory category) => switch (category) {
     ProductCategory.cpu => 125,

@@ -1,6 +1,7 @@
 import '../../core/data/store_api_client.dart';
 import '../../features/alerts/data/repositories/alerts_repository_impl.dart';
 import '../../features/alerts/domain/repositories/alerts_repository.dart';
+import '../../features/builder/data/datasources/builder_data_source.dart';
 import '../../features/builder/data/repositories/builder_repository_impl.dart';
 import '../../features/builder/domain/repositories/builder_repository.dart';
 import '../../features/catalog/data/datasources/catalog_data_source.dart';
@@ -65,7 +66,10 @@ class AppDependencies {
   factory AppDependencies.live({StoreApiClient? apiClient}) {
     final client = apiClient ?? StoreApiClient();
     final laptopsRepository = LaptopsRepositoryImpl(LaptopsMockDataSource());
-    final builderRepository = BuilderRepositoryImpl(BuilderMockDataSource());
+    final builderRepository = BuilderRepositoryImpl(
+      BuilderApiDataSource(client),
+      fallback: BuilderMockDataSource(),
+    );
 
     return AppDependencies(
       homeRepository: HomeRepositoryImpl(

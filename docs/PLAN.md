@@ -187,6 +187,12 @@ Laptop recommender · Alerts · Auth · Profile/Saved builds.
 > the app entities, with a bundled offline/demo fallback when the backend is
 > unreachable. Home derives deals/trending from the catalog and its trust strip
 > uses real tracked-offer and active-merchant counts.
+>
+> **Status (2026-12-04, Flutter builder):** the manual PC builder also reads
+> the catalog through `BuilderApiDataSource`, so its slot options, starting
+> build, prices and power figures are live, while `BuilderMockDataSource`
+> remains the offline fallback. List responses now include product specs so the
+> client can build compatible part lists without a detail request per part.
 
 ### M2 — Scraping MVP
 

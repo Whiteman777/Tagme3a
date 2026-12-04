@@ -56,6 +56,7 @@ class Product extends Equatable {
     this.oldPrice,
     this.badges = const [],
     this.highlights = const [],
+    this.specs = const {},
     this.offers = const [],
     this.priceHistory = const [],
     this.low30d,
@@ -81,6 +82,10 @@ class Product extends Equatable {
   final int stores;
   final List<String> badges;
   final List<String> highlights;
+
+  /// Raw backend spec values keyed by their catalog field (for example
+  /// `socket`, `tdp`, `wattage`). Used by the builder and laptop screens.
+  final Map<String, String> specs;
   final List<MerchantOffer> offers;
   final List<PricePoint> priceHistory;
   final int? low30d;
@@ -120,6 +125,7 @@ class Product extends Equatable {
     stores,
     badges,
     highlights,
+    specs,
     offers,
     priceHistory,
     low30d,

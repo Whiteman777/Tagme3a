@@ -29,7 +29,7 @@ class BuilderPage extends StatelessWidget {
         children: [
           PageTopBar(
             title: 'جمّع جهازك',
-            subtitle: 'قطع متوافقة وأفضل سعر من 6 متاجر',
+            subtitle: 'قطع متوافقة وأفضل سعر من متاجر موثوقة',
             actions: [
               CircleIconButton(
                 icon: Icons.travel_explore_rounded,

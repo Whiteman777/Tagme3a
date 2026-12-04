@@ -1,6 +1,23 @@
 import 'package:equatable/equatable.dart';
 
+import 'product_category.dart';
+
 enum ComponentSlot { cpu, motherboard, gpu, ram, psu, pcCase, cooler, storage }
+
+/// Maps a product category onto the builder slot it fills. Laptops are not
+/// buildable and return `null`.
+ComponentSlot? componentSlotForCategory(ProductCategory category) =>
+    switch (category) {
+      ProductCategory.cpu => ComponentSlot.cpu,
+      ProductCategory.gpu => ComponentSlot.gpu,
+      ProductCategory.motherboard => ComponentSlot.motherboard,
+      ProductCategory.ram => ComponentSlot.ram,
+      ProductCategory.psu => ComponentSlot.psu,
+      ProductCategory.pcCase => ComponentSlot.pcCase,
+      ProductCategory.cooler => ComponentSlot.cooler,
+      ProductCategory.storage => ComponentSlot.storage,
+      ProductCategory.laptop => null,
+    };
 
 extension ComponentSlotX on ComponentSlot {
   String get label => switch (this) {
