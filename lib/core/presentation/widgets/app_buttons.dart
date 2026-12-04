@@ -135,13 +135,17 @@ class LimeButton extends StatelessWidget {
             mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontFamily: AppTheme.fontFamily,
-                  fontSize: fontSize,
-                  fontWeight: FontWeight.w800,
-                  color: foreground,
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: fontSize,
+                    fontWeight: FontWeight.w800,
+                    color: foreground,
+                  ),
                 ),
               ),
               if (icon != null) ...[

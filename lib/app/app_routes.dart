@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/domain/entities/product.dart';
 import '../features/alerts/presentation/pages/alerts_page.dart';
 import '../features/catalog/presentation/pages/search_page.dart';
+import '../features/finder/presentation/pages/device_selection_page.dart';
 import '../features/product/presentation/pages/product_details_screen.dart';
 
 abstract final class AppRoutes {
@@ -18,5 +19,12 @@ abstract final class AppRoutes {
 
   static Route<void> search() {
     return MaterialPageRoute<void>(builder: (context) => const SearchPage());
+  }
+
+  /// Guided "find my device" wizard: budget, device, usage, preferences.
+  static Route<void> finder() {
+    return MaterialPageRoute<void>(
+      builder: (context) => const DeviceSelectionPage(),
+    );
   }
 }

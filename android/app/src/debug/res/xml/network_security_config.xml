@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: allow the local FastAPI backend over plain HTTP
+     (10.0.2.2 from the Android emulator, localhost/LAN from devices).
+     Release builds keep Android's default HTTPS-only policy. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

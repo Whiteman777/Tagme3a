@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../app/app_routes.dart';
 import '../../../../core/domain/entities/pc_build.dart';
 import '../../../../core/presentation/load_status.dart';
 import '../../../../core/presentation/widgets/app_buttons.dart';
@@ -30,6 +31,11 @@ class BuilderPage extends StatelessWidget {
             title: 'جمّع جهازك',
             subtitle: 'قطع متوافقة وأفضل سعر من 6 متاجر',
             actions: [
+              CircleIconButton(
+                icon: Icons.travel_explore_rounded,
+                tooltip: 'مساعد الاختيار',
+                onTap: () => Navigator.of(context).push(AppRoutes.finder()),
+              ),
               CircleIconButton(
                 icon: Icons.auto_awesome_rounded,
                 tooltip: 'تحسين تلقائي',
