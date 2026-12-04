@@ -248,7 +248,8 @@ class BaseScraper(ABC):
         parsed = urlparse(url)
         origin = f"{parsed.scheme}://{parsed.netloc}"
         if origin not in self._robots:
-            parser: RobotFileParser | None = RobotFileParser()
+            parser: RobotFileParser | None
+            parser = RobotFileParser()
             parser.set_url(f"{origin}/robots.txt")
             try:
                 response = await client.get(

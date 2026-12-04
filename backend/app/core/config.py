@@ -3,7 +3,7 @@
 from decimal import Decimal
 from functools import lru_cache
 
-from pydantic import Field, PostgresDsn, RedisDsn
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -19,14 +19,14 @@ class Settings(BaseSettings):
     DEBUG: bool = True
     API_V1_PREFIX: str = "/api/v1"
 
-    # Database
-    DATABASE_URL: PostgresDsn = Field(
-        default="postgresql+asyncpg://tagme3a:tagme3a@localhost:5432/tagme3a"
-    )
+    # Database. Kept as a plain string because the SQLAlchemy and arq clients
+    # consume it through ``str(...)`` and Pydantic's DSN types reject literal
+    # defaults under mypy.
+    DATABASE_URL: str = "postgresql+asyncpg://tagme3a:tagme3a@localhost:5432/tagme3a"
     DB_ECHO: bool = False
 
     # Redis
-    REDIS_URL: RedisDsn = Field(default="redis://localhost:6379/0")
+    REDIS_URL: str = "redis://localhost:6379/0"
 
     # Meilisearch
     MEILI_URL: str = "http://localhost:7700"

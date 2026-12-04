@@ -20,6 +20,21 @@ if config.config_file_name is not None:
 
 target_metadata = Base.metadata
 
+# Tables created by raw SQL in migrations because they need PostgreSQL types
+# that are not modelled in the SQLAlchemy metadata (pgvector embeddings).
+# Autogenerate must never propose dropping them.
+EXTERNAL_TABLES = {"product_embeddings"}
+
+
+def include_object(object_, name, type_, reflected, compare_to):  # noqa: ANN001
+    if type_ == "table" and reflected and name in EXTERNAL_TABLES:
+        return False
+    if type_ == "index" and reflected:
+        table = getattr(object_, "table", None)
+        if table is not None and table.name in EXTERNAL_TABLES:
+            return False
+    return True
+
 
 def run_migrations_offline() -> None:
     context.configure(
@@ -28,13 +43,19 @@ def run_migrations_offline() -> None:
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
         compare_type=True,
+        include_object=include_object,
     )
     with context.begin_transaction():
         context.run_migrations()
 
 
 def do_run_migrations(connection: Connection) -> None:
-    context.configure(connection=connection, target_metadata=target_metadata, compare_type=True)
+    context.configure(
+        connection=connection,
+        target_metadata=target_metadata,
+        compare_type=True,
+        include_object=include_object,
+    )
     with context.begin_transaction():
         context.run_migrations()
 

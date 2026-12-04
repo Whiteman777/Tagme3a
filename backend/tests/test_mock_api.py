@@ -90,6 +90,51 @@ async def test_list_search_and_filters(client: AsyncClient) -> None:
     assert paged.json()["page"] == 2
 
 
+async def test_list_facets_spread_and_new_sorts(client: AsyncClient) -> None:
+    am5 = await client.get("/api/v1/products", params={"socket": "AM5"})
+    assert am5.status_code == 200
+    am5_slugs = {item["slug"] for item in am5.json()["items"]}
+    assert {"ryzen-5-7600", "b650m-k", "cooler-peerless-assassin-120-se"} <= am5_slugs
+
+    ddr5 = await client.get("/api/v1/products", params={"ram_type": "ddr5"})
+    assert ddr5.status_code == 200
+    ddr5_slugs = {item["slug"] for item in ddr5.json()["items"]}
+    assert {"ddr5-16g-6000", "intel-i5-14600kf"} <= ddr5_slugs
+    assert "psu-750w-gold" not in ddr5_slugs
+
+    vram = await client.get("/api/v1/products", params={"min_vram_gb": 12})
+    assert vram.status_code == 200
+    assert {item["slug"] for item in vram.json()["items"]} == {
+        "rtx-4070-super",
+        "rx-7800-xt",
+    }
+
+    # Every mock product keeps a sigma/compumarts/nekhely offer in stock.
+    unavailable = await client.get("/api/v1/products", params={"in_stock": "false"})
+    assert unavailable.json()["total"] == 0
+    available = await client.get("/api/v1/products", params={"in_stock": "true"})
+    assert available.json()["total"] == 18
+
+    popular = await client.get(
+        "/api/v1/products", params={"sort": "popularity", "page_size": 50}
+    )
+    assert popular.status_code == 200
+    counts = [item["merchant_count"] for item in popular.json()["items"]]
+    assert counts == sorted(counts, reverse=True)
+
+    best = await client.get(
+        "/api/v1/products", params={"sort": "best_offer", "page_size": 50}
+    )
+    assert best.status_code == 200
+    assert len(best.json()["items"]) == 18
+
+    item = popular.json()["items"][0]
+    lowest = Decimal(str(item["lowest_price_egp"]))
+    highest = Decimal(str(item["highest_price_egp"]))
+    assert highest > lowest
+    assert Decimal(str(item["price_spread_egp"])) == highest - lowest
+
+
 async def test_detail_ranks_eligible_offers_and_includes_history(client: AsyncClient) -> None:
     response = await client.get("/api/v1/products/rtx-4060-windforce")
     assert response.status_code == 200

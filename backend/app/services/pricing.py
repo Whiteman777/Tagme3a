@@ -13,7 +13,8 @@ FRESHNESS_DAYS = 3
 HIGH_CONFIDENCE = Decimal("0.80")
 
 
-def _freshness_cutoff() -> datetime:
+def freshness_cutoff() -> datetime:
+    """Oldest ``last_seen_at`` that still counts as fresh verification."""
     return datetime.now(UTC) - timedelta(days=FRESHNESS_DAYS)
 
 
@@ -25,7 +26,7 @@ def is_eligible(offer: Offer) -> bool:
     seen = offer.last_seen_at
     if seen.tzinfo is None:
         seen = seen.replace(tzinfo=UTC)
-    return seen >= _freshness_cutoff()
+    return seen >= freshness_cutoff()
 
 
 def rank_offers(offers: list[Offer]) -> tuple[Offer | None, list[Offer]]:

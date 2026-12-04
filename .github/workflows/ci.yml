@@ -8,11 +8,27 @@ on:
 
 jobs:
   backend:
-    name: Backend (lint + tests)
+    name: Backend (lint, types, migrations, tests)
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: backend
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: tagme3a
+          POSTGRES_PASSWORD: tagme3a
+          POSTGRES_DB: tagme3a
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U tagme3a -d tagme3a"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql+asyncpg://tagme3a:tagme3a@localhost:5432/tagme3a
     steps:
       - uses: actions/checkout@v4
 
@@ -33,5 +49,35 @@ jobs:
       - name: Lint
         run: uv run ruff check .
 
+      - name: Type check
+        run: uv run mypy app
+
+      - name: Migrations (fresh database)
+        run: |
+          uv run alembic upgrade head
+          uv run alembic check
+
       - name: Tests
         run: uv run pytest -q -p no:logging
+
+  flutter:
+    name: Flutter (analyze + tests)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.1'
+          channel: stable
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Tests
+        run: flutter test

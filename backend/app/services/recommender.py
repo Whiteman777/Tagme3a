@@ -607,10 +607,14 @@ def score_laptop(product: LaptopLike, use_case: LaptopUseCase) -> LaptopProfile:
             f"Spec coverage is {coverage:.0%}; enrich this SKU for a more confident score."
         )
 
-    ranked = sorted(
-        (dimension for dimension in breakdown if dimension.contribution is not None),
-        key=lambda dimension: (-dimension.contribution, dimension.key),
-    )
+    nested: list[tuple[float, ScoreDimension]] = []
+    for dimension in breakdown:
+        contribution = dimension.contribution
+        if contribution is None:
+            continue
+        nested.append((-contribution, dimension))
+    nested.sort(key=lambda pair: (pair[0], pair[1].key))
+    ranked = [dimension for _, dimension in nested]
     reasons = [
         _reason(dimension.key, signals[dimension.key], use_case)
         for dimension in ranked[:3]

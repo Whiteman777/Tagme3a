@@ -27,6 +27,21 @@ async def list_products(
     min_price: Decimal | None = Query(default=None, ge=0),
     max_price: Decimal | None = Query(default=None, ge=0),
     merchant: str | None = Query(default=None, description="Merchant key"),
+    in_stock: bool | None = Query(
+        default=None,
+        description="true = at least one in-stock offer, false = no in-stock offers",
+    ),
+    socket: str | None = Query(
+        default=None, max_length=64, description="CPU socket facet, e.g. AM5"
+    ),
+    ram_type: str | None = Query(
+        default=None,
+        max_length=32,
+        description="Memory generation facet, e.g. DDR5 (matches memory/ram_type/type specs)",
+    ),
+    min_vram_gb: int | None = Query(
+        default=None, ge=0, le=1024, description="Minimum GPU VRAM in GB"
+    ),
     sort: SortOption = SortOption.PRICE_ASC,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
@@ -40,6 +55,10 @@ async def list_products(
         min_price=min_price,
         max_price=max_price,
         merchant_key=merchant,
+        in_stock=in_stock,
+        socket=socket,
+        ram_type=ram_type,
+        min_vram_gb=min_vram_gb,
         sort=sort,
         page=page,
         page_size=page_size,

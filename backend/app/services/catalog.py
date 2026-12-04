@@ -21,8 +21,13 @@ from app.schemas.catalog import (
 )
 from app.services.freshness import as_utc, latest_verification
 from app.services.freshness import is_stale as stale_price
-from app.services.pricing import best_offer_reason, rank_offers
+from app.services.pricing import best_offer_reason, freshness_cutoff, rank_offers
 from app.services.search import search_service
+
+# VRAM is stored as a curated ``"8GB"`` string. Matching against the known
+# discrete sizes keeps the filter portable across SQLite and PostgreSQL without
+# casting arbitrary spec text (which would error on malformed merchant data).
+VRAM_SIZES_GB = (4, 6, 8, 10, 12, 16, 20, 24, 32, 48)
 
 
 class CatalogService:
@@ -32,6 +37,7 @@ class CatalogService:
             select(
                 Offer.product_id.label("product_id"),
                 func.min(Offer.price_egp).label("min_price"),
+                func.max(Offer.price_egp).label("max_price"),
                 func.count(Offer.id).label("offer_count"),
                 func.max(Offer.last_seen_at).label("last_seen_at"),
             )
@@ -46,8 +52,14 @@ class CatalogService:
         min_price: Decimal | None,
         count: int,
         last_seen_at: datetime | None = None,
+        max_price: Decimal | None = None,
     ) -> ProductListItem:
         verified = as_utc(last_seen_at) if last_seen_at is not None else None
+        spread = (
+            max_price - min_price
+            if max_price is not None and min_price is not None
+            else None
+        )
         return ProductListItem(
             id=product.id,
             slug=product.slug,
@@ -58,6 +70,8 @@ class CatalogService:
             name_ar=product.name_ar,
             image_url=product.image_url,
             lowest_price_egp=min_price,
+            highest_price_egp=max_price,
+            price_spread_egp=spread,
             merchant_count=count,
             last_verified_at=verified,
             is_stale=stale_price(verified),
@@ -73,6 +87,10 @@ class CatalogService:
         min_price: Decimal | None = None,
         max_price: Decimal | None = None,
         merchant_key: str | None = None,
+        in_stock: bool | None = None,
+        socket: str | None = None,
+        ram_type: str | None = None,
+        min_vram_gb: int | None = None,
         sort: SortOption = SortOption.PRICE_ASC,
         page: int = 1,
         page_size: int = 20,
@@ -82,6 +100,7 @@ class CatalogService:
             select(
                 Product,
                 min_sq.c.min_price,
+                min_sq.c.max_price,
                 min_sq.c.offer_count,
                 min_sq.c.last_seen_at,
             )
@@ -133,6 +152,40 @@ class CatalogService:
                     .where(Merchant.key == merchant_key)
                 )
             )
+        if in_stock is not None:
+            if in_stock:
+                stmt = stmt.where(min_sq.c.offer_count > 0)
+            else:
+                stmt = stmt.where(
+                    or_(min_sq.c.offer_count.is_(None), min_sq.c.offer_count == 0)
+                )
+        if socket and socket.strip():
+            wanted_socket = socket.strip()
+            # Coolers list several supported sockets in a comma-separated field.
+            stmt = stmt.where(
+                or_(
+                    func.upper(Product.specs["socket"].as_string())
+                    == wanted_socket.upper(),
+                    Product.specs["sockets"].as_string().ilike(f"%{wanted_socket}%"),
+                )
+            )
+        if ram_type and ram_type.strip():
+            wanted_ram = ram_type.strip().upper()
+            stmt = stmt.where(
+                or_(
+                    func.upper(Product.specs["memory"].as_string()) == wanted_ram,
+                    func.upper(Product.specs["ram_type"].as_string()) == wanted_ram,
+                    func.upper(Product.specs["type"].as_string()) == wanted_ram,
+                )
+            )
+        if min_vram_gb is not None:
+            allowed_vram = [
+                f"{size}GB" for size in VRAM_SIZES_GB if size >= min_vram_gb
+            ]
+            vram = func.replace(
+                func.upper(Product.specs["vram"].as_string()), " ", ""
+            )
+            stmt = stmt.where(vram.in_(allowed_vram))
 
         if backend == "database":
             if sort == SortOption.PRICE_DESC:
@@ -141,6 +194,19 @@ class CatalogService:
                 stmt = stmt.order_by(Product.created_at.desc(), Product.id)
             elif sort == SortOption.NAME:
                 stmt = stmt.order_by(Product.name.asc(), Product.id)
+            elif sort == SortOption.POPULARITY:
+                stmt = stmt.order_by(
+                    min_sq.c.offer_count.desc().nullslast(),
+                    min_sq.c.min_price.asc().nullslast(),
+                    Product.id,
+                )
+            elif sort == SortOption.BEST_OFFER:
+                stmt = stmt.order_by(
+                    case((min_sq.c.last_seen_at >= freshness_cutoff(), 0), else_=1),
+                    min_sq.c.min_price.asc().nullslast(),
+                    min_sq.c.offer_count.desc().nullslast(),
+                    Product.id,
+                )
             else:
                 stmt = stmt.order_by(min_sq.c.min_price.asc().nullslast(), Product.id)
 
@@ -148,8 +214,8 @@ class CatalogService:
         rows = await db.execute(stmt.offset((page - 1) * page_size).limit(page_size))
 
         items = [
-            self._to_item(product, price, count or 0, last_seen)
-            for product, price, count, last_seen in rows.all()
+            self._to_item(product, price, count or 0, last_seen, highest)
+            for product, price, highest, count, last_seen in rows.all()
         ]
         return ProductPage(
             items=items, total=int(total or 0), page=page, page_size=page_size,
@@ -182,11 +248,13 @@ class CatalogService:
         )
         history = list(price_rows.scalars().all())
 
+        in_stock_prices = [o.price_egp for o in product.offers if o.in_stock]
         item = self._to_item(
             product,
             best.price_egp if best else None,
-            len([o for o in product.offers if o.in_stock]),
+            len(in_stock_prices),
             latest_verification(list(product.offers)),
+            max(in_stock_prices) if in_stock_prices else None,
         )
         detail = ProductDetail.model_validate(item)
         detail.description = product.description

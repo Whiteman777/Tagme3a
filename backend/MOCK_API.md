@@ -17,7 +17,7 @@ Interactive docs: <http://127.0.0.1:8001/docs>
 | Method | Path | Auth | Notes |
 |---|---|---|---|
 | `GET` | `/health`, `/ready` | no | Meta probes (`service: tagme3a-mock-api`) |
-| `GET` | `/api/v1/products` | no | `q`, `category`, `brand`, `min_price`, `max_price`, `merchant`, `sort`, `page`, `page_size` |
+| `GET` | `/api/v1/products` | no | `q`, `category`, `brand`, `min_price`, `max_price`, `merchant`, `in_stock`, `socket`, `ram_type`, `min_vram_gb`, `sort`, `page`, `page_size` |
 | `GET` | `/api/v1/products/merchants` | no | Active merchants |
 | `GET` | `/api/v1/products/{slug}` | no | Ranked offers + best offer + price history |
 | `GET` | `/api/v1/products/{product_id}/price-history` | no | `limit` (1–500) |
@@ -73,6 +73,18 @@ curl -H 'Authorization: Bearer mock-admin-token' http://127.0.0.1:8001/api/v1/au
 - Product list/detail responses include `last_verified_at` and `is_stale`;
   the mock uses the production `app.services.freshness` rules with
   `STALE_AFTER_HOURS`.
+- List items also expose `highest_price_egp` and `price_spread_egp` (highest
+  minus lowest in-stock offer). `merchant_count` counts in-stock offers only.
+- Facets filter canonical specs: `socket` matches `specs.socket` (and any socket
+  listed in a cooler's comma-separated `specs.sockets`), `ram_type` matches
+  `specs.memory`, `specs.ram_type` or `specs.type`, and `min_vram_gb` keeps rows
+  whose curated `specs.vram` (`"8GB"`, `"12GB"`, ...) is at least that size.
+  `in_stock=true` keeps products with at least one in-stock offer; `false`
+  returns the ones with none.
+- `sort` accepts `price_asc`, `price_desc`, `recency`, `name`, `popularity`
+  (in-stock merchant count desc, then cheapest) and `best_offer` (freshly
+  verified offers first, then cheapest). The production API uses the same
+  ordering rules.
 - Alerts and device tokens are scoped to the demo bearer token. The mock does
   **not** send push messages; it only stores the registration tokens so clients
   can exercise the full endpoint contract offline.

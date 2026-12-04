@@ -28,7 +28,9 @@ _MAX_BUDGET = Decimal("10000000")
 )
 async def recommend(
     use_case: LaptopUseCase = Query(description="Target workload"),
-    budget: Decimal = Query(gt=0, le=_MAX_BUDGET, description="Maximum price in EGP"),
+    budget: Decimal = Query(
+        gt=0, le=float(_MAX_BUDGET), description="Maximum price in EGP"
+    ),
     limit: int = Query(default=3, ge=1, le=10),
     db: AsyncSession = Depends(get_db),
 ) -> LaptopRecommendResponse:

@@ -330,7 +330,7 @@ def evaluate_build(components: Sequence[ComponentLike]) -> CompatibilityReport:
                 _spec(case, "supported_form_factors", "form_factors", "motherboard_form_factors")
             )
             if supported:
-                fits = board_form_factor in supported
+                fits: bool | None = board_form_factor in supported
             else:
                 case_form_factor = _form_factor(
                     _spec(case, "form_factor", "case_form_factor")

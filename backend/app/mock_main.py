@@ -66,7 +66,7 @@ from app.services.builds import report_from_result
 from app.services.compatibility import BUILDER_CATEGORIES, CATEGORY_ORDER
 from app.services.freshness import is_stale as stale_price
 from app.services.freshness import latest_verification
-from app.services.pricing import best_offer_reason, rank_offers
+from app.services.pricing import best_offer_reason, freshness_cutoff, rank_offers
 from app.services.recommender import (
     SCORING_VERSION,
     LaptopCandidate,
@@ -251,7 +251,52 @@ def _effective_price(product: mock_data.MockProduct) -> Decimal:
     return _lowest_in_stock_price(product) or Decimal("Infinity")
 
 
+def _in_stock_count(product: mock_data.MockProduct) -> int:
+    return len([o for o in product.offers if o.in_stock])
+
+
+def _highest_in_stock_price(product: mock_data.MockProduct) -> Decimal | None:
+    prices = [offer.price_egp for offer in product.offers if offer.in_stock]
+    return max(prices) if prices else None
+
+
+def _vram_gb(product: mock_data.MockProduct) -> int | None:
+    raw = product.specs.get("vram")
+    if not isinstance(raw, str):
+        return None
+    digits = "".join(ch for ch in raw.upper().replace("GB", "") if ch.isdigit())
+    return int(digits) if digits else None
+
+
+def _matches_socket(product: mock_data.MockProduct, wanted: str) -> bool:
+    needle = wanted.casefold()
+    if str(product.specs.get("socket", "")).casefold() == needle:
+        return True
+    sockets = product.specs.get("sockets")
+    return isinstance(sockets, str) and needle in sockets.casefold()
+
+
+def _matches_ram_type(product: mock_data.MockProduct, wanted: str) -> bool:
+    needle = wanted.casefold()
+    return any(
+        str(product.specs.get(key, "")).casefold() == needle
+        for key in ("memory", "ram_type", "type")
+    )
+
+
+def _best_offer_rank(product: mock_data.MockProduct) -> int:
+    """0 = has a freshly verified in-stock offer, 1 = otherwise."""
+    verified = _product_verification(product)
+    return (
+        0
+        if verified is not None and verified >= freshness_cutoff()
+        else 1
+    )
+
+
 def _to_list_item(product: mock_data.MockProduct) -> ProductListItem:
+    lowest = _lowest_in_stock_price(product)
+    highest = _highest_in_stock_price(product)
     return ProductListItem(
         id=product.id,
         slug=product.slug,
@@ -261,8 +306,12 @@ def _to_list_item(product: mock_data.MockProduct) -> ProductListItem:
         name=product.name,
         name_ar=product.name_ar,
         image_url=product.image_url,
-        lowest_price_egp=_lowest_in_stock_price(product),
-        merchant_count=len([o for o in product.offers if o.in_stock]),
+        lowest_price_egp=lowest,
+        highest_price_egp=highest,
+        price_spread_egp=(
+            highest - lowest if highest is not None and lowest is not None else None
+        ),
+        merchant_count=_in_stock_count(product),
     )
 
 
@@ -463,6 +512,21 @@ async def list_products(
     min_price: Decimal | None = Query(default=None, ge=0),
     max_price: Decimal | None = Query(default=None, ge=0),
     merchant: str | None = Query(default=None, description="Merchant key"),
+    in_stock: bool | None = Query(
+        default=None,
+        description="true = at least one in-stock offer, false = no in-stock offers",
+    ),
+    socket: str | None = Query(
+        default=None, max_length=64, description="CPU socket facet, e.g. AM5"
+    ),
+    ram_type: str | None = Query(
+        default=None,
+        max_length=32,
+        description="Memory generation facet, e.g. DDR5 (matches memory/ram_type/type specs)",
+    ),
+    min_vram_gb: int | None = Query(
+        default=None, ge=0, le=1024, description="Minimum GPU VRAM in GB"
+    ),
     sort: SortOption = SortOption.PRICE_ASC,
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
@@ -497,6 +561,20 @@ async def list_products(
         ]
     if merchant:
         products = [p for p in products if any(o.merchant.key == merchant for o in p.offers)]
+    if in_stock is not None:
+        products = [
+            p for p in products if (_in_stock_count(p) > 0) is in_stock
+        ]
+    if socket and socket.strip():
+        products = [p for p in products if _matches_socket(p, socket.strip())]
+    if ram_type and ram_type.strip():
+        products = [p for p in products if _matches_ram_type(p, ram_type.strip())]
+    if min_vram_gb is not None:
+        products = [
+            p
+            for p in products
+            if (vram := _vram_gb(p)) is not None and vram >= min_vram_gb
+        ]
 
     if sort == SortOption.PRICE_DESC:
         products.sort(key=lambda p: (-_effective_price(p), p.id))
@@ -504,6 +582,19 @@ async def list_products(
         products.sort(key=lambda p: (-p.created_at.timestamp(), p.id))
     elif sort == SortOption.NAME:
         products.sort(key=lambda p: (p.name.casefold(), p.id))
+    elif sort == SortOption.POPULARITY:
+        products.sort(
+            key=lambda p: (-_in_stock_count(p), _effective_price(p), p.id)
+        )
+    elif sort == SortOption.BEST_OFFER:
+        products.sort(
+            key=lambda p: (
+                _best_offer_rank(p),
+                _effective_price(p),
+                -_in_stock_count(p),
+                p.id,
+            )
+        )
     else:
         products.sort(key=lambda p: (_effective_price(p), p.id))
 
@@ -824,7 +915,7 @@ async def remove_build(
 async def recommend_laptops_endpoint(
     request: Request,
     use_case: LaptopUseCase = Query(description="Target workload"),
-    budget: Decimal = Query(gt=0, le=Decimal("10000000"), description="Maximum price in EGP"),
+    budget: Decimal = Query(gt=0, le=10_000_000, description="Maximum price in EGP"),
     limit: int = Query(default=3, ge=1, le=10),
 ) -> LaptopRecommendResponse:
     candidates, unpriced = _laptop_candidates(_state(request))

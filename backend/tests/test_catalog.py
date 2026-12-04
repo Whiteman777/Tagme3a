@@ -1,8 +1,12 @@
 """M1 catalog tests: seed, search, detail, best-offer ranking, filters, admin RBAC."""
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
+
 from httpx import AsyncClient
 from sqlalchemy import select
 
 from app.core.db import AsyncSession
+from app.models.catalog import Offer, Product
 from app.models.user import User, UserRole
 
 
@@ -47,6 +51,110 @@ async def test_price_history_endpoint(client: AsyncClient, seeded: None) -> None
     response = await client.get("/api/v1/products/1/price-history")
     assert response.status_code == 200
     assert isinstance(response.json(), list)
+
+
+async def test_spec_facet_filters(client: AsyncClient, seeded: None) -> None:
+    am5 = await client.get("/api/v1/products", params={"socket": "AM5"})
+    assert am5.status_code == 200
+    am5_slugs = {item["slug"] for item in am5.json()["items"]}
+    assert {"ryzen-5-7600", "ryzen-7-7800x3d", "b650m-k"} <= am5_slugs
+    assert "intel-i5-14600kf" not in am5_slugs
+    # Coolers list every supported socket, so a socket facet finds them too.
+    assert "cooler-peerless-assassin-120-se" in am5_slugs
+
+    ddr5 = await client.get("/api/v1/products", params={"ram_type": "DDR5"})
+    assert ddr5.status_code == 200
+    ddr5_slugs = {item["slug"] for item in ddr5.json()["items"]}
+    assert {"ddr5-16g-6000", "ddr5-32g-6000", "b650m-k"} <= ddr5_slugs
+    assert "psu-750w-gold" not in ddr5_slugs
+
+    vram = await client.get("/api/v1/products", params={"min_vram_gb": 12})
+    assert vram.status_code == 200
+    assert {item["slug"] for item in vram.json()["items"]} == {
+        "rtx-4070-super",
+        "rx-7800-xt",
+    }
+
+
+async def test_in_stock_filter(
+    client: AsyncClient, db: AsyncSession, seeded: None
+) -> None:
+    product = await db.scalar(
+        select(Product).where(Product.slug == "rtx-4060-windforce")
+    )
+    assert product is not None
+    offers = list(
+        (await db.scalars(select(Offer).where(Offer.product_id == product.id))).all()
+    )
+    for offer in offers:
+        offer.in_stock = False
+    await db.commit()
+
+    unavailable = await client.get("/api/v1/products", params={"in_stock": "false"})
+    assert unavailable.status_code == 200
+    assert unavailable.json()["total"] == 1
+    item = unavailable.json()["items"][0]
+    assert item["slug"] == "rtx-4060-windforce"
+    assert item["merchant_count"] == 0
+    assert item["lowest_price_egp"] is None
+    assert item["price_spread_egp"] is None
+
+    available = await client.get("/api/v1/products", params={"in_stock": "true"})
+    assert available.status_code == 200
+    assert available.json()["total"] == 17
+    assert "rtx-4060-windforce" not in {
+        row["slug"] for row in available.json()["items"]
+    }
+
+
+async def test_price_spread_fields(client: AsyncClient, seeded: None) -> None:
+    response = await client.get(
+        "/api/v1/products", params={"category": "gpu", "page_size": 10}
+    )
+    assert response.status_code == 200
+    items = response.json()["items"]
+    assert len(items) == 3
+    for item in items:
+        lowest = Decimal(str(item["lowest_price_egp"]))
+        highest = Decimal(str(item["highest_price_egp"]))
+        spread = Decimal(str(item["price_spread_egp"]))
+        assert highest > lowest
+        assert spread == highest - lowest
+        assert item["merchant_count"] == 4
+
+
+async def test_popularity_and_best_offer_sorts(
+    client: AsyncClient, db: AsyncSession, seeded: None
+) -> None:
+    target = await db.scalar(select(Product).where(Product.slug == "ryzen-5-7600"))
+    assert target is not None
+    offers = list(
+        (
+            await db.scalars(
+                select(Offer).where(Offer.product_id == target.id).order_by(Offer.id)
+            )
+        ).all()
+    )
+    offers[0].last_seen_at = datetime.now(UTC) - timedelta(days=10)
+    for offer in offers[1:]:
+        offer.in_stock = False
+    await db.commit()
+
+    popular = await client.get(
+        "/api/v1/products", params={"sort": "popularity", "page_size": 50}
+    )
+    assert popular.status_code == 200
+    counts = [item["merchant_count"] for item in popular.json()["items"]]
+    assert counts == sorted(counts, reverse=True)
+    assert popular.json()["items"][-1]["id"] == target.id
+
+    best = await client.get(
+        "/api/v1/products", params={"sort": "best_offer", "page_size": 50}
+    )
+    assert best.status_code == 200
+    assert best.json()["items"][0]["id"] != target.id
+    # The only surviving offer is stale, so the product ranks last.
+    assert best.json()["items"][-1]["id"] == target.id
 
 
 async def test_admin_requires_admin_role(client: AsyncClient, db: AsyncSession) -> None:

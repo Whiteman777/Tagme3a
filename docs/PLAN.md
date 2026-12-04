@@ -173,6 +173,14 @@ Laptop recommender · Alerts · Auth · Profile/Saved builds.
 - **Exit:** seeded catalog is searchable, product detail returns ranked offers, and
   `/auth/sync` + `/auth/me` work with a verified Firebase token.
 
+> **Status (2026-12-03):** implemented on `backend`. `/api/v1/products` supports
+> text search, category/brand/merchant/price filters, availability
+> (`in_stock`) and spec facets (`socket`, `ram_type`, `min_vram_gb`), plus
+> `price_asc`/`price_desc`/`recency`/`name`/`popularity`/`best_offer` sorts.
+> List items expose `lowest_price_egp`, `highest_price_egp`, `price_spread_egp`
+> and an in-stock `merchant_count`. CI now runs Ruff, mypy, Alembic
+> migrate+check against PostgreSQL 16/pgvector and the test suite.
+
 ### M2 — Scraping MVP
 
 - `BaseScraper` + **Sigma**, **Compumarts**, **Nekhely** and **2B** adapters; raw→staging.

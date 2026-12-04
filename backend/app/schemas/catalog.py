@@ -14,6 +14,10 @@ class SortOption(StrEnum):
     PRICE_DESC = "price_desc"
     RECENCY = "recency"
     NAME = "name"
+    # Widest merchant coverage first (cheapest in-stock price as tie-break).
+    POPULARITY = "popularity"
+    # Freshly verified offers first, then cheapest in-stock price.
+    BEST_OFFER = "best_offer"
 
 
 class MerchantRead(BaseModel):
@@ -63,6 +67,9 @@ class ProductListItem(BaseModel):
     name_ar: str | None
     image_url: str | None
     lowest_price_egp: Decimal | None = None
+    highest_price_egp: Decimal | None = None
+    # Difference between the highest and lowest in-stock offer, when both exist.
+    price_spread_egp: Decimal | None = None
     merchant_count: int = 0
     last_verified_at: datetime | None = None
     is_stale: bool = True
