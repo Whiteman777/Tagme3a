@@ -10,6 +10,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/currency.dart';
 import '../../../alerts/presentation/bloc/alerts_bloc.dart';
+import '../../../compare/presentation/bloc/compare_bloc.dart';
 import '../../../navigation/presentation/cubit/navigation_cubit.dart';
 
 class AccountPage extends StatelessWidget {
@@ -18,6 +19,7 @@ class AccountPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final alertsState = context.watch<AlertsBloc>().state;
+    final compareState = context.watch<CompareBloc>().state;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -74,14 +76,12 @@ class AccountPage extends StatelessWidget {
                 _QuickCard(
                   icon: Icons.compare_arrows_rounded,
                   title: 'المقارنات',
-                  subtitle: '3 مقارنات محفوظة',
+                  subtitle: compareState.isEmpty
+                      ? 'ابدأ مقارنة منتجين'
+                      : '${compareState.items.length} منتجات مختارة',
                   color: AppColors.success,
                   background: AppColors.successSoft,
-                  onTap: () => AppSnack.show(
-                    context,
-                    'قارن حتى 4 منتجات في النسخة الكاملة',
-                    icon: Icons.compare_arrows_rounded,
-                  ),
+                  onTap: () => Navigator.of(context).push(AppRoutes.compare()),
                 ),
                 _QuickCard(
                   icon: Icons.show_chart_rounded,

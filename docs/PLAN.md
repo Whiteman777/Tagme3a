@@ -200,6 +200,12 @@ Laptop recommender · Alerts · Auth · Profile/Saved builds.
 > instantly as the use-case, budget and local-only filters change. Ratings are
 > hidden when the catalog has none, remote images replace the bundled artwork
 > when available, and `LaptopsMockDataSource` remains the offline fallback.
+>
+> **Status (2026-12-05, Flutter compare):** product and laptop screens now add
+> items to a shared `CompareBloc` (max 4) instead of showing a stub message.
+> `/compare` renders a horizontal product strip plus a scrollable spec matrix
+> built from catalog specs (or highlights), flags the lowest price, links back to
+> retailer offers and lists it from the account quick actions and laptops header.
 
 ### M2 — Scraping MVP
 

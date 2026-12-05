@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../app/app_routes.dart';
 import '../../../../core/domain/entities/laptop.dart';
 import '../../../../core/presentation/load_status.dart';
 import '../../../../core/presentation/widgets/app_buttons.dart';
@@ -32,7 +33,7 @@ class LaptopsPage extends StatelessWidget {
               CircleIconButton(
                 icon: Icons.compare_arrows_rounded,
                 tooltip: 'المقارنة',
-                onTap: () {},
+                onTap: () => Navigator.of(context).push(AppRoutes.compare()),
               ),
             ],
           ),

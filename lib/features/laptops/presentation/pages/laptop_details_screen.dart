@@ -8,6 +8,8 @@ import '../../../../core/presentation/widgets/tag_pill.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/currency.dart';
+import '../../../compare/domain/entities/compare_item.dart';
+import '../../../compare/presentation/compare_actions.dart';
 import '../widgets/laptop_artwork.dart';
 
 class LaptopDetailsScreen extends StatelessWidget {
@@ -485,11 +487,8 @@ class LaptopDetailsScreen extends StatelessWidget {
                     label: 'أضف للمقارنة',
                     icon: Icons.compare_arrows_rounded,
                     expand: true,
-                    onPressed: () => AppSnack.show(
-                      context,
-                      'تمت إضافة ${laptop.name} لقائمة المقارنة',
-                      icon: Icons.compare_arrows_rounded,
-                    ),
+                    onPressed: () =>
+                        toggleCompare(context, CompareItem.fromLaptop(laptop)),
                   ),
                 ),
               ],

@@ -1,5 +1,6 @@
 import '../domain/entities/product.dart';
 import '../domain/entities/product_category.dart';
+import '../domain/entities/spec_label.dart';
 
 /// Maps FastAPI catalog payloads (`/api/v1/products`) onto the app's [Product]
 /// entity.
@@ -201,7 +202,7 @@ List<_SpecEntry> _specs(Object? value) {
   for (final entry in value.entries) {
     final formatted = _formatSpec(entry.key, entry.value);
     if (formatted == null || formatted.isEmpty) continue;
-    entries.add(_SpecEntry(_specLabel(entry.key), formatted));
+    entries.add(_SpecEntry(productSpecLabel(entry.key), formatted));
   }
   return entries;
 }
@@ -236,37 +237,6 @@ String? _formatSpec(String key, Object? value) {
     'wattage' || 'tdp' || 'tdp_rating' => '$text واط',
     'speed' => '$text MT/s',
     _ => text,
-  };
-}
-
-String _specLabel(String key) {
-  return switch (key) {
-    'socket' => 'المقبس',
-    'sockets' => 'المقابس المدعومة',
-    'cores' => 'الأنوية',
-    'tdp' => 'الاستهلاك',
-    'tdp_rating' => 'قدرة التبريد',
-    'memory' => 'الذاكرة',
-    'vram' => 'ذاكرة كارت الشاشة',
-    'length_mm' => 'الطول',
-    'height_mm' => 'الارتفاع',
-    'type' => 'النوع',
-    'capacity_gb' => 'السعة',
-    'speed' => 'السرعة',
-    'wattage' => 'القدرة',
-    'efficiency' => 'الكفاءة',
-    'form_factor' => 'الحجم',
-    'interface' => 'الواجهة',
-    'cpu' => 'المعالج',
-    'gpu' => 'كارت الشاشة',
-    'ram_gb' => 'الرام',
-    'storage_gb' => 'التخزين',
-    'screen' => 'الشاشة',
-    'weight_kg' => 'الوزن',
-    'battery_wh' => 'البطارية',
-    'max_gpu_mm' => 'أقصى طول لكارت الشاشة',
-    'max_cooler_mm' => 'أقصى ارتفاع للمبرد',
-    _ => key,
   };
 }
 

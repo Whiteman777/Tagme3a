@@ -17,6 +17,10 @@ import '../../../alerts/presentation/bloc/alerts_bloc.dart';
 import '../../../alerts/presentation/bloc/alerts_event.dart';
 import '../../../builder/presentation/bloc/builder_bloc.dart';
 import '../../../builder/presentation/bloc/builder_event.dart';
+import '../../../compare/domain/entities/compare_item.dart';
+import '../../../compare/presentation/bloc/compare_bloc.dart';
+import '../../../compare/presentation/bloc/compare_state.dart';
+import '../../../compare/presentation/compare_actions.dart';
 import '../../../navigation/presentation/cubit/navigation_cubit.dart';
 import '../../../product/domain/repositories/product_repository.dart';
 import '../../../product/domain/usecases/get_product_details.dart';
@@ -96,6 +100,25 @@ class _ProductDetailsView extends StatelessWidget {
                   ],
                 ),
                 actions: [
+                  BlocBuilder<CompareBloc, CompareState>(
+                    builder: (context, compareState) {
+                      final selected = compareState.contains(product.id);
+                      return CircleIconButton(
+                        icon: Icons.compare_arrows_rounded,
+                        tooltip: selected
+                            ? 'إزالة من المقارنة'
+                            : 'أضف للمقارنة',
+                        background: selected
+                            ? AppColors.accent
+                            : AppColors.surface,
+                        onTap: () => toggleCompare(
+                          context,
+                          CompareItem.fromProduct(product),
+                        ),
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 8),
                   CircleIconButton(
                     icon: Icons.ios_share_rounded,
                     tooltip: 'مشاركة',
@@ -857,11 +880,7 @@ class _BottomCta extends StatelessWidget {
                   expand: true,
                   onPressed: () {
                     if (product.isLaptop) {
-                      AppSnack.show(
-                        context,
-                        'تمت إضافة ${product.name} لقائمة المقارنة',
-                        icon: Icons.compare_arrows_rounded,
-                      );
+                      toggleCompare(context, CompareItem.fromProduct(product));
                       return;
                     }
                     context.read<BuilderBloc>().add(

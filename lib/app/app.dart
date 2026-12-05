@@ -17,6 +17,7 @@ import '../features/catalog/domain/repositories/catalog_repository.dart';
 import '../features/catalog/domain/usecases/get_catalog_products.dart';
 import '../features/catalog/presentation/bloc/catalog_bloc.dart';
 import '../features/catalog/presentation/bloc/catalog_event.dart';
+import '../features/compare/presentation/bloc/compare_bloc.dart';
 import '../features/finder/domain/repositories/finder_repository.dart';
 import '../features/finder/presentation/bloc/finder_bloc.dart';
 import '../features/home/domain/repositories/home_repository.dart';
@@ -65,6 +66,7 @@ class Tagme3aApp extends StatelessWidget {
       child: MultiBlocProvider(
         providers: [
           BlocProvider(create: (_) => NavigationCubit()),
+          BlocProvider(create: (_) => CompareBloc()),
           BlocProvider(
             create: (context) => HomeBloc(
               getHomeFeed: GetHomeFeed(context.read<HomeRepository>()),
@@ -98,9 +100,8 @@ class Tagme3aApp extends StatelessWidget {
             )..add(const AlertsStarted()),
           ),
           BlocProvider(
-            create: (context) => FinderBloc(
-              repository: context.read<FinderRepository>(),
-            ),
+            create: (context) =>
+                FinderBloc(repository: context.read<FinderRepository>()),
           ),
         ],
         child: const _Tagme3aView(),
