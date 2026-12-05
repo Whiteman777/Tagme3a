@@ -8,6 +8,7 @@ import '../../../../core/presentation/widgets/tag_pill.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/currency.dart';
+import '../widgets/laptop_artwork.dart';
 
 class LaptopDetailsScreen extends StatelessWidget {
   const LaptopDetailsScreen({
@@ -78,16 +79,7 @@ class LaptopDetailsScreen extends StatelessWidget {
                       Center(
                         child: Padding(
                           padding: const EdgeInsets.all(22),
-                          child: Image.asset(
-                            laptop.imageAsset,
-                            fit: BoxFit.contain,
-                            errorBuilder: (context, error, stackTrace) =>
-                                const Icon(
-                                  Icons.laptop_mac_rounded,
-                                  size: 80,
-                                  color: AppColors.primary,
-                                ),
-                          ),
+                          child: LaptopArtwork(laptop: laptop, iconSize: 72),
                         ),
                       ),
                       PositionedDirectional(
@@ -117,22 +109,24 @@ class LaptopDetailsScreen extends StatelessWidget {
                       ),
                     ),
                     const Spacer(),
-                    const Icon(
-                      Icons.star_rounded,
-                      size: 16,
-                      color: AppColors.gold,
-                    ),
-                    const SizedBox(width: 3),
-                    Text(
-                      laptop.rating.toStringAsFixed(1),
-                      style: const TextStyle(
-                        fontFamily: AppTheme.fontFamily,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.ink,
+                    if (laptop.rating > 0) ...[
+                      const Icon(
+                        Icons.star_rounded,
+                        size: 16,
+                        color: AppColors.gold,
                       ),
-                    ),
-                    const SizedBox(width: 6),
+                      const SizedBox(width: 3),
+                      Text(
+                        laptop.rating.toStringAsFixed(1),
+                        style: const TextStyle(
+                          fontFamily: AppTheme.fontFamily,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                    ],
                     TagPill(
                       label: laptop.inStock ? 'متوفر محلياً' : 'استيراد',
                       icon: laptop.inStock

@@ -193,6 +193,13 @@ Laptop recommender · Alerts · Auth · Profile/Saved builds.
 > build, prices and power figures are live, while `BuilderMockDataSource`
 > remains the offline fallback. List responses now include product specs so the
 > client can build compatible part lists without a detail request per part.
+>
+> **Status (2026-12-04, Flutter laptops):** the laptops tab reads live laptops
+> from the catalog through `LaptopsApiDataSource`, deriving per-use-case scores
+> from CPU/GPU/RAM/screen/weight specs so the local `LaptopScorer` keeps ranking
+> instantly as the use-case, budget and local-only filters change. Ratings are
+> hidden when the catalog has none, remote images replace the bundled artwork
+> when available, and `LaptopsMockDataSource` remains the offline fallback.
 
 ### M2 — Scraping MVP
 

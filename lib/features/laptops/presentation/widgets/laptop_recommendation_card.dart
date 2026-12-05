@@ -5,6 +5,7 @@ import '../../../../core/presentation/widgets/tag_pill.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/currency.dart';
+import 'laptop_artwork.dart';
 
 class LaptopRecommendationCard extends StatelessWidget {
   const LaptopRecommendationCard({
@@ -110,16 +111,7 @@ class LaptopRecommendationCard extends StatelessWidget {
                       clipBehavior: Clip.antiAlias,
                       child: Padding(
                         padding: const EdgeInsets.all(6),
-                        child: Image.asset(
-                          laptop.imageAsset,
-                          fit: BoxFit.contain,
-                          errorBuilder: (context, error, stackTrace) =>
-                              const Icon(
-                                Icons.laptop_mac_rounded,
-                                size: 38,
-                                color: AppColors.primary,
-                              ),
-                        ),
+                        child: LaptopArtwork(laptop: laptop),
                       ),
                     ),
                     const SizedBox(width: 11),
@@ -152,28 +144,30 @@ class LaptopRecommendationCard extends StatelessWidget {
                           const SizedBox(height: 4),
                           Row(
                             children: [
-                              const Icon(
-                                Icons.star_rounded,
-                                size: 13,
-                                color: AppColors.gold,
-                              ),
-                              const SizedBox(width: 2),
-                              Text(
-                                laptop.rating.toStringAsFixed(1),
-                                style: const TextStyle(
-                                  fontFamily: AppTheme.fontFamily,
-                                  fontSize: 9,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.inkSoft,
+                              if (laptop.rating > 0) ...[
+                                const Icon(
+                                  Icons.star_rounded,
+                                  size: 13,
+                                  color: AppColors.gold,
                                 ),
-                              ),
-                              const SizedBox(width: 7),
-                              Icon(
-                                Icons.circle,
-                                size: 3,
-                                color: AppColors.muted.withValues(alpha: 0.6),
-                              ),
-                              const SizedBox(width: 7),
+                                const SizedBox(width: 2),
+                                Text(
+                                  laptop.rating.toStringAsFixed(1),
+                                  style: const TextStyle(
+                                    fontFamily: AppTheme.fontFamily,
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.inkSoft,
+                                  ),
+                                ),
+                                const SizedBox(width: 7),
+                                Icon(
+                                  Icons.circle,
+                                  size: 3,
+                                  color: AppColors.muted.withValues(alpha: 0.6),
+                                ),
+                                const SizedBox(width: 7),
+                              ],
                               Icon(
                                 laptop.inStock
                                     ? Icons.check_circle_rounded

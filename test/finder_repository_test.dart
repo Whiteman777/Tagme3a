@@ -5,6 +5,7 @@ import 'package:tagme3a/features/finder/data/repositories/finder_repository_impl
 import 'package:tagme3a/features/finder/data/services/finder_api_client.dart';
 import 'package:tagme3a/features/finder/domain/entities/finder_request.dart';
 import 'package:tagme3a/features/finder/domain/entities/finder_result.dart';
+import 'package:tagme3a/features/laptops/data/datasources/laptops_data_source.dart';
 import 'package:tagme3a/features/laptops/data/repositories/laptops_repository_impl.dart';
 
 class _StubApiClient extends FinderApiClient {

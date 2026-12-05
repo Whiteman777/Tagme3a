@@ -18,6 +18,7 @@ class Laptop extends Equatable {
     required this.name,
     required this.brand,
     required this.imageAsset,
+    this.imageUrl,
     required this.price,
     required this.processor,
     required this.gpu,
@@ -36,6 +37,9 @@ class Laptop extends Equatable {
   final String name;
   final String brand;
   final String imageAsset;
+
+  /// Remote product image from the catalog, when the backend has one.
+  final String? imageUrl;
   final int price;
   final int? oldPrice;
   final String processor;
@@ -57,6 +61,7 @@ class Laptop extends Equatable {
     name,
     brand,
     imageAsset,
+    imageUrl,
     price,
     oldPrice,
     processor,

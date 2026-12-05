@@ -13,6 +13,7 @@ import '../../features/finder/domain/repositories/finder_repository.dart';
 import '../../features/home/data/datasources/home_data_source.dart';
 import '../../features/home/data/repositories/home_repository_impl.dart';
 import '../../features/home/domain/repositories/home_repository.dart';
+import '../../features/laptops/data/datasources/laptops_data_source.dart';
 import '../../features/laptops/data/repositories/laptops_repository_impl.dart';
 import '../../features/laptops/domain/repositories/laptops_repository.dart';
 import '../../features/product/data/datasources/product_data_source.dart';
@@ -65,7 +66,10 @@ class AppDependencies {
   /// Talks to the FastAPI backend with a transparent offline fallback.
   factory AppDependencies.live({StoreApiClient? apiClient}) {
     final client = apiClient ?? StoreApiClient();
-    final laptopsRepository = LaptopsRepositoryImpl(LaptopsMockDataSource());
+    final laptopsRepository = LaptopsRepositoryImpl(
+      LaptopsApiDataSource(client),
+      fallback: LaptopsMockDataSource(),
+    );
     final builderRepository = BuilderRepositoryImpl(
       BuilderApiDataSource(client),
       fallback: BuilderMockDataSource(),
