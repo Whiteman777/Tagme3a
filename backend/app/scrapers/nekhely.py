@@ -29,16 +29,16 @@ class NekhelyScraper(BaseScraper):
     min_price_egp = Decimal("100")
     user_agents = ("Tagme3aPriceBot/1.0 (+https://github.com/Whiteman777/Tagme3a)",)
 
-    category_paths: tuple[str, ...] = (
-        "processors",
-        "graphics-card",
-        "motherboards",
-        "ram",
-        "ssd",
-        "power-supply",
-        "cases",
-        "laptop",
-    )
+    category_paths: dict[str, str] = {
+        "cpu": "processors",
+        "gpu": "graphics-card",
+        "motherboard": "motherboards",
+        "ram": "ram",
+        "storage": "ssd",
+        "psu": "power-supply",
+        "case": "cases",
+        "laptop": "laptop",
+    }
     max_pages: int = 6
 
     # Fallback for older/simple saved snapshots.
@@ -51,8 +51,14 @@ class NekhelyScraper(BaseScraper):
         external_id_attr="data-product-id",
     )
 
+    def category_seeds(self) -> dict[str, tuple[str, ...]]:
+        return {
+            category: (f"{self.base_url}/{path}",)
+            for category, path in self.category_paths.items()
+        }
+
     def listing_urls(self) -> list[str]:
-        return [f"{self.base_url}/{path}" for path in self.category_paths]
+        return super().listing_urls()
 
     def additional_pages(self, html: str, *, url: str) -> list[str]:
         """Follow OpenCart's ``?page=N`` pagination links, capped per category."""

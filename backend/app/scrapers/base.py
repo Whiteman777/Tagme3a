@@ -90,6 +90,26 @@ class FetchResult:
     throttled_responses: int = 0
 
 
+class ScraperThrottledError(RuntimeError):
+    """A merchant returned 429/503 and the adapter must stop its URL queue."""
+
+    def __init__(
+        self,
+        *,
+        merchant: str,
+        url: str,
+        status_code: int,
+        retry_after_seconds: float | None,
+        throttled_responses: int,
+    ) -> None:
+        super().__init__(f"HTTP {status_code} throttle from {merchant} at {url}")
+        self.merchant = merchant
+        self.url = url
+        self.status_code = status_code
+        self.retry_after_seconds = retry_after_seconds
+        self.throttled_responses = throttled_responses
+
+
 @dataclass(frozen=True)
 class Selectors:
     """CSS selectors for one merchant's listing page (tune here when HTML changes)."""
@@ -161,6 +181,7 @@ class BaseScraper(ABC):
     # unbounded crawl. Adapters override this when their real pages justify it.
     max_pages: int = 1
     max_retry_delay_seconds: float = 60.0
+    retry_cap: int | None = None
     # Adapters that require Web Bot Auth opt in; signing is only active when the
     # operator has supplied a valid HTTPS directory URL and private key.
     web_bot_auth: bool = False
@@ -176,7 +197,9 @@ class BaseScraper(ABC):
     ) -> None:
         self.delay = delay
         self.timeout = timeout
-        self.max_retries = max_retries
+        self.max_retries = (
+            min(max_retries, self.retry_cap) if self.retry_cap is not None else max_retries
+        )
         self._agents: Iterator[str] = itertools.cycle(
             user_agents or self.user_agents or DEFAULT_USER_AGENTS
         )
@@ -193,9 +216,13 @@ class BaseScraper(ABC):
         request = client.build_request("GET", url, headers={"User-Agent": user_agent})
         return request_headers(request, user_agent=user_agent, signer=self._web_auth)
 
+    def category_seeds(self) -> dict[str, tuple[str, ...]]:
+        """Verified public category/listing URLs grouped by catalog category."""
+        return {"uncategorized": (self.listings_url,)} if self.listings_url else {}
+
     def listing_urls(self) -> list[str]:
         """Public seed pages to scrape for this merchant (one by default)."""
-        return [self.listings_url]
+        return list(dict.fromkeys(url for urls in self.category_seeds().values() for url in urls))
 
     def additional_pages(self, html: str, *, url: str) -> list[str]:
         """Discover follow-up pages from a seed page's HTML.
@@ -280,18 +307,30 @@ class BaseScraper(ABC):
         for attempt in range(self.max_retries + 1):
             try:
                 response = await client.get(url, headers=self._headers(url, client))
-                # agents.md asks bots to back off on 429 and honor Retry-After.
+                # Honor Retry-After. If the requested wait exceeds this adapter's
+                # retry budget, stop this merchant rather than retrying early.
                 if response.status_code in (429, 503):
                     throttled += 1
-                if response.status_code in (429, 503) and attempt < self.max_retries:
                     delay = self.retry_after_seconds(response.headers.get("Retry-After"))
                     if delay is None:
                         delay = 0.5 * 2**attempt
-                    last_error = RuntimeError(f"HTTP {response.status_code} from {url}")
                     logger.warning(
-                        "scrape_backoff", merchant=self.key, url=url, status=response.status_code
+                        "scrape_backoff",
+                        merchant=self.key,
+                        url=url,
+                        status=response.status_code,
+                        retry_after_seconds=delay,
+                        attempt=attempt + 1,
                     )
-                    await asyncio.sleep(min(delay, self.max_retry_delay_seconds))
+                    if attempt >= self.max_retries or delay > self.max_retry_delay_seconds:
+                        raise ScraperThrottledError(
+                            merchant=self.key,
+                            url=url,
+                            status_code=response.status_code,
+                            retry_after_seconds=delay,
+                            throttled_responses=throttled,
+                        )
+                    await asyncio.sleep(delay)
                     continue
                 response.raise_for_status()
                 return FetchResult(

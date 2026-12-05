@@ -1,5 +1,6 @@
 """M2 scraper tests using saved HTML fixtures (no live network)."""
 
+import contextlib
 from decimal import Decimal
 from pathlib import Path
 
@@ -9,7 +10,12 @@ import pytest
 from app.scrapers.base import is_in_stock, parse_price_egp
 from app.scrapers.compumarts import CompumartsScraper
 from app.scrapers.nekhely import NekhelyScraper
-from app.scrapers.registry import available_scrapers, get_scraper
+from app.scrapers.registry import (
+    RECOMMENDATION_CATEGORIES,
+    available_scrapers,
+    category_coverage,
+    get_scraper,
+)
 from app.scrapers.sigma import SigmaScraper
 from app.scrapers.twob import TwoBScraper
 
@@ -43,10 +49,12 @@ def test_sigma_fixture_parses_two_listings() -> None:
 def test_sigma_listing_urls_include_component_searches() -> None:
     urls = SigmaScraper().listing_urls()
 
-    assert len(urls) == 9
+    assert len(urls) == 12
     assert urls[0].startswith("https://sigma-computer.com/en/category/")
     assert any("q=graphics+card" in url for url in urls)
     assert any("q=ryzen+5+7600" in url for url in urls)
+    assert any("q=computer+case" in url for url in urls)
+    assert any("q=cpu+cooler" in url for url in urls)
     assert all("/api/" not in url for url in urls)
 
 
@@ -185,6 +193,35 @@ async def test_fetch_honors_retry_after_on_429() -> None:
     assert fetched.throttled_responses == 1
 
 
+async def test_compumarts_defaults_to_one_retry_for_throttle(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    async def no_sleep(_seconds: float) -> None:
+        return None
+
+    monkeypatch.setattr("app.scrapers.base.asyncio.sleep", no_sleep)
+    attempts = 0
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        nonlocal attempts
+        if request.url.path == "/robots.txt":
+            return httpx.Response(200, text="User-agent: *\nAllow: /")
+        attempts += 1
+        return httpx.Response(429, headers={"Retry-After": "60"})
+
+    async with httpx.AsyncClient(
+        transport=httpx.MockTransport(handler), base_url="https://www.compumarts.com"
+    ) as client:
+        scraper = CompumartsScraper(delay=0, max_retries=5, client=client)
+        with contextlib.suppress(RuntimeError):
+            await scraper.fetch(
+                "https://www.compumarts.com/collections/test?page=1", client
+            )
+
+    assert attempts == 2
+    assert scraper.max_retries == 1
+
+
 def test_nekhely_real_fixture_parses_cards_and_pagination() -> None:
     html = (FIXTURES / "nekhely_listing_real.html").read_text(encoding="utf-8")
     scraper = NekhelyScraper(delay=0)
@@ -246,6 +283,15 @@ def test_twob_uses_clean_public_category_urls() -> None:
         for url in urls
         for disallowed in ("/checkout", "/cart", "/customer", "/catalogsearch")
     )
+
+
+def test_category_coverage_includes_every_recommendation_type() -> None:
+    coverage = category_coverage()
+    assert set(coverage) == set(RECOMMENDATION_CATEGORIES)
+    assert all(coverage[category] for category in RECOMMENDATION_CATEGORIES)
+    assert {"sigma", "nekhely", "2b"} <= set(coverage["laptop"])
+    assert "sigma" in coverage["cooler"]
+    assert "sigma" in coverage["case"]
 
 
 def test_registry_maps_merchant_adapter_keys() -> None:

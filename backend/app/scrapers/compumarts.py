@@ -29,18 +29,20 @@ class CompumartsScraper(BaseScraper):
     # Signed Web Bot Auth headers are added only when the operator supplies keys.
     web_bot_auth = True
 
-    collection_handles: tuple[str, ...] = (
-        "pc-parts-proccesor",
-        "pc-parts-graphic-card",
-        "pc-parts-mother-board",
-        "pc-parts-ram-1",
-        "storage-ssd",
-        "pc-parts-power-supply",
-        "pc-parts-computer-cases",
-        "prebuilt-desktop-pcs",
-    )
+    collection_handles: dict[str, str] = {
+        "cpu": "pc-parts-proccesor",
+        "gpu": "pc-parts-graphic-card",
+        "motherboard": "pc-parts-mother-board",
+        "ram": "pc-parts-ram-1",
+        "storage": "storage-ssd",
+        "psu": "pc-parts-power-supply",
+        "case": "pc-parts-computer-cases",
+        "prebuilt": "prebuilt-desktop-pcs",
+    }
     # Shopify publishes the last page in the collection's pagination links.
     max_pages: int = 14
+    retry_cap: int = 1
+    max_retry_delay_seconds: float = 65.0
 
     # Fallback for older saved snapshots that used simple product cards.
     selectors = Selectors(
@@ -52,10 +54,14 @@ class CompumartsScraper(BaseScraper):
         external_id_attr="data-id",
     )
 
+    def category_seeds(self) -> dict[str, tuple[str, ...]]:
+        return {
+            category: (f"{self.base_url}/collections/{handle}?page=1",)
+            for category, handle in self.collection_handles.items()
+        }
+
     def listing_urls(self) -> list[str]:
-        return [
-            f"{self.base_url}/collections/{handle}?page=1" for handle in self.collection_handles
-        ]
+        return super().listing_urls()
 
     def additional_pages(self, html: str, *, url: str) -> list[str]:
         """Read last-page links from Shopify's pagination nav (never the JSON API)."""

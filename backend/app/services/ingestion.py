@@ -18,7 +18,7 @@ from app.models.scraping import (
     ScraperRun,
     StagingListing,
 )
-from app.scrapers.base import FetchResult
+from app.scrapers.base import FetchResult, ScraperThrottledError
 from app.scrapers.registry import get_scraper
 from app.services.matcher import ensure_product_embeddings, match_listing
 
@@ -108,6 +108,19 @@ async def run_merchant(
                     assert http is not None
                     fetched = await scraper.fetch(target, http)
                 throttled_responses += fetched.throttled_responses
+            except ScraperThrottledError as exc:
+                fetch_failures += 1
+                throttled_responses += exc.throttled_responses
+                failures.append(f"throttled {target}: {exc}")
+                logger.warning(
+                    "scrape_merchant_paused",
+                    merchant=merchant_key,
+                    url=target,
+                    status=exc.status_code,
+                    retry_after_seconds=exc.retry_after_seconds,
+                    remaining_urls=len(pending),
+                )
+                break
             except Exception as exc:  # noqa: BLE001 - one page must not kill the batch
                 fetch_failures += 1
                 failures.append(f"fetch {target}: {exc}")

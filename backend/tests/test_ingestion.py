@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 from pathlib import Path
 
+import httpx
 from sqlalchemy import func, select
 
 from app.core.db import AsyncSession
@@ -34,6 +35,29 @@ async def test_run_merchant_stages_and_dedupes(db: AsyncSession, seeded: None) -
     assert repeated.snapshots_new == 0
     assert len((await db.scalars(select(RawSnapshot))).all()) == 1
     assert len((await db.scalars(select(StagingListing))).all()) == 2
+
+
+async def test_compumarts_throttle_stops_remaining_collection_urls(
+    db: AsyncSession, seeded: None
+) -> None:
+    requested_paths: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return httpx.Response(200, text="User-agent: *\nAllow: /")
+        requested_paths.append(request.url.path)
+        return httpx.Response(429, headers={"Retry-After": "0"})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        run = await run_merchant(db, "compumarts", client=client)
+
+    assert requested_paths == [
+        "/collections/pc-parts-proccesor",
+        "/collections/pc-parts-proccesor",
+    ]
+    assert run.fetch_failures == 1
+    assert run.throttled_responses == 2
+    assert run.status.value == "failed"
 
 
 async def test_unmatched_listings_are_flagged_for_review(db: AsyncSession, seeded: None) -> None:

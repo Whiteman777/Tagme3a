@@ -12,6 +12,30 @@ SCRAPERS: dict[str, type[BaseScraper]] = {
 }
 
 
+RECOMMENDATION_CATEGORIES = (
+    "cpu",
+    "gpu",
+    "motherboard",
+    "ram",
+    "psu",
+    "case",
+    "cooler",
+    "storage",
+    "laptop",
+)
+
+
+def category_coverage() -> dict[str, tuple[str, ...]]:
+    """Return verified category coverage by merchant adapter."""
+    coverage: dict[str, list[str]] = {category: [] for category in RECOMMENDATION_CATEGORIES}
+    for merchant, scraper_type in SCRAPERS.items():
+        seeds = scraper_type().category_seeds()
+        for category in seeds:
+            if category in coverage:
+                coverage[category].append(merchant)
+    return {category: tuple(merchants) for category, merchants in coverage.items()}
+
+
 def get_scraper(key: str) -> type[BaseScraper]:
     try:
         return SCRAPERS[key.casefold()]

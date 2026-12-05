@@ -29,14 +29,23 @@ class TwoBScraper(BaseScraper):
     min_price_egp = Decimal("100")
     user_agents = ("Tagme3aPriceBot/1.0 (+https://github.com/Whiteman777/Tagme3a)",)
 
-    category_paths: tuple[str, ...] = (
-        "/en/computers/component.html",
-        "/en/computers/component/build-your-pc/storage-solution.html",
-        "/en/computers/storage/hard-drives.html",
-        "/en/electronics/power/power-supply.html",
-        "/en/gaming.html",
-        "/en/computers/laptops.html",
-    )
+    category_paths: dict[str, tuple[str, ...]] = {
+        # 2B's verified public component landing page is intentionally reused as
+        # a broad seed instead of inventing unverified category URLs.
+        "cpu": ("/en/computers/component.html",),
+        "gpu": ("/en/computers/component.html",),
+        "motherboard": ("/en/computers/component.html",),
+        "ram": ("/en/computers/component.html",),
+        "case": ("/en/computers/component.html",),
+        "cooler": ("/en/computers/component.html",),
+        "storage": (
+            "/en/computers/component/build-your-pc/storage-solution.html",
+            "/en/computers/storage/hard-drives.html",
+        ),
+        "psu": ("/en/electronics/power/power-supply.html",),
+        "gaming": ("/en/gaming.html",),
+        "laptop": ("/en/computers/laptops.html",),
+    }
     max_pages: int = 6
 
     # Fallback for older/simple saved snapshots.
@@ -49,8 +58,14 @@ class TwoBScraper(BaseScraper):
         external_id_attr="data-product-id",
     )
 
+    def category_seeds(self) -> dict[str, tuple[str, ...]]:
+        return {
+            category: tuple(f"{self.base_url}{path}" for path in paths)
+            for category, paths in self.category_paths.items()
+        }
+
     def listing_urls(self) -> list[str]:
-        return [f"{self.base_url}{path}" for path in self.category_paths]
+        return super().listing_urls()
 
     def additional_pages(self, html: str, *, url: str) -> list[str]:
         """Follow Magento ``?p=N`` links, which robots.txt allows on their own."""

@@ -29,18 +29,18 @@ class SigmaScraper(BaseScraper):
     min_price_egp = Decimal("100")
     listings_url = f"{base_url}/en/category/9f5039de-5c80-46f3-9fe4-6e8f94189b8c"  # Laptops
 
-    # Public, robots-allowed searches that surface components (the category
-    # redirect alone is laptop-heavy). Verified on real pages 2026-11-27.
-    search_queries: tuple[str, ...] = (
-        "ryzen 5 7600",
-        "core i5 14600k",
-        "ryzen 7 7800x3d",
-        "graphics card",
-        "motherboard",
-        "ddr5",
-        "ssd",
-        "power supply",
-    )
+    # Public, robots-allowed category/search pages. Exact product searches keep
+    # high-value CPU coverage; category terms cover the rest of the component set.
+    search_queries_by_category: dict[str, tuple[str, ...]] = {
+        "cpu": ("ryzen 5 7600", "core i5 14600k", "ryzen 7 7800x3d", "processor"),
+        "gpu": ("graphics card",),
+        "motherboard": ("motherboard",),
+        "ram": ("ddr5",),
+        "storage": ("ssd",),
+        "psu": ("power supply",),
+        "case": ("computer case",),
+        "cooler": ("cpu cooler",),
+    }
     # Search pages report hundreds of pages; only the first few are useful for
     # catalog tracking, and each extra page is a separate robots-checked fetch.
     max_pages: int = 3
@@ -56,10 +56,21 @@ class SigmaScraper(BaseScraper):
         external_id_attr="data-product-id",
     )
 
+    def category_seeds(self) -> dict[str, tuple[str, ...]]:
+        seeds = {"laptop": (self.listings_url,)}
+        seeds.update(
+            {
+                category: tuple(
+                    f"{self.base_url}/en/search?{urlencode({'q': query})}"
+                    for query in queries
+                )
+                for category, queries in self.search_queries_by_category.items()
+            }
+        )
+        return seeds
+
     def listing_urls(self) -> list[str]:
-        return [self.listings_url] + [
-            f"{self.base_url}/en/search?{urlencode({'q': query})}" for query in self.search_queries
-        ]
+        return super().listing_urls()
 
     def additional_pages(self, html: str, *, url: str) -> list[str]:
         """Follow the server-rendered ``totalPages`` hint, capped per seed URL."""
