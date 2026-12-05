@@ -64,3 +64,5 @@ backend/.env.*
 *service-account*.json
 google-services.json
 GoogleService-Info.plist
+
+docker-compose.override.yml
