@@ -59,6 +59,21 @@ async def test_conflicting_model_codes_are_not_auto_matched(
     assert result.suggestion is None
 
 
+async def test_laptop_cpu_and_gpu_variant_conflicts_are_not_matched(
+    db: AsyncSession, seeded: None
+) -> None:
+    result = await match_listing(
+        db,
+        "ASUS TUF Gaming A15 FA506NCG Ryzen 7 7445HS 8GB 512GB SSD "
+        "NVIDIA GeForce RTX 3050 4GB 15.6 FHD 144Hz",
+        brand="ASUS",
+    )
+
+    assert result.status == MatchStatus.UNMATCHED
+    assert result.product is None
+    assert result.suggestion is None
+
+
 @pytest.mark.parametrize(
     ("title", "brand", "wrong_slug"),
     [

@@ -32,6 +32,9 @@ _LETTER_RE = re.compile(r"^[a-z]{1,3}$")
 _NUMBER_RE = re.compile(r"^\d{2,5}$")
 _SHORT_MODEL_RE = re.compile(r"^(?=[a-z0-9]*\d)[a-z]{1,3}\d{1,4}[a-z]?$")
 _CAPACITY_RE = re.compile(r"\b(\d{1,3})\s?(gb|tb|g)\b")
+_GPU_MODEL_RE = re.compile(r"\b(rtx|gtx|rx)\s*(\d{3,4})\b")
+_RYZEN_MODEL_RE = re.compile(r"\bryzen\s+([3579])\s+(\d{4,5}[a-z]{0,3})\b")
+_CORE_I_MODEL_RE = re.compile(r"\bcore\s+i([3579])\s+(\d{4,5}[a-z]{0,3})\b")
 _MEMORY_SPEED_RE = re.compile(r"\b(\d{4,5})\s*(?:mt\s*s?|mhz)\b")
 _BARE_SPEED_RE = re.compile(r"(?<!\d)(\d{4,5})(?!\d)")
 _BUNDLE_RE = re.compile(r"\b(?:build|combo)\b|powered by")
@@ -482,9 +485,31 @@ def _similarity(left: str, right: str) -> tuple[Decimal, str]:
     return Decimal(str(score)).quantize(Decimal("0.0001")), reason
 
 
+def _laptop_hardware_conflicts(product: Product, listing_text: str) -> bool:
+    """Reject explicit CPU/GPU variant contradictions on curated laptop SKUs."""
+    if product.category != ProductCategory.LAPTOP or not isinstance(product.specs, dict):
+        return False
+
+    cpu_spec = str(product.specs.get("cpu") or "")
+    gpu_spec = str(product.specs.get("gpu") or "")
+    listing = normalize(listing_text)
+
+    for pattern, curated_text in (
+        (_GPU_MODEL_RE, gpu_spec),
+        (_RYZEN_MODEL_RE, cpu_spec),
+        (_CORE_I_MODEL_RE, cpu_spec),
+    ):
+        curated_match = pattern.search(normalize(curated_text))
+        listing_match = pattern.search(listing)
+        if curated_match and listing_match and curated_match.groups() != listing_match.groups():
+            return True
+    return False
+
+
 def _gates_pass(
     product: Product,
     *,
+    listing_text: str,
     listing_identity: frozenset[str],
     listing_specific: frozenset[str],
     listing_capacity: frozenset[str],
@@ -493,6 +518,9 @@ def _gates_pass(
     listing_brand: str,
     listing_category: ProductCategory | None,
 ) -> bool:
+    if _laptop_hardware_conflicts(product, listing_text):
+        return False
+
     product_text = " ".join(filter(None, [product.name, product.model, product.slug]))
     product_identity = identity_tokens(product_text)
     product_specific = specific_identity(product_text)
@@ -638,6 +666,7 @@ async def match_listing(
     for product in products:
         if not _gates_pass(
             product,
+            listing_text=raw,
             listing_identity=listing_identity,
             listing_specific=listing_specific,
             listing_capacity=listing_capacity,
