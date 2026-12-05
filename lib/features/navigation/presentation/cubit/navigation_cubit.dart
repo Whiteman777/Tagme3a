@@ -6,11 +6,10 @@ class NavigationCubit extends Cubit<int> {
   static const int homeTab = 0;
   static const int storeTab = 1;
   static const int builderTab = 2;
-  static const int laptopsTab = 3;
-  static const int accountTab = 4;
+  static const int profileTab = 3;
 
   void select(int index) {
-    if (index < 0 || index > 4 || index == state) return;
+    if (index < 0 || index > 3 || index == state) return;
     emit(index);
   }
 

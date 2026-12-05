@@ -8,12 +8,14 @@ import '../../../../core/domain/entities/product_category.dart';
 import '../../../../core/presentation/widgets/empty_state.dart';
 import '../../../../core/presentation/widgets/section_header.dart';
 import '../../../../core/presentation/widgets/surface_card.dart';
-import '../../../../core/presentation/widgets/tag_pill.dart';
 import '../../../../core/presentation/load_status.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../catalog/presentation/bloc/catalog_bloc.dart';
 import '../../../catalog/presentation/bloc/catalog_event.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
+import '../../../favorites/presentation/bloc/favorites_cubit.dart';
+import '../../../laptops/presentation/pages/laptops_page.dart';
 import '../../../navigation/presentation/cubit/navigation_cubit.dart';
 import '../bloc/home_bloc.dart';
 import '../bloc/home_event.dart';
@@ -37,9 +39,8 @@ class HomePage extends StatelessWidget {
             onSearchTap: () => Navigator.of(context).push(AppRoutes.search()),
             onAlertsTap: () => Navigator.of(context).push(AppRoutes.alerts()),
             onProfileTap: () => context.read<NavigationCubit>().select(
-              NavigationCubit.accountTab,
+              NavigationCubit.profileTab,
             ),
-            onFilterTap: () => _openCatalog(context),
           ),
           Expanded(
             child: ColoredBox(
@@ -92,8 +93,10 @@ class HomePage extends StatelessWidget {
                         NavigationCubit.storeTab,
                       );
                     },
-                    onViewLaptops: () => context.read<NavigationCubit>().select(
-                      NavigationCubit.laptopsTab,
+                    onViewLaptops: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const LaptopsPage(),
+                      ),
                     ),
                     onBuildTap: () => context.read<NavigationCubit>().select(
                       NavigationCubit.builderTab,
@@ -137,6 +140,8 @@ class _HomeContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final userName = context.watch<AuthBloc>().state.user?.name;
+    final favorites = context.watch<FavoritesCubit>().state;
     return RefreshIndicator(
       onRefresh: onRefresh,
       color: AppColors.primary,
@@ -154,8 +159,10 @@ class _HomeContent extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'صباح الخير، مصطفى',
+                      Text(
+                        userName == null || userName.trim().isEmpty
+                            ? '\u0635\u0628\u0627\u062d \u0627\u0644\u062e\u064a\u0631\u060c \u0623\u0647\u0644\u0627\u064b \u0628\u064a\u0643'
+                            : '\u0635\u0628\u0627\u062d \u0627\u0644\u062e\u064a\u0631\u060c $userName',
                         style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 19,
@@ -177,13 +184,6 @@ class _HomeContent extends StatelessWidget {
                       ),
                     ],
                   ),
-                ),
-                const TagPill(
-                  label: 'الدولار اليوم 49.20 ج.م',
-                  icon: Icons.trending_up_rounded,
-                  background: AppColors.successSoft,
-                  foreground: AppColors.success,
-                  fontSize: 9,
                 ),
               ],
             ),
@@ -229,6 +229,9 @@ class _HomeContent extends StatelessWidget {
                 final product = feed.deals[index];
                 return HomeDealCard(
                   product: product,
+                  isFavorite: favorites.contains(product.id),
+                  onFavoriteTap: () =>
+                      context.read<FavoritesCubit>().toggle(product),
                   onTap: () => onOpenProduct(product),
                 );
               },

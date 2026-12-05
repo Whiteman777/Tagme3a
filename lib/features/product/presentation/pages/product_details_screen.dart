@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/domain/entities/product.dart';
+import '../../../favorites/presentation/bloc/favorites_cubit.dart';
 import '../../../../core/presentation/category_icons.dart';
 import '../../../../core/presentation/load_status.dart';
 import '../../../../core/presentation/widgets/app_buttons.dart';
@@ -105,13 +106,14 @@ class _ProductDetailsView extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 8),
-                  CircleIconButton(
-                    icon: Icons.favorite_border_rounded,
-                    tooltip: 'المفضلة',
-                    onTap: () => AppSnack.show(
-                      context,
-                      'تمت إضافة ${product.name} للمفضلة',
-                      icon: Icons.favorite_rounded,
+                  BlocBuilder<FavoritesCubit, FavoritesState>(
+                    builder: (context, favorites) => CircleIconButton(
+                      icon: favorites.contains(product.id)
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      tooltip: 'المفضلة',
+                      onTap: () =>
+                          context.read<FavoritesCubit>().toggle(product),
                     ),
                   ),
                   const SizedBox(width: 16),

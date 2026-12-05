@@ -11,13 +11,11 @@ class HomeHeader extends StatelessWidget {
     required this.onSearchTap,
     required this.onAlertsTap,
     required this.onProfileTap,
-    required this.onFilterTap,
   });
 
   final VoidCallback onSearchTap;
   final VoidCallback onAlertsTap;
   final VoidCallback onProfileTap;
-  final VoidCallback onFilterTap;
 
   @override
   Widget build(BuildContext context) {
@@ -31,18 +29,48 @@ class HomeHeader extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  const BrandWordmark(size: 25),
-                  const Spacer(),
-                  CircleIconButton(
-                    icon: Icons.search_rounded,
-                    onTap: onSearchTap,
-                    tooltip: 'البحث',
+                  const Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      BrandWordmark(size: 24, tagline: false),
+                      SizedBox(height: 2),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.location_on_outlined,
+                            size: 12,
+                            color: AppColors.primary,
+                          ),
+                          SizedBox(width: 3),
+                          Text(
+                            'القاهرة',
+                            style: TextStyle(
+                              fontFamily: AppTheme.fontFamily,
+                              fontSize: 9,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                  const SizedBox(width: 8),
+                  const Spacer(),
+                  const Text(
+                    'ج.م',
+                    style: TextStyle(
+                      fontFamily: AppTheme.fontFamily,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
                   CircleIconButton(
                     icon: Icons.notifications_none_rounded,
                     onTap: onAlertsTap,
-                    badge: '3',
+                    badge: null,
                     tooltip: 'التنبيهات',
                   ),
                   const SizedBox(width: 8),
@@ -56,7 +84,7 @@ class HomeHeader extends StatelessWidget {
                   height: 52,
                   padding: const EdgeInsets.symmetric(horizontal: 14),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8F9FC),
+                    color: AppColors.background,
                     borderRadius: BorderRadius.circular(18),
                     border: Border.all(color: AppColors.line),
                   ),
@@ -83,12 +111,34 @@ class HomeHeader extends StatelessWidget {
                       ),
                       Container(width: 1, height: 24, color: AppColors.line),
                       const SizedBox(width: 8),
-                      GestureDetector(
-                        onTap: onFilterTap,
-                        child: const Icon(
-                          Icons.tune_rounded,
-                          size: 20,
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 30,
+                          height: 36,
+                        ),
+                        tooltip: 'مسح باركود',
+                        onPressed: onSearchTap,
+                        icon: const Icon(
+                          Icons.qr_code_scanner_rounded,
+                          size: 19,
                           color: AppColors.primary,
+                        ),
+                      ),
+                      IconButton(
+                        visualDensity: VisualDensity.compact,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 30,
+                          height: 36,
+                        ),
+                        tooltip: 'بحث صوتي',
+                        onPressed: onSearchTap,
+                        icon: const Icon(
+                          Icons.mic_none_rounded,
+                          size: 19,
+                          color: AppColors.muted,
                         ),
                       ),
                     ],
@@ -122,7 +172,7 @@ class _ProfileAvatar extends StatelessWidget {
               gradient: const LinearGradient(
                 begin: Alignment.topRight,
                 end: Alignment.bottomLeft,
-                colors: [Color(0xFF375DFF), Color(0xFF0F1E5C)],
+                colors: [AppColors.primary, AppColors.primaryDeep],
               ),
               shape: BoxShape.circle,
               border: Border.all(color: Colors.white, width: 2),

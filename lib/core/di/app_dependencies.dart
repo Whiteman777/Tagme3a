@@ -10,6 +10,8 @@ import '../../features/laptops/data/repositories/laptops_repository_impl.dart';
 import '../../features/laptops/domain/repositories/laptops_repository.dart';
 import '../../features/product/data/repositories/product_repository_impl.dart';
 import '../../features/product/domain/repositories/product_repository.dart';
+import '../../features/profile/data/repositories/profile_repository_impl.dart';
+import '../../features/profile/domain/repositories/profile_repository.dart';
 
 /// Composition root. Everything here points at mock data sources, so the demo
 /// boots with no backend, network or credentials.
@@ -21,6 +23,7 @@ class AppDependencies {
     required this.builderRepository,
     required this.laptopsRepository,
     required this.alertsRepository,
+    required this.profileRepository,
   });
 
   final HomeRepository homeRepository;
@@ -29,6 +32,7 @@ class AppDependencies {
   final BuilderRepository builderRepository;
   final LaptopsRepository laptopsRepository;
   final AlertsRepository alertsRepository;
+  final ProfileRepository profileRepository;
 
   factory AppDependencies.mock() {
     return AppDependencies(
@@ -38,6 +42,7 @@ class AppDependencies {
       builderRepository: BuilderRepositoryImpl(BuilderMockDataSource()),
       laptopsRepository: LaptopsRepositoryImpl(LaptopsMockDataSource()),
       alertsRepository: AlertsRepositoryImpl(AlertsMockDataSource()),
+      profileRepository: ProfileRepositoryImpl(ProfileMockDataSource()),
     );
   }
 }

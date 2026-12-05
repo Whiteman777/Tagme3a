@@ -9,10 +9,18 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 
 class HomeDealCard extends StatelessWidget {
-  const HomeDealCard({super.key, required this.product, required this.onTap});
+  const HomeDealCard({
+    super.key,
+    required this.product,
+    required this.onTap,
+    required this.isFavorite,
+    required this.onFavoriteTap,
+  });
 
   final Product product;
   final VoidCallback onTap;
+  final bool isFavorite;
+  final VoidCallback onFavoriteTap;
 
   @override
   Widget build(BuildContext context) {
@@ -50,10 +58,22 @@ class HomeDealCard extends StatelessWidget {
                       color: Colors.white.withValues(alpha: 0.94),
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(
-                      Icons.favorite_border_rounded,
-                      size: 15,
-                      color: AppColors.inkSoft,
+                    child: Material(
+                      color: Colors.transparent,
+                      shape: const CircleBorder(),
+                      child: InkWell(
+                        customBorder: const CircleBorder(),
+                        onTap: onFavoriteTap,
+                        child: Icon(
+                          isFavorite
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          size: 15,
+                          color: isFavorite
+                              ? AppColors.danger
+                              : AppColors.inkSoft,
+                        ),
+                      ),
                     ),
                   ),
                 ),
