@@ -31,6 +31,7 @@ from app.services.pricing import rank_offers
 
 SCORING_VERSION = "laptop-scoring-1"
 MIN_COVERAGE = 0.40
+MAX_NEAR_BUDGET_RATIO = Decimal("0.20")
 
 _USE_CASE_LABELS: dict[LaptopUseCase, str] = {
     LaptopUseCase.GAMING: "gaming",
@@ -638,21 +639,43 @@ def recommend_laptops_from_candidates(
     limit: int = 3,
     unpriced_candidates: int = 0,
 ) -> LaptopRecommendResult:
-    """Rank already-priced candidates deterministically, best score first."""
+    """Rank priced candidates; if none qualify in budget, return close options.
+
+    Near-budget fallback is capped at 20% above the request and never relaxes
+    freshness, stock, compatibility, or minimum spec-coverage gates.
+    """
     in_budget = [candidate for candidate in candidates if candidate.price_egp <= budget_egp]
-    scored: list[tuple[LaptopCandidate, LaptopProfile]] = []
-    insufficient = 0
-    for candidate in in_budget:
-        profile = score_laptop(candidate.product, use_case)
-        if profile.coverage < MIN_COVERAGE:
-            insufficient += 1
-            continue
-        scored.append((candidate, profile))
+
+    def score_candidates(
+        rows: Sequence[LaptopCandidate],
+    ) -> tuple[list[tuple[LaptopCandidate, LaptopProfile]], int]:
+        ranked: list[tuple[LaptopCandidate, LaptopProfile]] = []
+        insufficient = 0
+        for candidate in rows:
+            profile = score_laptop(candidate.product, use_case)
+            if profile.coverage < MIN_COVERAGE:
+                insufficient += 1
+                continue
+            ranked.append((candidate, profile))
+        return ranked, insufficient
+
+    scored, insufficient = score_candidates(in_budget)
+    selected_candidate_count = len(in_budget)
+    if not scored:
+        near_budget_limit = budget_egp * (Decimal("1") + MAX_NEAR_BUDGET_RATIO)
+        near_budget = [
+            candidate
+            for candidate in candidates
+            if budget_egp < candidate.price_egp <= near_budget_limit
+        ]
+        scored, near_insufficient = score_candidates(near_budget)
+        insufficient += near_insufficient
+        selected_candidate_count += len(near_budget)
 
     if not scored:
         return LaptopRecommendResult(
             recommendations=(),
-            total_candidates=len(in_budget),
+            total_candidates=selected_candidate_count,
             insufficient_data=insufficient,
             unpriced_candidates=unpriced_candidates,
         )
@@ -661,6 +684,7 @@ def recommend_laptops_from_candidates(
     scored.sort(
         key=lambda item: (
             -item[1].score,
+            max(Decimal("0"), item[0].price_egp - budget_egp),
             item[0].price_egp,
             item[0].product.id,
         )
@@ -669,12 +693,21 @@ def recommend_laptops_from_candidates(
     recommendations: list[LaptopRecommendation] = []
     for candidate, profile in scored[: max(0, limit)]:
         reasons = list(profile.reasons)
-        remaining = budget_egp - candidate.price_egp
-        reasons.append(f"Fits the EGP {budget_egp:,.0f} budget with EGP {remaining:,.0f} to spare.")
+        if candidate.price_egp <= budget_egp:
+            remaining = budget_egp - candidate.price_egp
+            reasons.append(
+                f"Fits the EGP {budget_egp:,.0f} budget with EGP {remaining:,.0f} to spare."
+            )
+        else:
+            excess = candidate.price_egp - budget_egp
+            reasons.append(
+                "No eligible laptop fit the requested budget; this close alternative "
+                f"exceeds it by EGP {excess:,.0f}."
+            )
         if median_price > 0 and float(candidate.price_egp) <= median_price * 0.90:
             discount = (1 - float(candidate.price_egp) / median_price) * 100
             reasons.append(
-                f"Priced {discount:.0f}% below the median matching laptop at this budget."
+                f"Priced {discount:.0f}% below the median matching laptop in this result set."
             )
 
         recommendations.append(
@@ -699,7 +732,7 @@ def recommend_laptops_from_candidates(
 
     return LaptopRecommendResult(
         recommendations=tuple(recommendations),
-        total_candidates=len(in_budget),
+        total_candidates=selected_candidate_count,
         insufficient_data=insufficient,
         unpriced_candidates=unpriced_candidates,
     )

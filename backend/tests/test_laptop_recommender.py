@@ -1,6 +1,7 @@
 """M5 laptop recommender: deterministic scoring, budget gates and API parity."""
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from httpx import AsyncClient
@@ -134,6 +135,46 @@ def test_budget_filter_and_tiers() -> None:
     assert budget_tier(Decimal("85001")).value == "enthusiast"
 
 
+def test_near_budget_fallback_only_runs_when_nothing_eligible_fits() -> None:
+    close = _gpu_first()
+    over_budget = recommend_laptops_from_candidates(
+        [close],
+        use_case=LaptopUseCase.GAMING,
+        budget_egp=Decimal("45000"),
+    )
+    assert [item.product_id for item in over_budget.recommendations] == [close.product.id]
+    assert over_budget.recommendations[0].price_egp == Decimal("50000")
+    assert any(
+        "exceeds it by EGP 5,000" in reason for reason in over_budget.recommendations[0].reasons
+    )
+
+    outside_near_budget_limit = recommend_laptops_from_candidates(
+        [close],
+        use_case=LaptopUseCase.GAMING,
+        budget_egp=Decimal("40000"),
+    )
+    assert outside_near_budget_limit.recommendations == ()
+
+    in_budget = _laptop(
+        3,
+        "30000",
+        cpu="Ryzen 5 7530U",
+        gpu="Radeon Graphics",
+        ram_gb=8,
+        storage_gb=512,
+        screen="15.6 FHD 60Hz",
+        weight_kg=1.6,
+        battery_wh=47,
+    )
+    preferred = recommend_laptops_from_candidates(
+        [in_budget, close],
+        use_case=LaptopUseCase.STUDENT,
+        budget_egp=Decimal("45000"),
+        limit=5,
+    )
+    assert [item.product_id for item in preferred.recommendations] == [3]
+
+
 def test_sparse_specs_are_excluded_and_partial_specs_warn() -> None:
     blank = _laptop(1, "20000")
     assert score_laptop(blank.product, LaptopUseCase.GAMING).coverage == 0.0
@@ -235,6 +276,39 @@ async def test_recommend_api_ranks_seeded_laptops(client: AsyncClient, seeded: N
     assert wider.status_code == 200
     assert wider.json()["total_candidates"] == 4
     assert wider.json()["recommendations"][0]["slug"] == "laptop-zephyrus-g16"
+
+
+async def test_recommend_api_returns_bounded_near_budget_laptop(
+    client: AsyncClient, db: AsyncSession, seeded: None
+) -> None:
+    product_id = await _laptop_id(db, "laptop-zephyrus-g16")
+    laptop_ids = list(
+        await db.scalars(select(Product.id).where(Product.category == ProductCategory.LAPTOP))
+    )
+    await db.execute(update(Offer).where(Offer.product_id.in_(laptop_ids)).values(in_stock=False))
+    await db.execute(
+        update(Offer)
+        .where(Offer.product_id == product_id)
+        .values(
+            price_egp=Decimal("110000"),
+            in_stock=True,
+            last_seen_at=datetime.now(UTC),
+        )
+    )
+    await db.commit()
+
+    response = await client.get(
+        "/api/v1/laptops/recommend",
+        params={"use_case": "gaming", "budget": "100000", "limit": 3},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert [item["slug"] for item in body["recommendations"]] == ["laptop-zephyrus-g16"]
+    assert Decimal(body["recommendations"][0]["price_egp"]) == Decimal("110000")
+    assert any(
+        "exceeds it by EGP 10,000" in reason
+        for reason in body["recommendations"][0]["reasons"]
+    )
 
 
 async def test_recommend_api_rejects_bad_queries(client: AsyncClient, seeded: None) -> None:

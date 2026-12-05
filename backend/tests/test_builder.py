@@ -10,6 +10,8 @@ from app.core.db import AsyncSession
 from app.core.security import decode_token
 from app.main import app
 from app.models.catalog import Product, ProductCategory
+from app.schemas.builder import BuildUseCase
+from app.services.builder import PricedComponent, optimize_from_components
 from app.services.compatibility import evaluate_build, has_partial_conflict
 
 
@@ -99,6 +101,100 @@ def _parts() -> dict[str, FakePart]:
             {"wattage": 300},
         ),
     }
+
+
+def test_optimizer_returns_only_bounded_near_budget_compatible_builds() -> None:
+    specifications = [
+        (
+            FakePart(
+                11,
+                ProductCategory.CPU,
+                "AMD",
+                "Ryzen 5 7600",
+                "Ryzen 5 7600",
+                {"socket": "AM5", "tdp": 65, "cores": 6, "memory": "DDR5"},
+            ),
+            "12000",
+        ),
+        (
+            FakePart(
+                12,
+                ProductCategory.MOTHERBOARD,
+                "ASUS",
+                "B650 ATX",
+                "B650 ATX",
+                {"socket": "AM5", "memory": "DDR5", "form_factor": "ATX", "m2_slots": 2},
+            ),
+            "10000",
+        ),
+        (
+            FakePart(
+                13,
+                ProductCategory.RAM,
+                "Corsair",
+                "32GB DDR5",
+                "32GB DDR5",
+                {"type": "DDR5", "capacity_gb": 32},
+            ),
+            "5000",
+        ),
+        (
+            FakePart(
+                14,
+                ProductCategory.GPU,
+                "MSI",
+                "RTX 4060",
+                "RTX 4060",
+                {"vram": "8GB", "length_mm": 270, "tdp": 200},
+            ),
+            "22000",
+        ),
+        (
+            FakePart(
+                15,
+                ProductCategory.STORAGE,
+                "WD",
+                "NVMe",
+                "NVMe SSD",
+                {"interface": "NVMe", "capacity_gb": 1000},
+            ),
+            "4000",
+        ),
+        (
+            FakePart(
+                16,
+                ProductCategory.CASE,
+                "NZXT",
+                "ATX Case",
+                "ATX Case",
+                {"form_factor": "ATX", "max_gpu_mm": 320, "max_cooler_mm": 175},
+            ),
+            "4000",
+        ),
+        (
+            FakePart(17, ProductCategory.PSU, "Seasonic", "850W", "850W PSU", {"wattage": 850}),
+            "7000",
+        ),
+    ]
+    components = [
+        PricedComponent(product=part, price_egp=Decimal(price)) for part, price in specifications
+    ]
+
+    near = optimize_from_components(
+        components,
+        budget_egp=Decimal("60000"),
+        use_case=BuildUseCase.GAMING,
+    )
+    assert len(near) == 1
+    assert near[0].compatible
+    assert near[0].total_egp == Decimal("64000")
+
+    outside = optimize_from_components(
+        components,
+        budget_egp=Decimal("52000"),
+        use_case=BuildUseCase.GAMING,
+    )
+    assert outside == []
 
 
 def test_compatibility_flags_every_hard_conflict() -> None:

@@ -205,9 +205,7 @@ async def resolve_selection(db: AsyncSession, product_ids: Sequence[int]) -> lis
                 "PC build."
             )
         if category in categories:
-            raise BuilderSelectionError(
-                f"Only one {category.value} component can be selected."
-            )
+            raise BuilderSelectionError(f"Only one {category.value} component can be selected.")
         categories.add(category)
     return list(_sorted_components(components))
 
@@ -252,8 +250,7 @@ def _performance(product: ComponentLike) -> float:
 def _score(components: Sequence[PricedComponent], use_case: BuildUseCase) -> float:
     weights = USE_CASE_WEIGHTS[use_case]
     return sum(
-        weights.get(item.product.category, 0.0) * _performance(item.product)
-        for item in components
+        weights.get(item.product.category, 0.0) * _performance(item.product) for item in components
     )
 
 
@@ -324,14 +321,14 @@ def _prune(
     return list(chosen.values())
 
 
-def optimize_from_components(
+def _optimize_at_budget(
     components: Sequence[PricedComponent],
     *,
     budget_egp: Decimal,
     use_case: BuildUseCase,
-    max_results: int = 3,
+    max_results: int,
 ) -> list[BuildResult]:
-    """Deterministic beam search over compatible component combinations."""
+    """Search one hard price ceiling for complete, compatible builds."""
     if budget_egp <= 0:
         return []
 
@@ -388,6 +385,42 @@ def optimize_from_components(
         ),
     )
     return ordered[:max_results]
+
+
+def optimize_from_components(
+    components: Sequence[PricedComponent],
+    *,
+    budget_egp: Decimal,
+    use_case: BuildUseCase,
+    max_results: int = 3,
+    max_over_budget_ratio: Decimal = Decimal("0.20"),
+) -> list[BuildResult]:
+    """Return in-budget builds first; otherwise bounded near-budget builds.
+
+    The fallback never relaxes compatibility or offer eligibility. It only raises
+    the price ceiling, and only when no complete compatible in-budget result exists.
+    """
+    in_budget = _optimize_at_budget(
+        components,
+        budget_egp=budget_egp,
+        use_case=use_case,
+        max_results=max_results,
+    )
+    if in_budget or max_over_budget_ratio <= 0:
+        return in_budget
+
+    ceiling = budget_egp * (Decimal("1") + max_over_budget_ratio)
+    near_budget = _optimize_at_budget(
+        components,
+        budget_egp=ceiling,
+        use_case=use_case,
+        max_results=max_results,
+    )
+    return [
+        result
+        for result in near_budget
+        if result.total_egp is not None and result.total_egp > budget_egp
+    ][:max_results]
 
 
 async def optimize_builds(
