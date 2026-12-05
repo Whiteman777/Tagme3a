@@ -18,6 +18,8 @@ import '../bloc/builder_bloc.dart';
 import '../bloc/builder_event.dart';
 import '../bloc/builder_state.dart';
 
+enum _BuildAction { newBuild, clearAll }
+
 class BuilderPage extends StatelessWidget {
   const BuilderPage({super.key});
 
@@ -100,20 +102,78 @@ class _BuilderContent extends StatelessWidget {
   final PcBuild pcBuild;
   final Map<ComponentSlot, List<BuildPart>> options;
 
+  Future<void> _confirmNewBuild(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('تجميعة جديدة؟'),
+        content: const Text(
+          'سنرجع التجميعة إلى الاقتراح الافتراضي المتوافق. '
+          'أي قطع اخترتها بنفسك سيتم استبدالها.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('ابدأ من جديد'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    context.read<BuilderBloc>().add(const BuilderCleared());
+    Navigator.of(context).push(AppRoutes.finder());
+  }
+
+  Future<void> _confirmClearAll(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('مسح جميع القطع؟'),
+        content: const Text(
+          'سيتم إزالة كل القطع من التجميعة وتصبح جميع الخانات فارغة. '
+          'يمكنك بعد ذلك اختيار القطع يدوياً واحدة تلو الأخرى.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('مسح الكل'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    context.read<BuilderBloc>().add(const BuilderCleared());
+    Navigator.of(context).push(AppRoutes.finder());
+  }
+
   @override
   Widget build(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 26),
       children: [
-        _SummaryCard(build: pcBuild),
-        const SizedBox(height: 14),
-        if (pcBuild.warnings.isEmpty)
-          const _BalancedBanner()
-        else
-          for (final warning in pcBuild.warnings) ...[
-            _WarningCard(warning: warning),
-            const SizedBox(height: 10),
-          ],
+        if (pcBuild.completedSlots == 0) ...[
+          const _EmptyBuildCard(),
+          const SizedBox(height: 14),
+        ] else ...[
+          _SummaryCard(build: pcBuild),
+          const SizedBox(height: 14),
+          if (pcBuild.warnings.isEmpty)
+            const _BalancedBanner()
+          else
+            for (final warning in pcBuild.warnings) ...[
+              _WarningCard(warning: warning),
+              const SizedBox(height: 10),
+            ],
+        ],
         const SizedBox(height: 8),
         Row(
           children: [
@@ -127,6 +187,48 @@ class _BuilderContent extends StatelessWidget {
               ),
             ),
             const Spacer(),
+            PopupMenuButton<_BuildAction>(
+              key: const Key('builder-actions-menu'),
+              icon: const Icon(Icons.more_vert_rounded, size: 20),
+              color: AppColors.surface,
+              tooltip: 'خيارات التجميعة',
+              onSelected: (action) {
+                if (action == _BuildAction.newBuild) {
+                  _confirmNewBuild(context);
+                } else if (action == _BuildAction.clearAll) {
+                  _confirmClearAll(context);
+                }
+              },
+              itemBuilder: (context) => [
+                const PopupMenuItem(
+                  value: _BuildAction.newBuild,
+                  child: Row(
+                    children: [
+                      Icon(Icons.restart_alt_rounded, size: 18),
+                      SizedBox(width: 10),
+                      Text('تجميعة جديدة (افتراضي)'),
+                    ],
+                  ),
+                ),
+                const PopupMenuItem(
+                  value: _BuildAction.clearAll,
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.delete_sweep_rounded,
+                        size: 18,
+                        color: AppColors.danger,
+                      ),
+                      SizedBox(width: 10),
+                      Text(
+                        'مسح الكل',
+                        style: TextStyle(color: AppColors.danger),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
             TagPill(
               label: '${pcBuild.completedSlots} من ${pcBuild.totalSlots}',
               background: AppColors.softBlue,
@@ -158,16 +260,19 @@ class _BuilderContent extends StatelessWidget {
           ),
           const SizedBox(height: 9),
         ],
-        const SizedBox(height: 10),
-        _PowerCard(build: pcBuild),
-        const SizedBox(height: 12),
-        _CompatibilityCard(build: pcBuild),
-        const SizedBox(height: 12),
+        if (pcBuild.completedSlots > 0) ...[
+          const SizedBox(height: 10),
+          _PowerCard(build: pcBuild),
+          const SizedBox(height: 12),
+          _CompatibilityCard(build: pcBuild),
+          const SizedBox(height: 12),
+        ] else
+          const SizedBox(height: 4),
         SurfaceHint(
           icon: Icons.info_outline_rounded,
           text:
-              'الأسعار والاستهلاك تقديرية للنسخة التجريبية. توافق القطع '
-              'الحقيقي يحتاج مراجعة المقبس والطول والمنافذ.',
+              'الأسعار والاستهلاك تقديرية وقد تتغير بين المتاجر. راجع '
+              'المقبس والقدرة والمساحة والمنافذ قبل الشراء.',
         ),
       ],
     );
@@ -300,6 +405,67 @@ class _BuilderContent extends StatelessWidget {
           ),
         );
       },
+    );
+  }
+}
+
+class _EmptyBuildCard extends StatelessWidget {
+  const _EmptyBuildCard();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      key: const Key('builder-empty-state'),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        gradient: AppColors.heroGradient,
+        borderRadius: BorderRadius.circular(26),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(
+                Icons.desktop_windows_rounded,
+                color: Colors.white,
+                size: 28,
+              ),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'لا توجد تجميعة حالياً',
+                  style: TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'اختر القطعة الأولى من الخانات بالأسفل، أو ابدأ بتجميعة متوافقة مقترحة.',
+            style: TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontSize: 11,
+              height: 1.6,
+              color: Colors.white.withValues(alpha: 0.78),
+            ),
+          ),
+          const SizedBox(height: 16),
+          LimeButton(
+            key: const Key('builder-start-empty'),
+            label: 'ابدأ تجميعة جديدة',
+            icon: Icons.auto_awesome_rounded,
+            expand: true,
+            height: 44,
+            onPressed: () => Navigator.of(context).push(AppRoutes.finder()),
+          ),
+        ],
+      ),
     );
   }
 }

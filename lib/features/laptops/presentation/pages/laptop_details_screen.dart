@@ -424,7 +424,7 @@ class LaptopDetailsScreen extends StatelessWidget {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        'نسبة التطابق ترشيح تجريبي وليست تقييماً نهائياً. '
+                        'نسبة التطابق مبنية على المواصفات والاستخدام، وليست ضماناً نهائياً. '
                         'راجع المتجر قبل الشراء.',
                         style: TextStyle(
                           fontFamily: AppTheme.fontFamily,

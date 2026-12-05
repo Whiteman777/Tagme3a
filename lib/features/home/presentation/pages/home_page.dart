@@ -94,7 +94,7 @@ class HomePage extends StatelessWidget {
                       );
                     },
                     onViewLaptops: () => context.read<NavigationCubit>().select(
-                      NavigationCubit.laptopsTab,
+                      NavigationCubit.storeTab,
                     ),
                     onBuildTap: () =>
                         Navigator.of(context).push(AppRoutes.finder()),

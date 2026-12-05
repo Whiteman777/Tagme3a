@@ -18,6 +18,7 @@ class BuilderBloc extends Bloc<BuilderEvent, BuilderState> {
        _calculator = calculator,
        super(const BuilderState()) {
     on<BuilderStarted>(_onStarted);
+    on<BuilderCleared>(_onCleared);
     on<BuilderPartSelected>(_onPartSelected);
     on<BuilderPartRemoved>(_onPartRemoved);
     on<BuilderWarningFixRequested>(_onWarningFix);
@@ -52,6 +53,16 @@ class BuilderBloc extends Bloc<BuilderEvent, BuilderState> {
         ),
       );
     }
+  }
+
+  void _onCleared(BuilderCleared event, Emitter<BuilderState> emit) {
+    if (state.build == null) return;
+    emit(
+      state.copyWith(
+        status: LoadStatus.success,
+        build: _calculator.recalculate(const {}),
+      ),
+    );
   }
 
   void _onPartSelected(BuilderPartSelected event, Emitter<BuilderState> emit) {

@@ -895,7 +895,7 @@ class _BottomCta extends StatelessWidget {
                       actionLabel: 'عرض',
                       onAction: () {
                         navigator.pop();
-                        navigation.select(NavigationCubit.builderTab);
+                        navigation.goToBuilds();
                       },
                     );
                   },

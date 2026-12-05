@@ -19,7 +19,7 @@ class PriceAlert extends Equatable {
   final String productName;
   final String? imageAsset;
   final int currentPrice;
-  final int targetPrice;
+  final int? targetPrice;
   final String merchant;
   final String lastChecked;
   final bool enabled;

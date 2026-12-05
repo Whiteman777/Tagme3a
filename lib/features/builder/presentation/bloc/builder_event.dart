@@ -14,6 +14,10 @@ class BuilderStarted extends BuilderEvent {
   const BuilderStarted();
 }
 
+class BuilderCleared extends BuilderEvent {
+  const BuilderCleared();
+}
+
 class BuilderPartSelected extends BuilderEvent {
   const BuilderPartSelected({required this.slot, required this.part});
 

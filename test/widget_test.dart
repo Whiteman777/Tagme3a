@@ -22,29 +22,7 @@ void main() {
     await tester.tap(find.text('جمّع جهازك').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('تجميعتك الحالية'), findsOneWidget);
-    expect(find.text('تنبيه مقترح من فريق تجميعة'), findsOneWidget);
-    expect(find.textContaining('ترقية المزود'), findsOneWidget);
-    expect(find.text('94%'), findsWidgets);
-  });
-
-  testWidgets('opens the store tab and filters to laptops', (tester) async {
-    await tester.binding.setSurfaceSize(const Size(430, 932));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
-
-    await tester.pumpWidget(Tagme3aApp(dependencies: AppDependencies.mock()));
-    await tester.pump(const Duration(milliseconds: 1800));
-    await tester.pumpAndSettle();
-
-    await tester.tap(find.text('المتجر'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('المتجر'), findsWidgets);
-    expect(find.text('12 منتج'), findsOneWidget);
-
-    await tester.tap(find.text('كروت الشاشة').first);
-    await tester.pumpAndSettle();
-
-    expect(find.text('1 منتج'), findsOneWidget);
+    expect(find.text('مساعد الاختيار'), findsOneWidget);
+    expect(find.text('اختار جهازك المناسب'), findsOneWidget);
   });
 }

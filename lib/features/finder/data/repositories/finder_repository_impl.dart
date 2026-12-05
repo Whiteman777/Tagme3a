@@ -11,8 +11,8 @@ import '../../domain/entities/finder_result.dart';
 import '../../domain/repositories/finder_repository.dart';
 import '../services/finder_api_client.dart';
 
-/// Tries the FastAPI recommender first, then gracefully falls back to the
-/// bundled demo catalogue so the app still works without a running backend.
+/// Tries the FastAPI recommender first. It falls back locally only when the
+/// backend is unreachable; a valid empty live answer remains empty.
 class FinderRepositoryImpl implements FinderRepository {
   FinderRepositoryImpl({
     FinderApiClient? apiClient,

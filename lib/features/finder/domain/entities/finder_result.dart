@@ -8,6 +8,7 @@ class FinderComponent extends Equatable {
     required this.slot,
     required this.name,
     required this.brand,
+    this.productId,
     this.model,
     this.priceEgp,
     this.merchantKey,
@@ -19,6 +20,7 @@ class FinderComponent extends Equatable {
   final String slot;
   final String name;
   final String brand;
+  final int? productId;
   final String? model;
   final int? priceEgp;
   final String? merchantKey;
@@ -41,6 +43,7 @@ class FinderComponent extends Equatable {
     slot,
     name,
     brand,
+    productId,
     model,
     priceEgp,
     merchantKey,

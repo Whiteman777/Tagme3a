@@ -23,12 +23,12 @@ import '../../features/product/data/repositories/product_repository_impl.dart';
 import '../../features/product/domain/repositories/product_repository.dart';
 import '../storage/app_preferences.dart';
 
+
 /// Composition root.
 ///
-/// [AppDependencies.mock] stays fully offline so tests and demos boot with no
-/// backend, network or credentials. [AppDependencies.live] points the catalog,
-/// product details, builder, laptops and finder at FastAPI while falling back
-/// to the same mock sources when the backend is unreachable.
+/// [AppDependencies.mock] is test-only and fully offline.
+/// [AppDependencies.live] points catalog, product details, builder, laptops,
+/// finder and alerts at FastAPI/Firebase-backed repositories.
 class AppDependencies {
   const AppDependencies({
     required this.homeRepository,
@@ -77,7 +77,7 @@ class AppDependencies {
     );
   }
 
-  /// Talks to the FastAPI backend with a transparent offline fallback.
+  /// Talks to the FastAPI backend for live catalog and recommendation data.
   factory AppDependencies.live({
     StoreApiClient? apiClient,
     AuthRepository? authRepository,
@@ -86,29 +86,18 @@ class AppDependencies {
     final client = apiClient ?? StoreApiClient();
     final laptopsRepository = LaptopsRepositoryImpl(
       LaptopsApiDataSource(client),
-      fallback: LaptopsMockDataSource(),
     );
     final builderRepository = BuilderRepositoryImpl(
       BuilderApiDataSource(client),
-      fallback: BuilderMockDataSource(),
     );
 
     return AppDependencies(
-      homeRepository: HomeRepositoryImpl(
-        HomeApiDataSource(client),
-        fallback: HomeMockDataSource(),
-      ),
-      catalogRepository: CatalogRepositoryImpl(
-        CatalogApiDataSource(client),
-        fallback: CatalogMockDataSource(),
-      ),
-      productRepository: ProductRepositoryImpl(
-        ProductApiDataSource(client),
-        fallback: ProductMockDataSource(),
-      ),
+      homeRepository: HomeRepositoryImpl(HomeApiDataSource(client)),
+      catalogRepository: CatalogRepositoryImpl(CatalogApiDataSource(client)),
+      productRepository: ProductRepositoryImpl(ProductApiDataSource(client)),
       builderRepository: builderRepository,
       laptopsRepository: laptopsRepository,
-      alertsRepository: AlertsRepositoryImpl(AlertsMockDataSource()),
+      alertsRepository: AlertsRepositoryImpl(AlertsApiDataSource()),
       finderRepository: FinderRepositoryImpl(
         apiClient: FinderApiClient(),
         laptopsRepository: laptopsRepository,

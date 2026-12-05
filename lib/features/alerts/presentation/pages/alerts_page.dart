@@ -341,10 +341,13 @@ class _AlertCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final remaining = (alert.currentPrice - alert.targetPrice).clamp(0, 999999);
-    final progress = alert.currentPrice == 0
+    final targetPrice = alert.targetPrice;
+    final remaining = targetPrice == null
+        ? 0
+        : (alert.currentPrice - targetPrice).clamp(0, 999999);
+    final progress = alert.currentPrice == 0 || targetPrice == null
         ? 0.0
-        : (alert.targetPrice / alert.currentPrice).clamp(0.0, 1.0);
+        : (targetPrice / alert.currentPrice).clamp(0.0, 1.0);
     return AnimatedOpacity(
       duration: const Duration(milliseconds: 200),
       opacity: alert.enabled ? 1 : 0.62,
@@ -380,6 +383,17 @@ class _AlertCard extends StatelessWidget {
                             Icons.memory_rounded,
                             size: 28,
                             color: AppColors.primary,
+                          )
+                        : alert.imageAsset!.startsWith('http')
+                        ? Image.network(
+                            alert.imageAsset!,
+                            fit: BoxFit.contain,
+                            errorBuilder: (context, error, stackTrace) =>
+                                const Icon(
+                                  Icons.memory_rounded,
+                                  size: 28,
+                                  color: AppColors.primary,
+                                ),
                           )
                         : Image.asset(
                             alert.imageAsset!,
@@ -427,7 +441,9 @@ class _AlertCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 5),
                           Text(
-                            'هدفك ${formatEgp(alert.targetPrice)}',
+                            targetPrice == null
+                                ? 'تنبيه عند أي انخفاض'
+                                : 'هدفك ${formatEgp(targetPrice)}',
                             style: const TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 8.5,
@@ -609,7 +625,7 @@ class _AlertCard extends StatelessWidget {
     if (match == null) {
       AppSnack.show(
         context,
-        'تفاصيل المنتج غير متاحة في النسخة التجريبية',
+        'تفاصيل المنتج غير متاحة حالياً',
         icon: Icons.info_outline_rounded,
       );
       return;

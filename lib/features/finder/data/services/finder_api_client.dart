@@ -155,6 +155,7 @@ class FinderApiClient {
             slot: _string(row['category']) ?? 'component',
             name: name,
             brand: _string(row['brand']) ?? '—',
+            productId: _toInt(row['product_id']),
             model: _string(row['model']),
             priceEgp: _toInt(row['price_egp']),
             merchantKey: _string(row['merchant_key']),

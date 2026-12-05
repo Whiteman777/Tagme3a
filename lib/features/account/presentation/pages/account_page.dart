@@ -45,7 +45,7 @@ class AccountPage extends StatelessWidget {
             const SizedBox(height: 16),
             _SavedBuildCard(
               onOpen: () => context.read<NavigationCubit>().select(
-                NavigationCubit.builderTab,
+                NavigationCubit.buildsTab,
               ),
             ),
             const SizedBox(height: 20),
@@ -221,8 +221,8 @@ class AccountPage extends StatelessWidget {
                               ),
                               const SizedBox(height: 4),
                               const Text(
-                                'ده تطبيق تجريبي للواجهات. للدعم الحقيقي '
-                                'استخدم بيانات المتجر الرسمية.',
+                                'إشعارات الأسعار والمساعدة المبنية على بيانات '
+                                'المنتجات والأسعار المتاحة في تجميعة.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
@@ -250,13 +250,13 @@ class AccountPage extends StatelessWidget {
                   _MenuTile(
                     icon: Icons.info_outline_rounded,
                     title: 'عن تجميعة',
-                    subtitle: 'إصدار تجريبي 1.0.0',
+                    subtitle: 'إصدار MVP 1.0.0',
                     onTap: () => showAboutDialog(
                       context: context,
                       applicationName: 'تجميعة',
-                      applicationVersion: '1.0.0 (Demo)',
+                      applicationVersion: '1.0.0',
                       applicationLegalese:
-                          'نسخة واجهات فقط · بيانات وهمية · بدون باك إند',
+                          'تجميعة · سوق قطع ومقارنة أسعار في مصر',
                     ),
                   ),
                 ],
@@ -291,7 +291,7 @@ class AccountPage extends StatelessWidget {
             const SizedBox(height: 5),
             const Center(
               child: Text(
-                'نسخة تجريبية · واجهات فقط · بيانات وهمية',
+                'تطبيق MVP · بيانات ومتاجر مباشرة عند التوفر',
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 8.5,
@@ -904,7 +904,9 @@ class _BackendDebugCardState extends State<_BackendDebugCard> {
     setState(() => _baseUrl.text = saved);
   }
 
-  Future<void> _run(Future<String> Function(String token, String baseUrl) action) async {
+  Future<void> _run(
+    Future<String> Function(String token, String baseUrl) action,
+  ) async {
     final user = context.read<AuthBloc>().state.user;
     if (user == null) return;
     final baseUrl = _baseUrl.text.trim();
@@ -932,9 +934,9 @@ class _BackendDebugCardState extends State<_BackendDebugCard> {
   }
 
   Future<void> _copyToken() => _run((token, _) async {
-        await Clipboard.setData(ClipboardData(text: token));
-        return 'تم نسخ Firebase ID token إلى الحافظة.';
-      });
+    await Clipboard.setData(ClipboardData(text: token));
+    return 'تم نسخ Firebase ID token إلى الحافظة.';
+  });
 
   Future<void> _copyFcmToken() async {
     setState(() {
@@ -949,7 +951,9 @@ class _BackendDebugCardState extends State<_BackendDebugCard> {
       if (token == null || token.isEmpty) {
         final err = result.error ?? 'لم يتم إرجاع token.';
         if (!mounted) return;
-        setState(() => _status = 'FCM token غير متاح\npermission=$status\n$err');
+        setState(
+          () => _status = 'FCM token غير متاح\npermission=$status\n$err',
+        );
         return;
       }
       await Clipboard.setData(ClipboardData(text: token));
@@ -967,24 +971,24 @@ class _BackendDebugCardState extends State<_BackendDebugCard> {
   }
 
   Future<void> _callMe() => _run((token, baseUrl) async {
-        final client = BackendAuthClient();
-        try {
-          final result = await client.me(baseUrl: baseUrl, idToken: token);
-          return 'GET /auth/me ${result.statusCode}\n${result.body}';
-        } finally {
-          client.close();
-        }
-      });
+    final client = BackendAuthClient();
+    try {
+      final result = await client.me(baseUrl: baseUrl, idToken: token);
+      return 'GET /auth/me ${result.statusCode}\n${result.body}';
+    } finally {
+      client.close();
+    }
+  });
 
   Future<void> _callSync() => _run((token, baseUrl) async {
-        final client = BackendAuthClient();
-        try {
-          final result = await client.sync(baseUrl: baseUrl, idToken: token);
-          return 'POST /auth/sync ${result.statusCode}\n${result.body}';
-        } finally {
-          client.close();
-        }
-      });
+    final client = BackendAuthClient();
+    try {
+      final result = await client.sync(baseUrl: baseUrl, idToken: token);
+      return 'POST /auth/sync ${result.statusCode}\n${result.body}';
+    } finally {
+      client.close();
+    }
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -1031,10 +1035,22 @@ class _BackendDebugCardState extends State<_BackendDebugCard> {
             spacing: 8,
             runSpacing: 8,
             children: [
-              OutlinedButton(onPressed: _busy ? null : _copyToken, child: const Text('نسخ ID token')),
-              OutlinedButton(onPressed: _busy ? null : _copyFcmToken, child: const Text('نسخ FCM token')),
-              OutlinedButton(onPressed: _busy ? null : _callMe, child: const Text('اختبار /auth/me')),
-              FilledButton(onPressed: _busy ? null : _callSync, child: const Text('اختبار /auth/sync')),
+              OutlinedButton(
+                onPressed: _busy ? null : _copyToken,
+                child: const Text('نسخ ID token'),
+              ),
+              OutlinedButton(
+                onPressed: _busy ? null : _copyFcmToken,
+                child: const Text('نسخ FCM token'),
+              ),
+              OutlinedButton(
+                onPressed: _busy ? null : _callMe,
+                child: const Text('اختبار /auth/me'),
+              ),
+              FilledButton(
+                onPressed: _busy ? null : _callSync,
+                child: const Text('اختبار /auth/sync'),
+              ),
             ],
           ),
           const SizedBox(height: 10),

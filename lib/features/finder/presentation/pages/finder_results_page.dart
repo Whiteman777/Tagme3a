@@ -11,6 +11,8 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/currency.dart';
 import '../../../navigation/presentation/cubit/navigation_cubit.dart';
+import '../../../saved_builds/data/saved_build_repository.dart';
+import '../../../saved_builds/domain/saved_build.dart';
 import '../../domain/entities/finder_request.dart';
 import '../../domain/entities/finder_result.dart';
 import '../bloc/finder_bloc.dart';
@@ -113,8 +115,9 @@ class _EmptyView extends StatelessWidget {
   Widget build(BuildContext context) {
     return EmptyState(
       icon: Icons.search_off_rounded,
-      title: 'مفيش ترشيحات مناسبة',
-      message: 'جرّب ترفع الميزانية شوية أو تغيّر الاستخدام، وإحنا نعيد البحث.',
+      title: 'مفيش ترشيحات مناسبة حالياً',
+      message:
+          'الأسعار الحالية لم تجتز شروط المخزون أو التحديث أو التوافق. جرّب ميزانية أعلى أو استخداماً أقل طلباً، أو عد المحاولة بعد تحديث الأسعار.',
       actionLabel: 'إعادة المحاولة',
       onAction: onRetry,
     );
@@ -790,10 +793,13 @@ class _LaptopResultCard extends StatelessWidget {
                   ],
                   const SizedBox(height: 8),
                   LimeButton(
-                    label: 'تمام',
-                    icon: Icons.check_rounded,
+                    label: 'اعجبني واحفظ',
+                    icon: Icons.bookmark_add_rounded,
                     expand: true,
-                    onPressed: () => Navigator.of(sheetContext).pop(),
+                    onPressed: () async {
+                      Navigator.of(sheetContext).pop();
+                      await _confirmAndSaveLaptop(context, laptop);
+                    },
                   ),
                 ],
               ),
@@ -803,6 +809,139 @@ class _LaptopResultCard extends StatelessWidget {
       },
     );
   }
+}
+
+Future<void> _confirmAndSaveDesktop(
+  BuildContext context,
+  FinderBuild finderBuild,
+) async {
+  final nameController = TextEditingController(text: 'تجميعة جديدة');
+  final name = await showDialog<String>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('احفظ التجميعة'),
+      content: TextField(
+        controller: nameController,
+        autofocus: true,
+        decoration: const InputDecoration(
+          labelText: 'اسم التجميعة',
+          hintText: 'مثال: تجميعة الألعاب',
+        ),
+        textDirection: TextDirection.rtl,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: const Text('إلغاء'),
+        ),
+        FilledButton(
+          onPressed: () =>
+              Navigator.of(dialogContext).pop(nameController.text.trim()),
+          child: const Text('احفظ'),
+        ),
+      ],
+    ),
+  );
+  nameController.dispose();
+  if (name == null || name.isEmpty || !context.mounted) return;
+
+  final productIds = finderBuild.components
+      .map((component) => component.productId)
+      .whereType<int>()
+      .toSet()
+      .toList(growable: false);
+
+  if (productIds.isEmpty) {
+    AppSnack.show(
+      context,
+      'الحفظ غير متاح لأن النتيجة لا تحتوي على معرفات منتجات صريحة.',
+      icon: Icons.info_outline_rounded,
+    );
+    return;
+  }
+
+  final item = SavedRecommendation(
+    id: 'desktop-${DateTime.now().microsecondsSinceEpoch}',
+    name: name,
+    kind: 'desktop',
+    createdAt: DateTime.now(),
+    payload: {
+      'product_ids': productIds,
+      'total_egp': finderBuild.totalEgp,
+      'compatible': finderBuild.compatible,
+      'complete': finderBuild.complete,
+      'estimated_load_w': finderBuild.estimatedLoadW,
+      'recommended_psu_w': finderBuild.recommendedPsuW,
+    },
+  );
+
+  await SavedBuildRepository().save(item);
+  AppSnack.show(
+    context,
+    'تم حفظ "$name" في تجميعاتي',
+    icon: Icons.bookmark_added_rounded,
+  );
+}
+
+Future<void> _confirmAndSaveLaptop(
+  BuildContext context,
+  FinderLaptop laptop,
+) async {
+  final nameController = TextEditingController(text: laptop.name);
+  final name = await showDialog<String>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: const Text('احفظ اللابتوب'),
+      content: TextField(
+        controller: nameController,
+        autofocus: true,
+        decoration: const InputDecoration(
+          labelText: 'اسم الاختيار',
+          hintText: 'مثال: لابتوب المونتاج',
+        ),
+        textDirection: TextDirection.rtl,
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(),
+          child: const Text('إلغاء'),
+        ),
+        FilledButton(
+          onPressed: () =>
+              Navigator.of(dialogContext).pop(nameController.text.trim()),
+          child: const Text('احفظ'),
+        ),
+      ],
+    ),
+  );
+  nameController.dispose();
+  if (name == null || name.isEmpty || !context.mounted) return;
+
+  final item = SavedRecommendation(
+    id: 'laptop-${DateTime.now().microsecondsSinceEpoch}',
+    name: name,
+    kind: 'laptop',
+    createdAt: DateTime.now(),
+    payload: {
+      'laptop_id': laptop.id,
+      'brand': laptop.brand,
+      'model_name': laptop.name,
+      'price_egp': laptop.priceEgp,
+      'match_percent': laptop.matchPercent,
+      'merchant_key': laptop.merchantKey,
+      'offer_url': laptop.offerUrl,
+      'specs': laptop.specs,
+      'reasons': laptop.reasons,
+      'warnings': laptop.warnings,
+    },
+  );
+
+  await SavedBuildRepository().save(item);
+  AppSnack.show(
+    context,
+    'تم حفظ "$name" في تجميعاتي',
+    icon: Icons.bookmark_added_rounded,
+  );
 }
 
 class _BuildResultCard extends StatelessWidget {
@@ -1053,14 +1192,20 @@ class _BuildResultCard extends StatelessWidget {
             ),
           const SizedBox(height: 8),
           LimeButton(
+            label: 'اعجبني واحفظ',
+            icon: Icons.bookmark_add_rounded,
+            expand: true,
+            height: 44,
+            onPressed: () => _confirmAndSaveDesktop(context, finderBuild),
+          ),
+          const SizedBox(height: 8),
+          LimeButton(
             label: 'افتح التجميعة في المُجمّع',
             icon: Icons.build_circle_rounded,
             expand: true,
             height: 44,
             onPressed: () {
-              context.read<NavigationCubit>().select(
-                NavigationCubit.builderTab,
-              );
+              context.read<NavigationCubit>().select(NavigationCubit.buildsTab);
               Navigator.of(context).popUntil((route) => route.isFirst);
             },
           ),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../app/app_routes.dart';
+
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../cubit/navigation_cubit.dart';
@@ -56,13 +58,14 @@ class AppBottomNav extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 148),
+
                   Expanded(
                     child: _NavItem(
-                      icon: Icons.laptop_mac_outlined,
-                      activeIcon: Icons.laptop_mac_rounded,
-                      label: 'اللابتوب',
-                      selected: selectedIndex == NavigationCubit.laptopsTab,
-                      onTap: () => onSelected(NavigationCubit.laptopsTab),
+                      icon: Icons.collections_bookmark_outlined,
+                      activeIcon: Icons.collections_bookmark_rounded,
+                      label: 'تجميعاتي',
+                      selected: selectedIndex == NavigationCubit.buildsTab,
+                      onTap: () => onSelected(NavigationCubit.buildsTab),
                     ),
                   ),
                   Expanded(
@@ -77,8 +80,7 @@ class AppBottomNav extends StatelessWidget {
                 ],
               ),
               _BuilderButton(
-                selected: selectedIndex == NavigationCubit.builderTab,
-                onTap: () => onSelected(NavigationCubit.builderTab),
+                onTap: () => Navigator.of(context).push(AppRoutes.finder()),
               ),
             ],
           ),
@@ -140,9 +142,8 @@ class _NavItem extends StatelessWidget {
 }
 
 class _BuilderButton extends StatelessWidget {
-  const _BuilderButton({required this.selected, required this.onTap});
+  const _BuilderButton({required this.onTap});
 
-  final bool selected;
   final VoidCallback onTap;
 
   @override
@@ -159,10 +160,7 @@ class _BuilderButton extends StatelessWidget {
           decoration: BoxDecoration(
             color: AppColors.accent,
             borderRadius: BorderRadius.circular(100),
-            border: Border.all(
-              color: selected ? AppColors.ink : AppColors.accentDeep,
-              width: 1.4,
-            ),
+            border: Border.all(color: AppColors.accentDeep, width: 1.4),
             boxShadow: [
               BoxShadow(
                 color: AppColors.accent.withValues(alpha: 0.38),
@@ -184,7 +182,7 @@ class _BuilderButton extends StatelessWidget {
                   fontWeight: FontWeight.w800,
                   color: AppColors.ink,
                   height: 1.3,
-                  decoration: selected ? TextDecoration.none : null,
+                  decoration: TextDecoration.none,
                 ),
               ),
             ],

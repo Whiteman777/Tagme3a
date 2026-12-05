@@ -32,11 +32,11 @@ Future<void> main() async {
       preferences: preferences,
     );
   } on UnsupportedError {
-    // Linux desktop has no official Firebase support; the in-memory auth
-    // repository keeps the demo flow usable.
-    debugPrint('Firebase is not configured for this platform. Using demo auth.');
+    // Linux desktop has no official Firebase support.
+    // Do not block app startup; auth will remain unavailable until configured.
+    debugPrint('Firebase is not configured for this platform.');
   } catch (error) {
-    // Never block the catalog on auth: a missing config falls back to demo auth.
+    // Never block the catalog on auth; authentication remains unavailable.
     debugPrint('Firebase initialisation failed: $error');
   }
 
