@@ -11,6 +11,7 @@ from app.core.db import AsyncSession
 from app.models.catalog import Offer, PriceHistory, Product
 from app.models.scraping import MatchStatus, ParseStatus, RawSnapshot, StagingListing
 from app.services.ingestion import recompute_offers, run_merchant
+from app.services.pricing import is_eligible
 
 FIXTURES = Path(__file__).parent / "fixtures"
 SIGMA_HTML = (FIXTURES / "sigma_listing.html").read_text(encoding="utf-8")
@@ -108,6 +109,30 @@ async def test_recompute_only_appends_history_on_change(db: AsyncSession, seeded
         select(func.count()).select_from(PriceHistory).where(PriceHistory.offer_id == offer.id)
     )
     assert count == 4  # 3 seeded points + 1 changed-price point
+
+
+async def test_recompute_does_not_refresh_offer_from_old_snapshot(
+    db: AsyncSession, seeded: None
+) -> None:
+    await run_merchant(db, "sigma", html=SIGMA_HTML)
+    product = await db.scalar(select(Product).where(Product.slug == "ryzen-5-7600"))
+    assert product is not None
+    offer = await db.scalar(select(Offer).where(Offer.product_id == product.id))
+    snapshot = await db.scalar(select(RawSnapshot))
+    assert offer is not None and snapshot is not None
+
+    fetched_at = datetime.now(UTC) - timedelta(days=5)
+    snapshot.fetched_at = fetched_at
+    offer.last_seen_at = datetime.now(UTC)  # simulate a prior recompute-time refresh
+    await db.flush()
+
+    await recompute_offers(db)
+    await db.refresh(offer)
+
+    assert offer.last_seen_at is not None
+    assert offer.last_seen_at.replace(tzinfo=UTC) == fetched_at.replace(tzinfo=UTC)
+    assert offer.in_stock is True
+    assert not is_eligible(offer)
 
 
 async def test_ghost_inventory_marks_stale_offers(db: AsyncSession, seeded: None) -> None:

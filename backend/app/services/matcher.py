@@ -34,7 +34,13 @@ _SHORT_MODEL_RE = re.compile(r"^(?=[a-z0-9]*\d)[a-z]{1,3}\d{1,4}[a-z]?$")
 _CAPACITY_RE = re.compile(r"\b(\d{1,3})\s?(gb|tb|g)\b")
 _GPU_MODEL_RE = re.compile(r"\b(rtx|gtx|rx)\s*(\d{3,4})\b")
 _RYZEN_MODEL_RE = re.compile(r"\bryzen\s+([3579])\s+(\d{4,5}[a-z]{0,3})\b")
-_CORE_I_MODEL_RE = re.compile(r"\bcore\s+i([3579])\s+(\d{4,5}[a-z]{0,3})\b")
+_CORE_I_MODEL_RE = re.compile(r"\b(?:core\s*)?i([3579])\s*(\d{4,5}[a-z]{0,3})\b")
+_LAPTOP_RAM_RE = re.compile(
+    r"\b(\d{1,3})\s*gb\s*(?:ddr[345]\b[^,;]*)?(?:ram|memory)\b"
+    r"|\b(\d{1,3})\s*gb\s*(?:-\s*)?\d{2,4}\s*(?:gb|tb)\s*ssd\b"
+    r"|\b(\d{1,3})\s*gb\s+ddr[345]\b",
+    re.IGNORECASE,
+)
 _MEMORY_SPEED_RE = re.compile(r"\b(\d{4,5})\s*(?:mt\s*s?|mhz)\b")
 _BARE_SPEED_RE = re.compile(r"(?<!\d)(\d{4,5})(?!\d)")
 _BUNDLE_RE = re.compile(r"\b(?:build|combo)\b|powered by")
@@ -503,7 +509,19 @@ def _laptop_hardware_conflicts(product: Product, listing_text: str) -> bool:
         listing_match = pattern.search(listing)
         if curated_match and listing_match and curated_match.groups() != listing_match.groups():
             return True
-    return False
+
+    curated_ram = product.specs.get("ram_gb") or product.specs.get("ram")
+    curated_ram_match = re.search(r"\d{1,3}", str(curated_ram)) if curated_ram else None
+    listing_ram_match = _LAPTOP_RAM_RE.search(listing)
+    listing_ram = next(
+        (value for value in listing_ram_match.groups() if value is not None),
+        None,
+    ) if listing_ram_match else None
+    return bool(
+        curated_ram_match
+        and listing_ram
+        and curated_ram_match.group() != listing_ram
+    )
 
 
 def _gates_pass(
@@ -529,12 +547,17 @@ def _gates_pass(
             return False
     elif listing_identity and product_identity and listing_identity.isdisjoint(product_identity):
         return False
-    product_capacity = capacity_tokens(product_text)
-    if listing_capacity and product_capacity and listing_capacity.isdisjoint(product_capacity):
-        return False
-    product_primary = primary_capacity(product_text)
-    if listing_primary_capacity and product_primary and listing_primary_capacity != product_primary:
-        return False
+    if product.category != ProductCategory.LAPTOP:
+        product_capacity = capacity_tokens(product_text)
+        if listing_capacity and product_capacity and listing_capacity.isdisjoint(product_capacity):
+            return False
+        product_primary = primary_capacity(product_text)
+        if (
+            listing_primary_capacity
+            and product_primary
+            and listing_primary_capacity != product_primary
+        ):
+            return False
     product_speed = memory_speed_tokens(product_text)
     if listing_speed and product_speed and listing_speed.isdisjoint(product_speed):
         return False

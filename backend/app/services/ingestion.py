@@ -274,16 +274,19 @@ async def recompute_offers(db: AsyncSession, *, now: datetime | None = None) -> 
     stats = {"offers_created": 0, "offers_updated": 0, "history_added": 0, "ghosts_marked": 0}
 
     rows = (
-        await db.scalars(
-            select(StagingListing).where(
+        await db.execute(
+            select(StagingListing, RawSnapshot.fetched_at)
+            .join(RawSnapshot, StagingListing.raw_snapshot_id == RawSnapshot.id)
+            .where(
                 StagingListing.match_status.in_([MatchStatus.AUTO_MATCHED, MatchStatus.MATCHED]),
                 StagingListing.product_id.is_not(None),
             )
+            .order_by(RawSnapshot.fetched_at.asc(), StagingListing.id.asc())
         )
     ).all()
 
     seen_offer_ids: set[int] = set()
-    for row in rows:
+    for row, observed_at in rows:
         assert row.product_id is not None
         offer = await db.scalar(
             select(Offer).where(
@@ -298,8 +301,8 @@ async def recompute_offers(db: AsyncSession, *, now: datetime | None = None) -> 
                 price_egp=row.price_egp,
                 in_stock=row.in_stock,
                 match_confidence=row.match_confidence,
-                first_seen_at=now,
-                last_seen_at=now,
+                first_seen_at=observed_at,
+                last_seen_at=observed_at,
             )
             db.add(offer)
             await db.flush()
@@ -311,7 +314,7 @@ async def recompute_offers(db: AsyncSession, *, now: datetime | None = None) -> 
             offer.url = row.url
             offer.in_stock = row.in_stock
             offer.match_confidence = row.match_confidence
-            offer.last_seen_at = now
+            offer.last_seen_at = observed_at
             stats["offers_updated"] += 1
 
         seen_offer_ids.add(offer.id)
@@ -322,7 +325,7 @@ async def recompute_offers(db: AsyncSession, *, now: datetime | None = None) -> 
                     price_egp=row.price_egp,
                     in_stock=row.in_stock,
                     source="scraper",
-                    captured_at=now,
+                    captured_at=observed_at,
                 )
             )
             stats["history_added"] += 1
