@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/domain/entities/product.dart';
 import '../features/alerts/presentation/pages/alerts_page.dart';
+import '../features/auth/presentation/pages/auth_page.dart';
 import '../features/catalog/presentation/pages/search_page.dart';
 import '../features/compare/presentation/pages/compare_page.dart';
 import '../features/finder/presentation/pages/device_selection_page.dart';
@@ -20,6 +21,12 @@ abstract final class AppRoutes {
 
   static Route<void> compare() {
     return MaterialPageRoute<void>(builder: (context) => const ComparePage());
+  }
+
+  static Route<void> auth() {
+    return MaterialPageRoute<void>(
+      builder: (context) => const AuthPage(popOnSuccess: true),
+    );
   }
 
   static Route<void> search() {

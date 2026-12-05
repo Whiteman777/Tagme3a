@@ -1,6 +1,8 @@
 import '../../core/data/store_api_client.dart';
 import '../../features/alerts/data/repositories/alerts_repository_impl.dart';
 import '../../features/alerts/domain/repositories/alerts_repository.dart';
+import '../../features/auth/data/repositories/fake_auth_repository.dart';
+import '../../features/auth/domain/repositories/auth_repository.dart';
 import '../../features/builder/data/datasources/builder_data_source.dart';
 import '../../features/builder/data/repositories/builder_repository_impl.dart';
 import '../../features/builder/domain/repositories/builder_repository.dart';
@@ -19,13 +21,14 @@ import '../../features/laptops/domain/repositories/laptops_repository.dart';
 import '../../features/product/data/datasources/product_data_source.dart';
 import '../../features/product/data/repositories/product_repository_impl.dart';
 import '../../features/product/domain/repositories/product_repository.dart';
+import '../storage/app_preferences.dart';
 
 /// Composition root.
 ///
 /// [AppDependencies.mock] stays fully offline so tests and demos boot with no
 /// backend, network or credentials. [AppDependencies.live] points the catalog,
-/// product details and finder at FastAPI while falling back to the same mock
-/// sources when the backend is unreachable.
+/// product details, builder, laptops and finder at FastAPI while falling back
+/// to the same mock sources when the backend is unreachable.
 class AppDependencies {
   const AppDependencies({
     required this.homeRepository,
@@ -35,6 +38,8 @@ class AppDependencies {
     required this.laptopsRepository,
     required this.alertsRepository,
     required this.finderRepository,
+    required this.authRepository,
+    required this.preferences,
   });
 
   final HomeRepository homeRepository;
@@ -44,8 +49,13 @@ class AppDependencies {
   final LaptopsRepository laptopsRepository;
   final AlertsRepository alertsRepository;
   final FinderRepository finderRepository;
+  final AuthRepository authRepository;
+  final AppPreferences preferences;
 
-  factory AppDependencies.mock() {
+  factory AppDependencies.mock({
+    AuthRepository? authRepository,
+    AppPreferences? preferences,
+  }) {
     final laptopsRepository = LaptopsRepositoryImpl(LaptopsMockDataSource());
     final builderRepository = BuilderRepositoryImpl(BuilderMockDataSource());
 
@@ -60,11 +70,19 @@ class AppDependencies {
         laptopsRepository: laptopsRepository,
         builderRepository: builderRepository,
       ),
+      authRepository: authRepository ?? FakeAuthRepository(),
+      preferences:
+          preferences ??
+          InMemoryAppPreferences(onboardingComplete: true, guest: true),
     );
   }
 
   /// Talks to the FastAPI backend with a transparent offline fallback.
-  factory AppDependencies.live({StoreApiClient? apiClient}) {
+  factory AppDependencies.live({
+    StoreApiClient? apiClient,
+    AuthRepository? authRepository,
+    AppPreferences? preferences,
+  }) {
     final client = apiClient ?? StoreApiClient();
     final laptopsRepository = LaptopsRepositoryImpl(
       LaptopsApiDataSource(client),
@@ -96,6 +114,8 @@ class AppDependencies {
         laptopsRepository: laptopsRepository,
         builderRepository: builderRepository,
       ),
+      authRepository: authRepository ?? FakeAuthRepository(),
+      preferences: preferences ?? SharedPreferencesAppPreferences(),
     );
   }
 }
