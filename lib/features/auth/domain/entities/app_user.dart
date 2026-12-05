@@ -1,6 +1,10 @@
 import 'package:equatable/equatable.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
+import '../failures/auth_failure.dart';
+
+typedef TokenProvider = Future<String> Function({bool forceRefresh});
+
 class AppUser extends Equatable {
   const AppUser({
     required this.uid,
@@ -8,7 +12,8 @@ class AppUser extends Equatable {
     this.displayName,
     this.photoUrl,
     this.provider,
-  });
+    TokenProvider? tokenProvider,
+  }) : _tokenProvider = tokenProvider;
 
   factory AppUser.fromFirebase(User user) {
     return AppUser(
@@ -19,6 +24,13 @@ class AppUser extends Equatable {
       provider: user.providerData.isEmpty
           ? null
           : user.providerData.first.providerId,
+      tokenProvider: ({bool forceRefresh = false}) async {
+        final token = await user.getIdToken(forceRefresh);
+        if (token == null || token.isEmpty) {
+          throw const AuthFailure('missing-token', 'تعذّر الحصول على رمز الدخول.');
+        }
+        return token;
+      },
     );
   }
 
@@ -27,6 +39,7 @@ class AppUser extends Equatable {
   final String? displayName;
   final String? photoUrl;
   final String? provider;
+  final TokenProvider? _tokenProvider;
 
   String get name {
     final value = displayName?.trim();
@@ -39,6 +52,14 @@ class AppUser extends Equatable {
   }
 
   bool get isGoogle => provider == 'google.com';
+
+  Future<String> getIdToken({bool forceRefresh = false}) async {
+    final provider = _tokenProvider;
+    if (provider == null) {
+      throw const AuthFailure('missing-token', 'رمز الدخول غير متاح في هذا الوضع.');
+    }
+    return provider(forceRefresh: forceRefresh);
+  }
 
   @override
   List<Object?> get props => [uid, email, displayName, photoUrl, provider];

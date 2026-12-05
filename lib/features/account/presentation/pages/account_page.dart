@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/app_routes.dart';
+import '../../../../core/network/backend_auth_client.dart';
+import '../../../../core/notifications/fcm_token_service.dart';
 import '../../../../core/presentation/widgets/app_buttons.dart';
 import '../../../../core/presentation/widgets/app_snack.dart';
 import '../../../../core/presentation/widgets/brand_wordmark.dart';
 import '../../../../core/presentation/widgets/tag_pill.dart';
+import '../../../../core/storage/app_preferences.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/currency.dart';
@@ -259,6 +263,8 @@ class AccountPage extends StatelessWidget {
               ),
             ),
             if (user != null) ...[
+              const SizedBox(height: 18),
+              const _BackendDebugCard(),
               const SizedBox(height: 18),
               OutlinedButton.icon(
                 key: const Key('account-sign-out'),
@@ -862,6 +868,187 @@ class _QuickCard extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _BackendDebugCard extends StatefulWidget {
+  const _BackendDebugCard();
+
+  @override
+  State<_BackendDebugCard> createState() => _BackendDebugCardState();
+}
+
+class _BackendDebugCardState extends State<_BackendDebugCard> {
+  final _baseUrl = TextEditingController(text: 'http://10.0.2.2:8000');
+  String _status = 'جاهز لاختبار الاتصال بالباك إند.';
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadBaseUrl();
+  }
+
+  @override
+  void dispose() {
+    _baseUrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadBaseUrl() async {
+    final prefs = context.read<AppPreferences>();
+    final saved = await prefs.getBackendBaseUrl();
+    if (!mounted || saved == null || saved.isEmpty) return;
+    setState(() => _baseUrl.text = saved);
+  }
+
+  Future<void> _run(Future<String> Function(String token, String baseUrl) action) async {
+    final user = context.read<AuthBloc>().state.user;
+    if (user == null) return;
+    final baseUrl = _baseUrl.text.trim();
+    if (baseUrl.isEmpty) {
+      setState(() => _status = 'اكتب عنوان الباك إند الأول.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _status = 'جاري التنفيذ...';
+    });
+    try {
+      final prefs = context.read<AppPreferences>();
+      await prefs.setBackendBaseUrl(baseUrl);
+      final token = await user.getIdToken();
+      final message = await action(token, baseUrl);
+      if (!mounted) return;
+      setState(() => _status = message);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _status = 'فشل: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _copyToken() => _run((token, _) async {
+        await Clipboard.setData(ClipboardData(text: token));
+        return 'تم نسخ Firebase ID token إلى الحافظة.';
+      });
+
+  Future<void> _copyFcmToken() async {
+    setState(() {
+      _busy = true;
+      _status = 'جاري طلب صلاحية الإشعارات وجلب FCM token...';
+    });
+    try {
+      final service = FcmTokenService();
+      final result = await service.getToken(requestPermission: true);
+      final status = result.permission?.authorizationStatus.name ?? 'unknown';
+      final token = result.token;
+      if (token == null || token.isEmpty) {
+        final err = result.error ?? 'لم يتم إرجاع token.';
+        if (!mounted) return;
+        setState(() => _status = 'FCM token غير متاح\npermission=$status\n$err');
+        return;
+      }
+      await Clipboard.setData(ClipboardData(text: token));
+      if (!mounted) return;
+      setState(() {
+        _status =
+            'تم نسخ FCM token\npermission=$status\napns=${result.apnsToken ?? '-'}\n$token';
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _status = 'فشل جلب FCM token: $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _callMe() => _run((token, baseUrl) async {
+        final client = BackendAuthClient();
+        try {
+          final result = await client.me(baseUrl: baseUrl, idToken: token);
+          return 'GET /auth/me ${result.statusCode}\n${result.body}';
+        } finally {
+          client.close();
+        }
+      });
+
+  Future<void> _callSync() => _run((token, baseUrl) async {
+        final client = BackendAuthClient();
+        try {
+          final result = await client.sync(baseUrl: baseUrl, idToken: token);
+          return 'POST /auth/sync ${result.statusCode}\n${result.body}';
+        } finally {
+          client.close();
+        }
+      });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.line),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'اختبار ربط الباك إند',
+            style: TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+              color: AppColors.ink,
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'للمحاكي استخدم 10.0.2.2، ولجهاز حقيقي استخدم IP جهازك على نفس الشبكة.',
+            style: TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontSize: 11,
+              height: 1.6,
+              fontWeight: FontWeight.w500,
+              color: AppColors.muted,
+            ),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _baseUrl,
+            decoration: const InputDecoration(
+              labelText: 'Backend base URL',
+              hintText: 'http://10.0.2.2:8000',
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              OutlinedButton(onPressed: _busy ? null : _copyToken, child: const Text('نسخ ID token')),
+              OutlinedButton(onPressed: _busy ? null : _copyFcmToken, child: const Text('نسخ FCM token')),
+              OutlinedButton(onPressed: _busy ? null : _callMe, child: const Text('اختبار /auth/me')),
+              FilledButton(onPressed: _busy ? null : _callSync, child: const Text('اختبار /auth/sync')),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SelectableText(
+            _status,
+            style: const TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontSize: 11,
+              height: 1.6,
+              fontWeight: FontWeight.w500,
+              color: AppColors.ink,
+            ),
+          ),
+        ],
       ),
     );
   }
