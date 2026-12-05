@@ -13,11 +13,11 @@ router = APIRouter(prefix="/auth", tags=["auth"])
     "/sync", response_model=UserRead, summary="Upsert local profile after Firebase sign-in"
 )
 async def sync_profile(
-    payload: AuthSyncIn,
+    payload: AuthSyncIn | None = None,
     user: User = Depends(get_current_user),
 ) -> User:
     """Called by the client once after login; optional claims can enrich the profile."""
-    for field, value in payload.model_dump(exclude_unset=True).items():
+    for field, value in (payload or AuthSyncIn()).model_dump(exclude_unset=True).items():
         if value is not None and getattr(user, field, None) in (None, ""):
             setattr(user, field, value)
     return user
