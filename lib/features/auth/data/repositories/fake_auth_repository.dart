@@ -73,6 +73,16 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AppUser> updateDisplayName(String displayName) async {
+    _maybeThrow();
+    final user = _user;
+    if (user == null) {
+      throw const AuthFailure('missing-user', 'The signed-in user is missing.');
+    }
+    return _authenticate(user.copyWith(displayName: displayName.trim()));
+  }
+
+  @override
   Future<void> signOut() async {
     _user = null;
     _controller.add(null);

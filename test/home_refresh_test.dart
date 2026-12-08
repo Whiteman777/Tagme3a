@@ -7,9 +7,12 @@ import 'package:tagme3a/core/domain/entities/home_feed.dart';
 import 'package:tagme3a/core/domain/entities/product.dart';
 import 'package:tagme3a/core/domain/entities/product_category.dart';
 import 'package:tagme3a/core/presentation/load_status.dart';
+import 'package:tagme3a/core/storage/app_preferences.dart';
 import 'package:tagme3a/core/theme/app_theme.dart';
 import 'package:tagme3a/features/auth/data/repositories/fake_auth_repository.dart';
 import 'package:tagme3a/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:tagme3a/features/catalog/domain/repositories/catalog_repository.dart';
+import 'package:tagme3a/features/favorites/presentation/bloc/favorites_cubit.dart';
 import 'package:tagme3a/features/home/domain/repositories/home_repository.dart';
 import 'package:tagme3a/features/home/domain/usecases/get_home_feed.dart';
 import 'package:tagme3a/features/home/presentation/bloc/home_bloc.dart';
@@ -63,6 +66,11 @@ class _HomeRepository implements HomeRepository {
   }
 }
 
+class _CatalogRepository implements CatalogRepository {
+  @override
+  Future<List<Product>> getProducts() async => const [];
+}
+
 void main() {
   testWidgets('home refresh button reloads and shows a loading indicator', (
     tester,
@@ -83,10 +91,15 @@ void main() {
     final navigationCubit = NavigationCubit();
     final authRepository = FakeAuthRepository();
     final authBloc = AuthBloc(authRepository);
+    final favoritesCubit = FavoritesCubit(
+      catalogRepository: _CatalogRepository(),
+      preferences: InMemoryAppPreferences(),
+    );
     addTearDown(homeBloc.close);
     addTearDown(navigationCubit.close);
     addTearDown(authBloc.close);
     addTearDown(authRepository.dispose);
+    addTearDown(favoritesCubit.close);
 
     await tester.pumpWidget(
       MultiBlocProvider(
@@ -94,6 +107,7 @@ void main() {
           BlocProvider.value(value: homeBloc),
           BlocProvider.value(value: navigationCubit),
           BlocProvider.value(value: authBloc),
+          BlocProvider.value(value: favoritesCubit),
         ],
         child: MaterialApp(
           builder: (context, child) => MediaQuery(

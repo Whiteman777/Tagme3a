@@ -38,5 +38,8 @@ class UnavailableAuthRepository implements AuthRepository {
   Future<void> sendPasswordReset(String email) async => throw _failure;
 
   @override
+  Future<AppUser> updateDisplayName(String displayName) async => throw _failure;
+
+  @override
   Future<void> signOut() async {}
 }

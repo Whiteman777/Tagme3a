@@ -8,6 +8,7 @@ import '../features/builder/presentation/pages/builder_page.dart';
 import '../features/catalog/presentation/pages/search_page.dart';
 import '../features/compare/presentation/pages/compare_page.dart';
 import '../features/finder/presentation/pages/device_selection_page.dart';
+import '../features/favorites/presentation/pages/favorites_page.dart';
 import '../features/product/presentation/pages/product_details_screen.dart';
 
 abstract final class AppRoutes {
@@ -19,6 +20,10 @@ abstract final class AppRoutes {
 
   static Route<void> alerts() {
     return MaterialPageRoute<void>(builder: (context) => const AlertsPage());
+  }
+
+  static Route<void> favorites() {
+    return MaterialPageRoute<void>(builder: (context) => const FavoritesPage());
   }
 
   static Route<void> reviewQueue() {

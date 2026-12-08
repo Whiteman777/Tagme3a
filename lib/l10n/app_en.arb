@@ -354,6 +354,12 @@
     }
   },
   "favoritesUnavailable": "Favorites will be available in the full version",
+  "favoritesEmptyTitle": "No saved products yet",
+  "favoritesEmptyDescription": "Tap the heart on a product to save it here.",
+  "favoritesLoadFailed": "Could not load favorites. Please try again.",
+  "favoritesSaveFailed": "Could not save that favorite. Please try again.",
+  "addToFavorites": "Add to favorites",
+  "removeFromFavorites": "Remove from favorites",
   "startComparingProducts": "Compare two products",
   "selectedProductsCount": "{count} products selected",
   "@selectedProductsCount": {
@@ -364,6 +370,8 @@
   "trackLast30Days": "Track the last 30 days",
   "priceHistoryOnProduct": "Price history is available on each product page",
   "accountEditUnavailable": "Profile editing is available in the full version",
+  "profileNameUpdated": "Your name was updated.",
+  "profileNameRequired": "Enter a name to continue.",
   "appVersion": "MVP version 1.0.0",
   "appLegalese": "Tagme3a · PC parts marketplace and price comparison in Egypt",
   "appDisclaimer": "MVP app · Live data and stores when available",
@@ -469,6 +477,12 @@
   },
   "addedProductToFavorites": "Added {product} to favorites",
   "@addedProductToFavorites": {
+    "placeholders": {
+      "product": {"type": "String"}
+    }
+  },
+  "removedProductFromFavorites": "Removed {product} from favorites",
+  "@removedProductFromFavorites": {
     "placeholders": {
       "product": {"type": "String"}
     }

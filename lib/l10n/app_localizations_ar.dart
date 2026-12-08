@@ -764,6 +764,26 @@ class AppLocalizationsAr extends AppLocalizations {
   String get favoritesUnavailable => 'المفضلة هتتوفر في النسخة الكاملة';
 
   @override
+  String get favoritesEmptyTitle => 'لسه مفيش منتجات محفوظة';
+
+  @override
+  String get favoritesEmptyDescription =>
+      'اضغط على القلب في أي منتج عشان تحفظه هنا.';
+
+  @override
+  String get favoritesLoadFailed => 'تعذر تحميل المفضلة. حاول مرة تانية.';
+
+  @override
+  String get favoritesSaveFailed =>
+      'تعذر حفظ المنتج في المفضلة. حاول مرة تانية.';
+
+  @override
+  String get addToFavorites => 'أضف للمفضلة';
+
+  @override
+  String get removeFromFavorites => 'إزالة من المفضلة';
+
+  @override
   String get startComparingProducts => 'ابدأ مقارنة منتجين';
 
   @override
@@ -779,6 +799,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get accountEditUnavailable => 'تعديل البيانات متاح في النسخة الكاملة';
+
+  @override
+  String get profileNameUpdated => 'تم تحديث اسمك.';
+
+  @override
+  String get profileNameRequired => 'اكتب اسمك للمتابعة.';
 
   @override
   String get appVersion => 'إصدار MVP 1.0.0';
@@ -1081,6 +1107,11 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String addedProductToFavorites(String product) {
     return 'تمت إضافة $product للمفضلة';
+  }
+
+  @override
+  String removedProductFromFavorites(String product) {
+    return 'تمت إزالة $product من المفضلة';
   }
 
   @override
@@ -3174,6 +3205,26 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get favoritesUnavailable => 'المفضلة هتتوفر في النسخة الكاملة';
 
   @override
+  String get favoritesEmptyTitle => 'لسه مفيش منتجات محفوظة';
+
+  @override
+  String get favoritesEmptyDescription =>
+      'اضغط على القلب في أي منتج عشان تحفظه هنا.';
+
+  @override
+  String get favoritesLoadFailed => 'تعذر تحميل المفضلة. حاول مرة تانية.';
+
+  @override
+  String get favoritesSaveFailed =>
+      'تعذر حفظ المنتج في المفضلة. حاول مرة تانية.';
+
+  @override
+  String get addToFavorites => 'أضف للمفضلة';
+
+  @override
+  String get removeFromFavorites => 'إزالة من المفضلة';
+
+  @override
   String get startComparingProducts => 'ابدأ مقارنة منتجين';
 
   @override
@@ -3189,6 +3240,12 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get accountEditUnavailable => 'تعديل البيانات متاح في النسخة الكاملة';
+
+  @override
+  String get profileNameUpdated => 'تم تحديث اسمك.';
+
+  @override
+  String get profileNameRequired => 'اكتب اسمك للمتابعة.';
 
   @override
   String get appVersion => 'إصدار MVP 1.0.0';
@@ -3491,6 +3548,11 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   @override
   String addedProductToFavorites(String product) {
     return 'تمت إضافة $product للمفضلة';
+  }
+
+  @override
+  String removedProductFromFavorites(String product) {
+    return 'تمت إزالة $product من المفضلة';
   }
 
   @override

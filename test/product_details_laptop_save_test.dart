@@ -5,12 +5,15 @@ import 'package:tagme3a/core/domain/entities/price_alert.dart';
 import 'package:tagme3a/core/domain/entities/product.dart';
 import 'package:tagme3a/core/domain/entities/product_category.dart';
 import 'package:tagme3a/core/presentation/widgets/product_artwork.dart';
+import 'package:tagme3a/core/storage/app_preferences.dart';
 import 'package:tagme3a/core/theme/app_colors.dart';
 import 'package:tagme3a/core/theme/app_theme.dart';
 import 'package:tagme3a/features/alerts/domain/repositories/alerts_repository.dart';
 import 'package:tagme3a/features/alerts/domain/usecases/get_price_alerts.dart';
 import 'package:tagme3a/features/alerts/presentation/bloc/alerts_bloc.dart';
+import 'package:tagme3a/features/catalog/domain/repositories/catalog_repository.dart';
 import 'package:tagme3a/features/compare/presentation/bloc/compare_bloc.dart';
+import 'package:tagme3a/features/favorites/presentation/bloc/favorites_cubit.dart';
 import 'package:tagme3a/features/product/domain/repositories/product_repository.dart';
 import 'package:tagme3a/features/product/presentation/pages/product_details_screen.dart';
 import 'package:tagme3a/features/saved_builds/data/saved_build_repository.dart';
@@ -41,6 +44,15 @@ class _AlertsRepository implements AlertsRepository {
 
   @override
   Future<void> registerDeviceToken(String token, String platform) async {}
+}
+
+class _CatalogRepository implements CatalogRepository {
+  _CatalogRepository(this.products);
+
+  final List<Product> products;
+
+  @override
+  Future<List<Product>> getProducts() async => products;
 }
 
 void main() {
@@ -76,8 +88,13 @@ void main() {
         repository: alertsRepository,
       );
       final compareBloc = CompareBloc();
+      final favoritesCubit = FavoritesCubit(
+        catalogRepository: _CatalogRepository([product]),
+        preferences: InMemoryAppPreferences(),
+      );
       addTearDown(alertsBloc.close);
       addTearDown(compareBloc.close);
+      addTearDown(favoritesCubit.close);
 
       await tester.pumpWidget(
         RepositoryProvider<ProductRepository>(
@@ -86,6 +103,7 @@ void main() {
             providers: [
               BlocProvider<AlertsBloc>.value(value: alertsBloc),
               BlocProvider<CompareBloc>.value(value: compareBloc),
+              BlocProvider<FavoritesCubit>.value(value: favoritesCubit),
             ],
             child: MaterialApp(
               theme: AppTheme.light,
@@ -110,6 +128,12 @@ void main() {
       expect(find.text('Add laptop to comparison'), findsOneWidget);
       expect(find.byIcon(Icons.notifications_none_rounded), findsOneWidget);
       expect(tester.takeException(), isNull);
+      await tester.tap(find.byTooltip('Add to favorites'));
+      await tester.pumpAndSettle();
+      expect(favoritesCubit.state.contains(product.id), isTrue);
+      await tester.tap(find.byTooltip('Remove from favorites'));
+      await tester.pumpAndSettle();
+      expect(favoritesCubit.state.contains(product.id), isFalse);
       final saveButton = find.byKey(const ValueKey('save-laptop-to-build'));
       expect(tester.widget<Material>(saveButton).color, AppColors.softBlue);
 

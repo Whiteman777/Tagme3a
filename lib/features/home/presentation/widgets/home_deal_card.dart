@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/domain/entities/product.dart';
 import '../../../../core/presentation/widgets/price_text.dart';
@@ -9,6 +10,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../l10n/app_localizations_extensions.dart';
+import '../../../favorites/presentation/bloc/favorites_cubit.dart';
 
 class HomeDealCard extends StatelessWidget {
   const HomeDealCard({super.key, required this.product, required this.onTap});
@@ -46,18 +48,34 @@ class HomeDealCard extends StatelessWidget {
                 PositionedDirectional(
                   top: 8,
                   end: 8,
-                  child: Container(
-                    width: 27,
-                    height: 27,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.94),
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(
-                      Icons.favorite_border_rounded,
-                      size: 15,
-                      color: AppColors.inkSoft,
-                    ),
+                  child: BlocBuilder<FavoritesCubit, FavoritesState>(
+                    builder: (context, state) {
+                      final isFavorite = state.contains(product.id);
+                      return IconButton(
+                        constraints: const BoxConstraints.tightFor(
+                          width: 30,
+                          height: 30,
+                        ),
+                        padding: EdgeInsets.zero,
+                        style: IconButton.styleFrom(
+                          backgroundColor: Colors.white.withValues(alpha: 0.94),
+                        ),
+                        tooltip: isFavorite
+                            ? l10n.removeFromFavorites
+                            : l10n.addToFavorites,
+                        onPressed: () async =>
+                            context.read<FavoritesCubit>().toggle(product),
+                        icon: Icon(
+                          isFavorite
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          size: 15,
+                          color: isFavorite
+                              ? AppColors.danger
+                              : AppColors.inkSoft,
+                        ),
+                      );
+                    },
                   ),
                 ),
               ],

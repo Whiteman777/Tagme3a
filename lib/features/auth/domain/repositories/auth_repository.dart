@@ -20,5 +20,7 @@ abstract interface class AuthRepository {
 
   Future<void> sendPasswordReset(String email);
 
+  Future<AppUser> updateDisplayName(String displayName);
+
   Future<void> signOut();
 }

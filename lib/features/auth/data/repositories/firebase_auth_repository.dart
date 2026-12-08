@@ -109,6 +109,21 @@ class FirebaseAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<AppUser> updateDisplayName(String displayName) async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw const AuthFailure('missing-user', 'The signed-in user is missing.');
+    }
+    try {
+      await user.updateDisplayName(displayName);
+      await user.reload();
+      return _requireUser(_auth.currentUser);
+    } on FirebaseAuthException catch (error) {
+      throw AuthFailure.fromFirebase(error);
+    }
+  }
+
+  @override
   Future<void> signOut() async {
     await _auth.signOut();
     try {

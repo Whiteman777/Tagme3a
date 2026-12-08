@@ -15,6 +15,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthEmailSignUpRequested>(_onEmailSignUp);
     on<AuthGoogleSignInRequested>(_onGoogleSignIn);
     on<AuthPasswordResetRequested>(_onPasswordReset);
+    on<AuthDisplayNameUpdateRequested>(_onDisplayNameUpdate);
     on<AuthSignOutRequested>(_onSignOut);
     on<AuthErrorCleared>(_onErrorCleared);
     on<AuthNoticeCleared>(_onNoticeCleared);
@@ -160,6 +161,46 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         state.copyWith(
           action: AuthAction.none,
           noticeMessage: 'resetPasswordEmailSent',
+        ),
+      );
+    } catch (error) {
+      _emitFailure(emit, error);
+    }
+  }
+
+  Future<void> _onDisplayNameUpdate(
+    AuthDisplayNameUpdateRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    final name = event.displayName.trim();
+    if (name.isEmpty) {
+      emit(
+        state.copyWith(
+          action: AuthAction.none,
+          errorMessage: 'profileNameRequired',
+          errorCode: null,
+          noticeMessage: null,
+        ),
+      );
+      return;
+    }
+    emit(
+      state.copyWith(
+        action: AuthAction.updateProfile,
+        errorMessage: null,
+        errorCode: null,
+        noticeMessage: null,
+      ),
+    );
+    try {
+      final user = await _repository.updateDisplayName(name);
+      emit(
+        state.copyWith(
+          user: user,
+          action: AuthAction.none,
+          errorMessage: null,
+          errorCode: null,
+          noticeMessage: 'profileNameUpdated',
         ),
       );
     } catch (error) {

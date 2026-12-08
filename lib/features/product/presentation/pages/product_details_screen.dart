@@ -23,6 +23,7 @@ import '../../../compare/domain/entities/compare_item.dart';
 import '../../../compare/presentation/bloc/compare_bloc.dart';
 import '../../../compare/presentation/bloc/compare_state.dart';
 import '../../../compare/presentation/compare_actions.dart';
+import '../../../favorites/presentation/bloc/favorites_cubit.dart';
 import '../../../product/domain/repositories/product_repository.dart';
 import '../../../product/domain/usecases/get_product_details.dart';
 import '../../../saved_builds/data/saved_build_repository.dart';
@@ -164,14 +165,39 @@ class _ProductDetailsView extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    CircleIconButton(
-                      icon: Icons.favorite_border_rounded,
-                      tooltip: l10n.favorites,
-                      onTap: () => AppSnack.show(
-                        context,
-                        l10n.addedProductToFavorites(product.name),
-                        icon: Icons.favorite_rounded,
-                      ),
+                    BlocBuilder<FavoritesCubit, FavoritesState>(
+                      builder: (context, favorites) {
+                        final isFavorite = favorites.contains(product.id);
+                        return CircleIconButton(
+                          icon: isFavorite
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          tooltip: isFavorite
+                              ? l10n.removeFromFavorites
+                              : l10n.addToFavorites,
+                          background: isFavorite
+                              ? AppColors.dangerSoft
+                              : AppColors.surface,
+                          foreground: isFavorite
+                              ? AppColors.danger
+                              : AppColors.inkSoft,
+                          onTap: () async {
+                            final saved = await context
+                                .read<FavoritesCubit>()
+                                .toggle(product);
+                            if (!context.mounted || !saved) return;
+                            AppSnack.show(
+                              context,
+                              isFavorite
+                                  ? l10n.removedProductFromFavorites(
+                                      product.name,
+                                    )
+                                  : l10n.addedProductToFavorites(product.name),
+                              icon: Icons.favorite_rounded,
+                            );
+                          },
+                        );
+                      },
                     ),
                     const SizedBox(width: 16),
                   ],

@@ -777,6 +777,27 @@ class AppLocalizationsEn extends AppLocalizations {
       'Favorites will be available in the full version';
 
   @override
+  String get favoritesEmptyTitle => 'No saved products yet';
+
+  @override
+  String get favoritesEmptyDescription =>
+      'Tap the heart on a product to save it here.';
+
+  @override
+  String get favoritesLoadFailed =>
+      'Could not load favorites. Please try again.';
+
+  @override
+  String get favoritesSaveFailed =>
+      'Could not save that favorite. Please try again.';
+
+  @override
+  String get addToFavorites => 'Add to favorites';
+
+  @override
+  String get removeFromFavorites => 'Remove from favorites';
+
+  @override
   String get startComparingProducts => 'Compare two products';
 
   @override
@@ -794,6 +815,12 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get accountEditUnavailable =>
       'Profile editing is available in the full version';
+
+  @override
+  String get profileNameUpdated => 'Your name was updated.';
+
+  @override
+  String get profileNameRequired => 'Enter a name to continue.';
 
   @override
   String get appVersion => 'MVP version 1.0.0';
@@ -1098,6 +1125,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String addedProductToFavorites(String product) {
     return 'Added $product to favorites';
+  }
+
+  @override
+  String removedProductFromFavorites(String product) {
+    return 'Removed $product from favorites';
   }
 
   @override

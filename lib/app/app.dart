@@ -8,6 +8,7 @@ import '../core/di/app_dependencies.dart';
 import '../core/notifications/push_notification_service.dart';
 import '../core/presentation/app_locale_controller.dart';
 import '../core/presentation/app_scroll_behavior.dart';
+import '../core/presentation/widgets/app_snack.dart';
 import '../core/storage/app_preferences.dart';
 import '../core/theme/app_theme.dart';
 import '../features/alerts/domain/repositories/alerts_repository.dart';
@@ -17,6 +18,7 @@ import '../features/alerts/presentation/bloc/alerts_event.dart';
 import '../features/auth/domain/repositories/auth_repository.dart';
 import '../features/auth/presentation/bloc/auth_bloc.dart';
 import '../features/auth/presentation/bloc/auth_event.dart';
+import '../features/auth/presentation/bloc/auth_state.dart';
 import '../features/builder/domain/repositories/builder_repository.dart';
 import '../features/builder/domain/usecases/get_builder_data.dart';
 import '../features/builder/presentation/bloc/builder_bloc.dart';
@@ -28,6 +30,7 @@ import '../features/catalog/presentation/bloc/catalog_event.dart';
 import '../features/compare/presentation/bloc/compare_bloc.dart';
 import '../features/finder/domain/repositories/finder_repository.dart';
 import '../features/finder/presentation/bloc/finder_bloc.dart';
+import '../features/favorites/presentation/bloc/favorites_cubit.dart';
 import '../features/home/domain/repositories/home_repository.dart';
 import '../features/home/domain/usecases/get_home_feed.dart';
 import '../features/home/presentation/bloc/home_bloc.dart';
@@ -153,6 +156,13 @@ class _Tagme3aAppState extends State<Tagme3aApp> {
                 AuthBloc(context.read<AuthRepository>())
                   ..add(const AuthStarted()),
           ),
+          BlocProvider(
+            create: (context) => FavoritesCubit(
+              catalogRepository: context.read<CatalogRepository>(),
+              preferences: context.read<AppPreferences>(),
+              accountId: context.read<AuthBloc>().state.user?.uid,
+            ),
+          ),
         ],
         child: _Tagme3aView(
           preferences: widget.dependencies.preferences,
@@ -211,7 +221,37 @@ class _Tagme3aViewState extends State<_Tagme3aView> {
             GlobalWidgetsLocalizations.delegate,
             GlobalCupertinoLocalizations.delegate,
           ],
-          home: AppGate(preferences: widget.preferences),
+          home: MultiBlocListener(
+            listeners: [
+              BlocListener<AuthBloc, AuthState>(
+                listenWhen: (previous, current) =>
+                    previous.user?.uid != current.user?.uid,
+                listener: (context, state) => context
+                    .read<FavoritesCubit>()
+                    .selectAccount(state.user?.uid),
+              ),
+              BlocListener<FavoritesCubit, FavoritesState>(
+                listenWhen: (previous, current) =>
+                    previous.errorMessage != current.errorMessage &&
+                    current.errorMessage != null,
+                listener: (context, state) {
+                  final l10n = AppLocalizations.of(context)!;
+                  final message = switch (state.errorMessage) {
+                    'favoritesStorageLoadFailed' ||
+                    'favoritesProductsLoadFailed' => l10n.favoritesLoadFailed,
+                    'favoritesSaveFailed' => l10n.favoritesSaveFailed,
+                    _ => l10n.genericError,
+                  };
+                  AppSnack.show(
+                    context,
+                    message,
+                    icon: Icons.error_outline_rounded,
+                  );
+                },
+              ),
+            ],
+            child: AppGate(preferences: widget.preferences),
+          ),
         ),
       ),
     );

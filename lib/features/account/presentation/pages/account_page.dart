@@ -22,10 +22,118 @@ import '../../../alerts/domain/repositories/alerts_repository.dart';
 import '../../../auth/domain/entities/app_user.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
+import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../compare/presentation/bloc/compare_bloc.dart';
+import '../../../favorites/presentation/bloc/favorites_cubit.dart';
 import '../../../navigation/presentation/cubit/navigation_cubit.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../l10n/app_localizations_extensions.dart';
+
+Future<void> _editProfile(BuildContext context, AppUser user) async {
+  final l10n = AppLocalizations.of(context)!;
+  final name = await showDialog<String>(
+    context: context,
+    builder: (_) => _ProfileNameDialog(user: user),
+  );
+  if (name == null || !context.mounted) return;
+  if (name.trim().isEmpty) {
+    AppSnack.show(
+      context,
+      l10n.profileNameRequired,
+      icon: Icons.error_outline_rounded,
+    );
+    return;
+  }
+  final authBloc = context.read<AuthBloc>();
+  final update = authBloc.stream.firstWhere(
+    (state) =>
+        state.action != AuthAction.updateProfile &&
+        (state.noticeMessage == 'profileNameUpdated' ||
+            state.errorMessage != null),
+  );
+  authBloc.add(AuthDisplayNameUpdateRequested(name));
+  final state = await update;
+  if (!context.mounted) return;
+  final rawMessage = state.errorMessage ?? state.noticeMessage;
+  if (rawMessage == null) return;
+  final message = switch (rawMessage) {
+    'profileNameUpdated' => l10n.profileNameUpdated,
+    'profileNameRequired' => l10n.profileNameRequired,
+    'requires-recent-login' => l10n.authRecentLoginRequired,
+    'auth-unavailable' => l10n.authUnavailable,
+    'network-request-failed' => l10n.authNetworkError,
+    _ => l10n.genericError,
+  };
+  AppSnack.show(
+    context,
+    message,
+    icon: state.errorMessage == null
+        ? Icons.check_circle_outline_rounded
+        : Icons.error_outline_rounded,
+  );
+}
+
+class _ProfileNameDialog extends StatefulWidget {
+  const _ProfileNameDialog({required this.user});
+
+  final AppUser user;
+
+  @override
+  State<_ProfileNameDialog> createState() => _ProfileNameDialogState();
+}
+
+class _ProfileNameDialogState extends State<_ProfileNameDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.user.name);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return AlertDialog(
+      title: Text(l10n.accountDetails),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(l10n.email),
+            const SizedBox(height: 3),
+            Text(widget.user.email ?? l10n.guest),
+            const SizedBox(height: 14),
+            TextField(
+              key: const Key('account-profile-name'),
+              controller: _controller,
+              autofocus: true,
+              textDirection: Directionality.of(context),
+              decoration: InputDecoration(labelText: l10n.name),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(l10n.cancel),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(_controller.text),
+          child: Text(l10n.save),
+        ),
+      ],
+    );
+  }
+}
 
 class AccountPage extends StatefulWidget {
   const AccountPage({super.key});
@@ -74,6 +182,7 @@ class _AccountPageState extends State<AccountPage> {
     final localeController = AppLocaleScope.of(context);
     final alertsState = context.watch<AlertsBloc>().state;
     final compareState = context.watch<CompareBloc>().state;
+    final favoritesState = context.watch<FavoritesCubit>().state;
     final user = context.watch<AuthBloc>().state.user;
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -85,6 +194,7 @@ class _AccountPageState extends State<AccountPage> {
           children: [
             _ProfileHeader(
               alertsCount: alertsState.enabledCount,
+              favoritesCount: favoritesState.favoriteIds.length,
               user: user,
               onRefresh: () => _onTabReselected(NavigationCubit.accountTab),
             ),
@@ -132,14 +242,13 @@ class _AccountPageState extends State<AccountPage> {
                 _QuickCard(
                   icon: Icons.favorite_border_rounded,
                   title: l10n.favorites,
-                  subtitle: l10n.savedItemsCount('7'),
+                  subtitle: l10n.savedItemsCount(
+                    favoritesState.favoriteIds.length.toString(),
+                  ),
                   color: AppColors.danger,
                   background: AppColors.dangerSoft,
-                  onTap: () => AppSnack.show(
-                    context,
-                    l10n.favoritesUnavailable,
-                    icon: Icons.favorite_rounded,
-                  ),
+                  onTap: () =>
+                      Navigator.of(context).push(AppRoutes.favorites()),
                 ),
                 _QuickCard(
                   icon: Icons.compare_arrows_rounded,
@@ -187,6 +296,7 @@ class _AccountPageState extends State<AccountPage> {
               child: Column(
                 children: [
                   _MenuTile(
+                    key: const Key('account-details'),
                     icon: Icons.person_outline_rounded,
                     title: l10n.accountDetails,
                     subtitle: user?.email ?? l10n.accountDetailsHint,
@@ -195,11 +305,7 @@ class _AccountPageState extends State<AccountPage> {
                         Navigator.of(context).push(AppRoutes.auth());
                         return;
                       }
-                      AppSnack.show(
-                        context,
-                        l10n.accountEditUnavailable,
-                        icon: Icons.person_rounded,
-                      );
+                      _editProfile(context, user);
                     },
                   ),
                   const Divider(height: 1, indent: 52, endIndent: 14),
@@ -492,11 +598,13 @@ class _AccountPageState extends State<AccountPage> {
 class _ProfileHeader extends StatelessWidget {
   const _ProfileHeader({
     required this.alertsCount,
+    required this.favoritesCount,
     required this.user,
     required this.onRefresh,
   });
 
   final int alertsCount;
+  final int favoritesCount;
   final AppUser? user;
   final VoidCallback onRefresh;
 
@@ -681,7 +789,10 @@ class _ProfileHeader extends StatelessWidget {
               _HeaderDivider(),
               _HeaderStat(value: '$alertsCount', label: l10n.activeAlertsLabel),
               _HeaderDivider(),
-              _HeaderStat(value: '7', label: l10n.savedFavoritesLabel),
+              _HeaderStat(
+                value: '$favoritesCount',
+                label: l10n.savedFavoritesLabel,
+              ),
             ],
           ),
         ],
@@ -1260,6 +1371,7 @@ class _BackendDebugCardState extends State<_BackendDebugCard> {
 
 class _MenuTile extends StatelessWidget {
   const _MenuTile({
+    super.key,
     required this.icon,
     required this.title,
     required this.subtitle,

@@ -1479,6 +1479,42 @@ abstract class AppLocalizations {
   /// **'Favorites will be available in the full version'**
   String get favoritesUnavailable;
 
+  /// No description provided for @favoritesEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No saved products yet'**
+  String get favoritesEmptyTitle;
+
+  /// No description provided for @favoritesEmptyDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the heart on a product to save it here.'**
+  String get favoritesEmptyDescription;
+
+  /// No description provided for @favoritesLoadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load favorites. Please try again.'**
+  String get favoritesLoadFailed;
+
+  /// No description provided for @favoritesSaveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save that favorite. Please try again.'**
+  String get favoritesSaveFailed;
+
+  /// No description provided for @addToFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favorites'**
+  String get addToFavorites;
+
+  /// No description provided for @removeFromFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favorites'**
+  String get removeFromFavorites;
+
   /// No description provided for @startComparingProducts.
   ///
   /// In en, this message translates to:
@@ -1508,6 +1544,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Profile editing is available in the full version'**
   String get accountEditUnavailable;
+
+  /// No description provided for @profileNameUpdated.
+  ///
+  /// In en, this message translates to:
+  /// **'Your name was updated.'**
+  String get profileNameUpdated;
+
+  /// No description provided for @profileNameRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a name to continue.'**
+  String get profileNameRequired;
 
   /// No description provided for @appVersion.
   ///
@@ -2102,6 +2150,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Added {product} to favorites'**
   String addedProductToFavorites(String product);
+
+  /// No description provided for @removedProductFromFavorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed {product} from favorites'**
+  String removedProductFromFavorites(String product);
 
   /// No description provided for @keySpecifications.
   ///

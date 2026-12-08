@@ -56,6 +56,15 @@ class AppUser extends Equatable {
 
   bool get isGoogle => provider == 'google.com';
 
+  AppUser copyWith({String? displayName}) => AppUser(
+    uid: uid,
+    email: email,
+    displayName: displayName ?? this.displayName,
+    photoUrl: photoUrl,
+    provider: provider,
+    tokenProvider: _tokenProvider,
+  );
+
   Future<String> getIdToken({bool forceRefresh = false}) async {
     final provider = _tokenProvider;
     if (provider == null) {

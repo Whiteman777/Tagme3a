@@ -247,4 +247,51 @@ void main() {
 
     expect(find.text('أهلاً بيك في تجميعة'), findsOneWidget);
   });
+
+  testWidgets('edits the signed-in account display name', (tester) async {
+    final preferences = InMemoryAppPreferences(
+      onboardingComplete: true,
+      locale: 'en',
+    );
+    await _pumpApp(
+      tester,
+      preferences: preferences,
+      initialLocale: 'en',
+      authRepository: FakeAuthRepository(
+        initialUser: const AppUser(
+          uid: 'user-1',
+          email: 'user@example.com',
+          displayName: 'Old name',
+          provider: 'password',
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('Account'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('account-details')),
+      250,
+      scrollable: find
+          .descendant(
+            of: find.byType(AccountPage),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.tap(find.byKey(const Key('account-details')));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(
+      find.byKey(const Key('account-profile-name')),
+      'New name',
+    );
+    await tester.tap(find.text('Save').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Account'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('New name'), findsOneWidget);
+    expect(find.text('Your name was updated.'), findsOneWidget);
+  });
 }

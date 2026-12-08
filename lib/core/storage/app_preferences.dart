@@ -1,5 +1,7 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
+const _favoritesPrefix = 'tagme3a_favorites_';
+
 /// Small, testable surface for the flags the startup flow needs.
 abstract interface class AppPreferences {
   Future<bool> isOnboardingComplete();
@@ -17,6 +19,12 @@ abstract interface class AppPreferences {
   Future<String?> getLocale();
 
   Future<void> setLocale(String value);
+
+  Future<List<String>> getFavoriteProductIds(String? accountId);
+
+  Future<void> setFavoriteProductIds(String? accountId, List<String> ids);
+
+  Future<void> clearFavoriteProductIds(String? accountId);
 }
 
 class SharedPreferencesAppPreferences implements AppPreferences {
@@ -70,6 +78,24 @@ class SharedPreferencesAppPreferences implements AppPreferences {
   Future<void> setLocale(String value) {
     return _preferences.setString(_localeKey, value);
   }
+
+  @override
+  Future<List<String>> getFavoriteProductIds(String? accountId) async =>
+      await _preferences.getStringList(_favoritesKey(accountId)) ??
+      const <String>[];
+
+  @override
+  Future<void> setFavoriteProductIds(String? accountId, List<String> ids) {
+    return _preferences.setStringList(_favoritesKey(accountId), ids);
+  }
+
+  @override
+  Future<void> clearFavoriteProductIds(String? accountId) {
+    return _preferences.remove(_favoritesKey(accountId));
+  }
+
+  String _favoritesKey(String? accountId) =>
+      '$_favoritesPrefix${accountId ?? 'guest'}';
 }
 
 /// Used by tests and by the mock composition root.
@@ -85,6 +111,7 @@ class InMemoryAppPreferences implements AppPreferences {
   bool guest;
   String? backendBaseUrl;
   String locale;
+  final Map<String, List<String>> _favorites = {};
 
   @override
   Future<bool> isOnboardingComplete() async => onboardingComplete;
@@ -117,4 +144,24 @@ class InMemoryAppPreferences implements AppPreferences {
   Future<void> setLocale(String value) async {
     locale = value;
   }
+
+  @override
+  Future<List<String>> getFavoriteProductIds(String? accountId) async =>
+      List.unmodifiable(_favorites[_favoritesKey(accountId)] ?? const []);
+
+  @override
+  Future<void> setFavoriteProductIds(
+    String? accountId,
+    List<String> ids,
+  ) async {
+    _favorites[_favoritesKey(accountId)] = List.of(ids);
+  }
+
+  @override
+  Future<void> clearFavoriteProductIds(String? accountId) async {
+    _favorites.remove(_favoritesKey(accountId));
+  }
+
+  String _favoritesKey(String? accountId) =>
+      '$_favoritesPrefix${accountId ?? 'guest'}';
 }

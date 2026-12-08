@@ -51,6 +51,15 @@ class AuthPasswordResetRequested extends AuthEvent {
   List<Object?> get props => [email];
 }
 
+class AuthDisplayNameUpdateRequested extends AuthEvent {
+  const AuthDisplayNameUpdateRequested(this.displayName);
+
+  final String displayName;
+
+  @override
+  List<Object?> get props => [displayName];
+}
+
 class AuthSignOutRequested extends AuthEvent {
   const AuthSignOutRequested();
 }
