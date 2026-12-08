@@ -727,6 +727,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get partsCompatibility => 'Part compatibility';
 
   @override
+  String get recommendedReplacement => 'Recommended compatible replacement';
+
+  @override
+  String get replacePart => 'Replace selected part';
+
+  @override
+  String get replacementApplied =>
+      'Part replaced with the compatible recommendation.';
+
+  @override
   String get allPartsCompatible =>
       'All selected parts work together without conflicts.';
 
@@ -809,10 +819,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get trackLast30Days => 'Track the last 30 days';
 
   @override
-  String get priceHistoryOnProduct =>
-      'Price history is available on each product page';
-
-  @override
   String get accountEditUnavailable =>
       'Profile editing is available in the full version';
 
@@ -842,10 +848,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get emailAccount => 'Email account';
 
   @override
-  String get settingsUnavailable =>
-      'Settings are available in the full version';
-
-  @override
   String get guest => 'Guest';
 
   @override
@@ -866,12 +868,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get saveWorkDescription =>
       'Sign in to keep your builds and alerts with you.';
-
-  @override
-  String get savedBuildExample => 'Saved gaming build';
-
-  @override
-  String get savedBuildEdited => 'Edited yesterday · 6 of 8 parts';
 
   @override
   String get openBuild => 'Open build';
@@ -1410,19 +1406,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get smartBuildAssistant => 'Smart build assistant';
 
   @override
-  String saveUpToAmount(String amount) {
-    return 'Save up to $amount';
-  }
-
-  @override
   String get buildWithinBudget => 'Build your PC\nwithin your budget';
 
   @override
   String get buildHeroDescription =>
       'Set your budget and needs, and we\'ll choose compatible parts at the best prices in Egypt.';
-
-  @override
-  String get todayUsdRate => 'USD today: EGP 49.20';
 
   @override
   String get laptopsForGamingBudget => 'For a 65,000 EGP budget and gaming';
@@ -1435,7 +1423,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'Every price has a source and verified update time. We never present an outdated price as live.';
 
   @override
-  String get verified => 'Verified';
+  String get activeStores => 'Active stores';
 
   @override
   String get trackedOffer => 'Tracked offers';
@@ -1494,12 +1482,11 @@ class AppLocalizationsEn extends AppLocalizations {
       'All alerts are delivered through notifications.';
 
   @override
-  String get reviewingPricesEvery15Minutes =>
-      'Prices are checked every 15 minutes at trusted stores. You\'ll be notified as soon as the price reaches your target.';
+  String get priceMonitoringDescription =>
+      'We check prices on a schedule and notify you when they reach your target.';
 
   @override
-  String get smartMonitoringAroundClock =>
-      'Smart price monitoring, around the clock';
+  String get priceMonitoringTitle => 'Price tracking and alerts';
 
   @override
   String get allAlertsEnabledBadge => 'All enabled';
@@ -1512,9 +1499,6 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get trackedProduct => 'Tracked product';
-
-  @override
-  String get potentialSavings => 'Potential savings (EGP)';
 
   @override
   String get allAlertsWorkingMessage =>
@@ -1611,8 +1595,22 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String matchPercent(String percent) {
-    return '$percent% match';
+    return 'Fit score $percent/100';
   }
+
+  @override
+  String finderSpecCoverage(String percent) {
+    return 'Scored specs $percent%';
+  }
+
+  @override
+  String get finderBuildStatus => 'Build status';
+
+  @override
+  String get finderBuildComplete => 'Complete';
+
+  @override
+  String get finderBuildIncomplete => 'Incomplete';
 
   @override
   String get imported => 'Imported';
@@ -1633,7 +1631,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get laptopScoringExplanation =>
-      'Based on performance, local availability, and value for your budget.';
+      'A rule-based score from available specs, not a probability of suitability. Missing specs reduce confidence.';
 
   @override
   String get whyThisLaptop => 'Why this laptop?';
@@ -2170,6 +2168,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Processor or motherboard socket details are missing, so compatibility could not be verified.';
 
   @override
+  String get finderIssueRamCapacityFallback =>
+      'The requested RAM capacity is unavailable; using the closest available size.';
+
+  @override
   String get finderIssueRamTypeMismatch =>
       'The memory type is incompatible with the motherboard.';
 
@@ -2356,12 +2358,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String monthsAgo(String count) {
     return '$count months ago';
   }
-
-  @override
-  String get savedBuildSampleTitle => 'Saved gaming build';
-
-  @override
-  String get savedBuildSampleDetails => 'Edited yesterday · 6 of 8 parts';
 
   @override
   String get openSavedBuild => 'Open build';

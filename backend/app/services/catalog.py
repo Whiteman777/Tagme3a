@@ -21,7 +21,7 @@ from app.schemas.catalog import (
 )
 from app.services.freshness import as_utc, latest_verification
 from app.services.freshness import is_stale as stale_price
-from app.services.pricing import best_offer_reason, freshness_cutoff, rank_offers
+from app.services.pricing import HIGH_CONFIDENCE, best_offer_reason, freshness_cutoff, rank_offers
 from app.services.search import search_service
 
 # VRAM is stored as a curated ``"8GB"`` string. Matching against the known
@@ -41,7 +41,16 @@ class CatalogService:
                 func.count(Offer.id).label("offer_count"),
                 func.max(Offer.last_seen_at).label("last_seen_at"),
             )
-            .where(Offer.in_stock.is_(True))
+            .where(
+                Offer.in_stock.is_(True),
+                Offer.last_seen_at >= freshness_cutoff(),
+                Offer.url != "",
+                or_(
+                    Offer.match_confidence.is_(None),
+                    Offer.match_confidence >= HIGH_CONFIDENCE,
+                ),
+                Merchant.is_active.is_(True),
+            )
             .join(Merchant, Merchant.id == Offer.merchant_id)
             .join(Product, Product.id == Offer.product_id)
             .where(
@@ -117,23 +126,12 @@ class CatalogService:
             .where(Product.is_active.is_(True))
         )
         backend = "database"
+        meilisearch_ids: list[int] | None = None
 
         if query:
-            found = search_service.search(
-                query,
-                category=category.value if category else None,
-                brand=brand,
-                limit=page_size,
-                offset=(page - 1) * page_size,
-            )
-            if found is not None:
-                ids, _ = found
+            meilisearch_ids = search_service.search_all(query)
+            if meilisearch_ids is not None:
                 backend = "meilisearch"
-                stmt = stmt.where(Product.id.in_(ids or [-1]))
-                if ids:
-                    stmt = stmt.order_by(
-                        case({pid: idx for idx, pid in enumerate(ids)}, value=Product.id)
-                    )
             else:
                 like = f"%{query}%"
                 stmt = stmt.where(
@@ -145,9 +143,9 @@ class CatalogService:
                         Product.slug.ilike(like),
                     )
                 )
-        elif category:
+        if category:
             stmt = stmt.where(Product.category == category)
-        if brand and backend == "database":
+        if brand:
             stmt = stmt.where(Product.brand.ilike(brand))
         if min_price is not None:
             stmt = stmt.where(min_sq.c.min_price >= min_price)
@@ -168,13 +166,10 @@ class CatalogService:
                     )
                 )
             )
-        if in_stock is not None:
-            if in_stock:
-                stmt = stmt.where(min_sq.c.offer_count > 0)
-            else:
-                stmt = stmt.where(
-                    or_(min_sq.c.offer_count.is_(None), min_sq.c.offer_count == 0)
-                )
+        if in_stock is False:
+            stmt = stmt.where(or_(min_sq.c.offer_count.is_(None), min_sq.c.offer_count == 0))
+        else:
+            stmt = stmt.where(min_sq.c.offer_count > 0)
         if socket and socket.strip():
             wanted_socket = socket.strip()
             # Coolers list several supported sockets in a comma-separated field.
@@ -226,12 +221,33 @@ class CatalogService:
             else:
                 stmt = stmt.order_by(min_sq.c.min_price.asc().nullslast(), Product.id)
 
-        total = await db.scalar(select(func.count()).select_from(stmt.order_by(None).subquery()))
-        rows = await db.execute(stmt.offset((page - 1) * page_size).limit(page_size))
+        if meilisearch_ids is not None:
+            offset = (page - 1) * page_size
+            total = 0
+            selected_rows = []
+            for start in range(0, len(meilisearch_ids), 500):
+                ids = meilisearch_ids[start : start + 500]
+                ordered_stmt = stmt.where(Product.id.in_(ids)).order_by(
+                    case({pid: idx for idx, pid in enumerate(ids)}, value=Product.id)
+                )
+                result = await db.execute(ordered_stmt)
+                for row in result.all():
+                    if offset <= total < offset + page_size:
+                        selected_rows.append(row)
+                    total += 1
+            rows = selected_rows
+        else:
+            total = await db.scalar(
+                select(func.count()).select_from(stmt.order_by(None).subquery())
+            )
+            result = await db.execute(
+                stmt.offset((page - 1) * page_size).limit(page_size)
+            )
+            rows = result.all()
 
         items = [
             self._to_item(product, price, count or 0, last_seen, highest)
-            for product, price, highest, count, last_seen in rows.all()
+            for product, price, highest, count, last_seen in rows
         ]
         return ProductPage(
             items=items, total=int(total or 0), page=page, page_size=page_size,

@@ -117,7 +117,7 @@ class _ProductDetailsView extends StatelessWidget {
                           l10n.productDetailsTitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
@@ -254,7 +254,7 @@ class _ProductBody extends StatelessWidget {
                 const SizedBox(width: 3),
                 Text(
                   product.rating.toStringAsFixed(1),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
@@ -264,7 +264,7 @@ class _ProductBody extends StatelessWidget {
                 const SizedBox(width: 3),
                 Text(
                   '(${product.reviews})',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 10,
                     fontWeight: FontWeight.w500,
@@ -277,7 +277,7 @@ class _ProductBody extends StatelessWidget {
           const SizedBox(height: 10),
           Text(
             product.name,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 23,
               height: 1.4,
@@ -289,7 +289,7 @@ class _ProductBody extends StatelessWidget {
           const SizedBox(height: 3),
           Text(
             l10n.localizedProductTagline(product.tagline),
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 11.5,
               height: 1.6,
@@ -461,7 +461,7 @@ class _ProductBody extends StatelessWidget {
                       const Spacer(),
                       Text(
                         l10n.currentPrice,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 9,
                           fontWeight: FontWeight.w600,
@@ -499,7 +499,7 @@ class _ProductBody extends StatelessWidget {
             ),
             child: Text(
               l10n.localizedProductDescription(product.description),
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 12.5,
                 height: 1.9,
@@ -572,7 +572,7 @@ class _ArtworkPanel extends StatelessWidget {
             child: TagPill(
               label: l10n.storesCount('${product.stores}'),
               icon: Icons.storefront_rounded,
-              background: Colors.white.withValues(alpha: 0.94),
+              background: AppColors.surface.withValues(alpha: 0.94),
               foreground: AppColors.inkSoft,
               borderColor: AppColors.line,
               fontSize: 9.5,
@@ -676,7 +676,7 @@ class _PricePanel extends StatelessWidget {
                                 product.offers.first.merchant,
                               ),
                             ),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
@@ -692,7 +692,7 @@ class _PricePanel extends StatelessWidget {
                                 product.offers.first.lastSeen,
                               ),
                       ),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 9,
                         fontWeight: FontWeight.w500,
@@ -747,7 +747,7 @@ class _HighlightsCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
               decoration: BoxDecoration(
-                color: const Color(0xFFF7F8FC),
+                color: AppColors.softBlue,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(color: AppColors.line),
               ),
@@ -762,7 +762,7 @@ class _HighlightsCard extends StatelessWidget {
                   const SizedBox(width: 5),
                   Text(
                     l10n.localizedProductHighlight(highlight),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
@@ -796,7 +796,7 @@ class _SectionTitle extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 17,
                   height: 1.4,
@@ -808,7 +808,7 @@ class _SectionTitle extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   subtitle!,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 10,
                     fontWeight: FontWeight.w500,
@@ -843,7 +843,7 @@ class _PriceStat extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppTheme.fontFamily,
             fontSize: 8.5,
             fontWeight: FontWeight.w500,
@@ -877,7 +877,7 @@ class _BottomCta extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        border: const Border(top: BorderSide(color: AppColors.line)),
+        border: Border(top: BorderSide(color: AppColors.line)),
         boxShadow: [
           BoxShadow(
             color: AppColors.primaryDeep.withValues(alpha: 0.06),

@@ -19,77 +19,77 @@ abstract final class AppTheme {
           displayColor: AppColors.ink,
         )
         .copyWith(
-          displaySmall: const TextStyle(
+          displaySmall: TextStyle(
             fontFamily: fontFamily,
             fontSize: 34,
             height: 1.25,
             fontWeight: FontWeight.w800,
             color: AppColors.ink,
           ),
-          headlineMedium: const TextStyle(
+          headlineMedium: TextStyle(
             fontFamily: fontFamily,
             fontSize: 28,
             height: 1.3,
             fontWeight: FontWeight.w800,
             color: AppColors.ink,
           ),
-          headlineSmall: const TextStyle(
+          headlineSmall: TextStyle(
             fontFamily: fontFamily,
             fontSize: 23,
             height: 1.35,
             fontWeight: FontWeight.w800,
             color: AppColors.ink,
           ),
-          titleLarge: const TextStyle(
+          titleLarge: TextStyle(
             fontFamily: fontFamily,
             fontSize: 18,
             height: 1.4,
             fontWeight: FontWeight.w700,
             color: AppColors.ink,
           ),
-          titleMedium: const TextStyle(
+          titleMedium: TextStyle(
             fontFamily: fontFamily,
             fontSize: 15.5,
             height: 1.45,
             fontWeight: FontWeight.w700,
             color: AppColors.ink,
           ),
-          titleSmall: const TextStyle(
+          titleSmall: TextStyle(
             fontFamily: fontFamily,
             fontSize: 13,
             height: 1.4,
             fontWeight: FontWeight.w700,
             color: AppColors.ink,
           ),
-          bodyLarge: const TextStyle(
+          bodyLarge: TextStyle(
             fontFamily: fontFamily,
             fontSize: 15,
             height: 1.7,
             fontWeight: FontWeight.w500,
             color: AppColors.ink,
           ),
-          bodyMedium: const TextStyle(
+          bodyMedium: TextStyle(
             fontFamily: fontFamily,
             fontSize: 13.5,
             height: 1.65,
             fontWeight: FontWeight.w500,
             color: AppColors.inkSoft,
           ),
-          bodySmall: const TextStyle(
+          bodySmall: TextStyle(
             fontFamily: fontFamily,
             fontSize: 11.5,
             height: 1.55,
             fontWeight: FontWeight.w500,
             color: AppColors.muted,
           ),
-          labelLarge: const TextStyle(
+          labelLarge: TextStyle(
             fontFamily: fontFamily,
             fontSize: 14,
             height: 1.4,
             fontWeight: FontWeight.w700,
             color: AppColors.ink,
           ),
-          labelMedium: const TextStyle(
+          labelMedium: TextStyle(
             fontFamily: fontFamily,
             fontSize: 12,
             height: 1.4,
@@ -106,7 +106,7 @@ abstract final class AppTheme {
           primary: AppColors.primary,
           onPrimary: Colors.white,
           primaryContainer: AppColors.softBlue,
-          onPrimaryContainer: AppColors.primaryDark,
+          onPrimaryContainer: AppColors.ink,
           secondary: AppColors.accent,
           onSecondary: AppColors.ink,
           surface: AppColors.surface,
@@ -123,7 +123,7 @@ abstract final class AppTheme {
       splashFactory: InkSparkle.splashFactory,
       textTheme: textTheme,
       primaryTextTheme: textTheme,
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
@@ -143,7 +143,7 @@ abstract final class AppTheme {
           horizontal: 16,
           vertical: 14,
         ),
-        hintStyle: const TextStyle(
+        hintStyle: TextStyle(
           fontFamily: fontFamily,
           fontSize: 13,
           fontWeight: FontWeight.w500,
@@ -153,11 +153,11 @@ abstract final class AppTheme {
         suffixIconColor: AppColors.muted,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: AppColors.line),
+          borderSide: BorderSide(color: AppColors.line),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: AppColors.line),
+          borderSide: BorderSide(color: AppColors.line),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
@@ -165,7 +165,7 @@ abstract final class AppTheme {
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
-          borderSide: const BorderSide(color: AppColors.danger),
+          borderSide: BorderSide(color: AppColors.danger),
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -188,7 +188,7 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.ink,
           minimumSize: const Size(0, 48),
-          side: const BorderSide(color: AppColors.lineStrong),
+          side: BorderSide(color: AppColors.lineStrong),
           textStyle: const TextStyle(
             fontFamily: fontFamily,
             fontSize: 13.5,
@@ -215,8 +215,8 @@ abstract final class AppTheme {
       chipTheme: base.chipTheme.copyWith(
         backgroundColor: AppColors.surface,
         selectedColor: AppColors.primary,
-        side: const BorderSide(color: AppColors.line),
-        labelStyle: const TextStyle(
+        side: BorderSide(color: AppColors.line),
+        labelStyle: TextStyle(
           fontFamily: fontFamily,
           fontSize: 12,
           fontWeight: FontWeight.w600,
@@ -237,11 +237,7 @@ abstract final class AppTheme {
         ),
       ),
       switchTheme: SwitchThemeData(
-        thumbColor: WidgetStateProperty.resolveWith(
-          (states) => states.contains(WidgetState.selected)
-              ? Colors.white
-              : Colors.white,
-        ),
+        thumbColor: WidgetStateProperty.all(Colors.white),
         trackColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
               ? AppColors.primary
@@ -267,11 +263,11 @@ abstract final class AppTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         insetPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
       ),
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
+      progressIndicatorTheme: ProgressIndicatorThemeData(
         color: AppColors.primary,
         linearTrackColor: AppColors.softBlueStrong,
       ),
-      dividerTheme: const DividerThemeData(
+      dividerTheme: DividerThemeData(
         color: AppColors.line,
         thickness: 1,
         space: 1,

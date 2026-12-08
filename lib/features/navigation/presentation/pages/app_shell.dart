@@ -7,11 +7,13 @@ import '../../../../app/app_routes.dart';
 import '../../../../core/domain/entities/laptop.dart';
 import '../../../../core/presentation/widgets/app_snack.dart';
 import '../../../../core/presentation/widgets/app_buttons.dart';
+import '../../../../core/presentation/widgets/profile_avatar.dart';
 import '../../../../core/presentation/widgets/tag_pill.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/currency.dart';
 import '../../../account/presentation/pages/account_page.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../catalog/presentation/pages/catalog_page.dart';
 import '../../../builder/presentation/bloc/builder_bloc.dart';
 import '../../../builder/presentation/bloc/builder_event.dart';
@@ -34,15 +36,16 @@ class AppShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<NavigationCubit, int>(
       builder: (context, index) {
+        final savedBuildRepository = context.read<SavedBuildRepository>();
         return Scaffold(
           extendBody: true,
           body: IndexedStack(
             index: index,
-            children: const [
+            children: [
               HomePage(),
               CatalogPage(),
-              const SavedBuildsPage(),
-              AccountPage(),
+              SavedBuildsPage(repository: savedBuildRepository),
+              AccountPage(savedBuildRepository: savedBuildRepository),
             ],
           ),
           bottomNavigationBar: AppBottomNav(
@@ -87,10 +90,22 @@ class _SavedBuildsPageState extends State<SavedBuildsPage> {
     super.dispose();
   }
 
-  void _reload() {
+  Future<void> _reload() async {
+    final future = _repository.getAll();
+    if (!mounted) return;
     setState(() {
-      _items = _repository.getAll();
+      _items = future;
     });
+    try {
+      await future;
+    } catch (_) {
+      if (!mounted) return;
+      AppSnack.show(
+        context,
+        AppLocalizations.of(context)!.savedBuildLoadError,
+        icon: Icons.error_outline_rounded,
+      );
+    }
   }
 
   Future<void> _onTabReselected(int index) async {
@@ -102,7 +117,7 @@ class _SavedBuildsPageState extends State<SavedBuildsPage> {
         curve: Curves.easeOutCubic,
       );
     }
-    if (mounted) _reload();
+    if (mounted) await _reload();
   }
 
   void _openSavedRecommendation(
@@ -153,7 +168,7 @@ class _SavedBuildsPageState extends State<SavedBuildsPage> {
     );
     Navigator.of(context).push(
       MaterialPageRoute<void>(
-        builder: (_) => LaptopDetailsScreen(
+        builder: (context) => LaptopDetailsScreen(
           recommendation: recommendation,
           useCase: state.useCase,
         ),
@@ -204,7 +219,7 @@ class _SavedBuildsPageState extends State<SavedBuildsPage> {
                         color: Colors.white.withValues(alpha: 0.16),
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: const Icon(
+                      child: Icon(
                         Icons.laptop_mac_rounded,
                         color: AppColors.accent,
                         size: 28,
@@ -274,7 +289,7 @@ class _SavedBuildsPageState extends State<SavedBuildsPage> {
                           color: AppColors.accent,
                           borderRadius: BorderRadius.circular(13),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.payments_outlined,
                           color: AppColors.ink,
                           size: 20,
@@ -284,7 +299,7 @@ class _SavedBuildsPageState extends State<SavedBuildsPage> {
                       Expanded(
                         child: Text(
                           formatEgp(price),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 20,
                             fontWeight: FontWeight.w800,
@@ -346,12 +361,15 @@ class _SavedBuildsPageState extends State<SavedBuildsPage> {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final photoUrl = context.select(
+      (AuthBloc bloc) => bloc.state.user?.photoUrl,
+    );
     return BlocListener<NavigationCubit, int>(
       listenWhen: (previous, current) =>
           previous != current && current == NavigationCubit.buildsTab,
       listener: (_, _) => _reload(),
       child: Scaffold(
-        backgroundColor: const Color(0xFFF7F8FC),
+        backgroundColor: AppColors.background,
         body: SafeArea(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -369,10 +387,13 @@ class _SavedBuildsPageState extends State<SavedBuildsPage> {
                         ),
                       ),
                     ),
-                    CircleIconButton(
-                      icon: Icons.refresh_rounded,
-                      tooltip: l10n.refresh,
-                      onTap: () => _onTabReselected(NavigationCubit.buildsTab),
+                    ProfileAvatarButton(
+                      key: const ValueKey('builds-profile-avatar'),
+                      photoUrl: photoUrl,
+                      tooltip: l10n.accountTitle,
+                      onTap: () => context.read<NavigationCubit>().select(
+                        NavigationCubit.accountTab,
+                      ),
                     ),
                   ],
                 ),
@@ -383,7 +404,8 @@ class _SavedBuildsPageState extends State<SavedBuildsPage> {
                   builder: (context, snapshot) {
                     final items =
                         snapshot.data ?? const <SavedRecommendation>[];
-                    if (snapshot.connectionState == ConnectionState.waiting) {
+                    if (snapshot.connectionState == ConnectionState.waiting &&
+                        !snapshot.hasData) {
                       return const Center(child: CircularProgressIndicator());
                     }
                     if (snapshot.hasError) {
@@ -407,189 +429,202 @@ class _SavedBuildsPageState extends State<SavedBuildsPage> {
                       );
                     }
                     if (items.isEmpty) {
-                      return Center(
-                        child: Padding(
-                          padding: const EdgeInsets.all(32),
-                          child: Text(
-                            l10n.noSavedBuilds,
-                            textAlign: TextAlign.center,
-                          ),
+                      return RefreshIndicator(
+                        onRefresh: _reload,
+                        child: ListView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          children: [
+                            SizedBox(
+                              height: MediaQuery.sizeOf(context).height * 0.55,
+                              child: Center(
+                                child: Padding(
+                                  padding: const EdgeInsets.all(32),
+                                  child: Text(
+                                    l10n.noSavedBuilds,
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       );
                     }
-                    return ListView.separated(
-                      controller: _scrollController,
-                      padding: const EdgeInsets.fromLTRB(20, 10, 20, 26),
-                      itemCount: items.length,
-                      separatorBuilder: (_, _) => const SizedBox(height: 10),
-                      itemBuilder: (context, index) {
-                        final item = items[index];
-                        final isLaptop = item.kind == 'laptop';
-                        final price = _asInt(
-                          item.payload['price_egp'] ??
-                              item.payload['total_egp'],
-                        );
-                        return Material(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(22),
-                          clipBehavior: Clip.antiAlias,
-                          child: InkWell(
-                            onTap: () =>
-                                _openSavedRecommendation(context, item),
+                    return RefreshIndicator(
+                      onRefresh: _reload,
+                      child: ListView.separated(
+                        controller: _scrollController,
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(20, 10, 20, 26),
+                        itemCount: items.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          final item = items[index];
+                          final isLaptop = item.kind == 'laptop';
+                          final price = _asInt(
+                            item.payload['price_egp'] ??
+                                item.payload['total_egp'],
+                          );
+                          return Material(
+                            color: AppColors.surface,
                             borderRadius: BorderRadius.circular(22),
-                            child: Container(
-                              padding: const EdgeInsets.all(15),
-                              decoration: BoxDecoration(
-                                borderRadius: BorderRadius.circular(22),
-                                border: Border.all(color: AppColors.line),
-                              ),
-                              child: Column(
-                                children: [
-                                  Row(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Container(
-                                        width: 52,
-                                        height: 52,
-                                        decoration: BoxDecoration(
-                                          color: isLaptop
-                                              ? AppColors.softBlue
-                                              : AppColors.accentSoft,
-                                          borderRadius: BorderRadius.circular(
-                                            16,
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: () =>
+                                  _openSavedRecommendation(context, item),
+                              borderRadius: BorderRadius.circular(22),
+                              child: Container(
+                                padding: const EdgeInsets.all(15),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(22),
+                                  border: Border.all(color: AppColors.line),
+                                ),
+                                child: Column(
+                                  children: [
+                                    Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Container(
+                                          width: 52,
+                                          height: 52,
+                                          decoration: BoxDecoration(
+                                            color: isLaptop
+                                                ? AppColors.softBlue
+                                                : AppColors.accentSoft,
+                                            borderRadius: BorderRadius.circular(
+                                              16,
+                                            ),
+                                          ),
+                                          child: Icon(
+                                            isLaptop
+                                                ? Icons.laptop_mac_rounded
+                                                : Icons.desktop_windows_rounded,
+                                            color: isLaptop
+                                                ? AppColors.primary
+                                                : AppColors.ink,
+                                            size: 25,
                                           ),
                                         ),
-                                        child: Icon(
-                                          isLaptop
-                                              ? Icons.laptop_mac_rounded
-                                              : Icons.desktop_windows_rounded,
-                                          color: isLaptop
-                                              ? AppColors.primary
-                                              : AppColors.ink,
-                                          size: 25,
+                                        const SizedBox(width: 12),
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                item.name,
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontFamily:
+                                                      AppTheme.fontFamily,
+                                                  fontSize: 14,
+                                                  height: 1.35,
+                                                  fontWeight: FontWeight.w800,
+                                                  color: AppColors.ink,
+                                                ),
+                                              ),
+                                              const SizedBox(height: 8),
+                                              TagPill(
+                                                label: isLaptop
+                                                    ? l10n.savedLaptop
+                                                    : l10n.desktopBuild,
+                                                icon: isLaptop
+                                                    ? Icons.laptop_mac_rounded
+                                                    : Icons.memory_rounded,
+                                                background: isLaptop
+                                                    ? AppColors.softBlue
+                                                    : AppColors.accentSoft,
+                                                foreground: isLaptop
+                                                    ? AppColors.primary
+                                                    : AppColors.ink,
+                                                fontSize: 8.5,
+                                                padding:
+                                                    const EdgeInsets.symmetric(
+                                                      horizontal: 8,
+                                                      vertical: 4,
+                                                    ),
+                                              ),
+                                            ],
+                                          ),
                                         ),
-                                      ),
-                                      const SizedBox(width: 12),
-                                      Expanded(
-                                        child: Column(
-                                          crossAxisAlignment:
-                                              CrossAxisAlignment.start,
-                                          children: [
-                                            Text(
-                                              item.name,
-                                              maxLines: 2,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
+                                        PopupMenuButton<String>(
+                                          icon: Icon(
+                                            Icons.more_vert_rounded,
+                                            color: AppColors.muted,
+                                          ),
+                                          onSelected: (action) async {
+                                            if (action != 'delete') return;
+                                            try {
+                                              await _repository.delete(item.id);
+                                              await _reload();
+                                            } catch (_) {
+                                              if (!context.mounted) return;
+                                              AppSnack.show(
+                                                context,
+                                                l10n.savedBuildDeleteFailed,
+                                                icon:
+                                                    Icons.error_outline_rounded,
+                                              );
+                                            }
+                                          },
+                                          itemBuilder: (_) => [
+                                            PopupMenuItem(
+                                              value: 'delete',
+                                              child: Text(l10n.delete),
+                                            ),
+                                          ],
+                                        ),
+                                      ],
+                                    ),
+                                    if (price != null) ...[
+                                      const SizedBox(height: 14),
+                                      Divider(height: 1, color: AppColors.line),
+                                      const SizedBox(height: 12),
+                                      Row(
+                                        children: [
+                                          const Icon(
+                                            Icons.payments_outlined,
+                                            size: 18,
+                                            color: AppColors.primary,
+                                          ),
+                                          const SizedBox(width: 7),
+                                          Expanded(
+                                            child: Text(
+                                              formatEgp(price),
+                                              style: TextStyle(
                                                 fontFamily: AppTheme.fontFamily,
-                                                fontSize: 14,
-                                                height: 1.35,
+                                                fontSize: 16,
                                                 fontWeight: FontWeight.w800,
                                                 color: AppColors.ink,
                                               ),
                                             ),
-                                            const SizedBox(height: 8),
-                                            TagPill(
-                                              label: isLaptop
-                                                  ? l10n.savedLaptop
-                                                  : l10n.desktopBuild,
-                                              icon: isLaptop
-                                                  ? Icons.laptop_mac_rounded
-                                                  : Icons.memory_rounded,
-                                              background: isLaptop
-                                                  ? AppColors.softBlue
-                                                  : AppColors.accentSoft,
-                                              foreground: isLaptop
-                                                  ? AppColors.primary
-                                                  : AppColors.ink,
-                                              fontSize: 8.5,
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 8,
-                                                    vertical: 4,
-                                                  ),
+                                          ),
+                                          Container(
+                                            width: 32,
+                                            height: 32,
+                                            decoration: BoxDecoration(
+                                              color: AppColors.accent,
+                                              borderRadius:
+                                                  BorderRadius.circular(11),
                                             ),
-                                          ],
-                                        ),
-                                      ),
-                                      PopupMenuButton<String>(
-                                        icon: const Icon(
-                                          Icons.more_vert_rounded,
-                                          color: AppColors.muted,
-                                        ),
-                                        onSelected: (action) async {
-                                          if (action != 'delete') return;
-                                          try {
-                                            await _repository.delete(item.id);
-                                            _reload();
-                                          } catch (_) {
-                                            if (!context.mounted) return;
-                                            AppSnack.show(
-                                              context,
-                                              l10n.savedBuildDeleteFailed,
-                                              icon: Icons.error_outline_rounded,
-                                            );
-                                          }
-                                        },
-                                        itemBuilder: (_) => [
-                                          PopupMenuItem(
-                                            value: 'delete',
-                                            child: Text(l10n.delete),
+                                            child: Icon(
+                                              Icons.arrow_forward_rounded,
+                                              size: 18,
+                                              color: AppColors.ink,
+                                            ),
                                           ),
                                         ],
                                       ),
                                     ],
-                                  ),
-                                  if (price != null) ...[
-                                    const SizedBox(height: 14),
-                                    const Divider(
-                                      height: 1,
-                                      color: AppColors.line,
-                                    ),
-                                    const SizedBox(height: 12),
-                                    Row(
-                                      children: [
-                                        const Icon(
-                                          Icons.payments_outlined,
-                                          size: 18,
-                                          color: AppColors.primary,
-                                        ),
-                                        const SizedBox(width: 7),
-                                        Expanded(
-                                          child: Text(
-                                            formatEgp(price),
-                                            style: const TextStyle(
-                                              fontFamily: AppTheme.fontFamily,
-                                              fontSize: 16,
-                                              fontWeight: FontWeight.w800,
-                                              color: AppColors.ink,
-                                            ),
-                                          ),
-                                        ),
-                                        Container(
-                                          width: 32,
-                                          height: 32,
-                                          decoration: BoxDecoration(
-                                            color: AppColors.accent,
-                                            borderRadius: BorderRadius.circular(
-                                              11,
-                                            ),
-                                          ),
-                                          child: const Icon(
-                                            Icons.arrow_forward_rounded,
-                                            size: 18,
-                                            color: AppColors.ink,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
                                   ],
-                                ],
+                                ),
                               ),
                             ),
-                          ),
-                        );
-                      },
+                          );
+                        },
+                      ),
                     );
                   },
                 ),
@@ -616,7 +651,7 @@ class _SavedLaptopSectionTitle extends StatelessWidget {
         const SizedBox(width: 7),
         Text(
           title,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppTheme.fontFamily,
             fontSize: 14,
             fontWeight: FontWeight.w800,
@@ -657,7 +692,7 @@ class _SavedLaptopDetailRow extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 11,
                 height: 1.5,

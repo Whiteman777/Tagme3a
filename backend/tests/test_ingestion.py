@@ -6,6 +6,7 @@ from pathlib import Path
 
 import httpx
 from sqlalchemy import func, select
+from sqlalchemy.orm import selectinload
 
 from app.core.config import settings
 from app.core.db import AsyncSession
@@ -360,7 +361,11 @@ async def test_recompute_does_not_refresh_offer_from_old_snapshot(
     await run_merchant(db, "sigma", html=SIGMA_HTML)
     product = await db.scalar(select(Product).where(Product.slug == "ryzen-5-7600"))
     assert product is not None
-    offer = await db.scalar(select(Offer).where(Offer.product_id == product.id))
+    offer = await db.scalar(
+        select(Offer)
+        .options(selectinload(Offer.merchant))
+        .where(Offer.product_id == product.id)
+    )
     snapshot = await db.scalar(select(RawSnapshot))
     assert offer is not None and snapshot is not None
 

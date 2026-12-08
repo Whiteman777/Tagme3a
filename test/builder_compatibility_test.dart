@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tagme3a/core/domain/entities/pc_build.dart';
+import 'package:tagme3a/core/presentation/load_status.dart';
 import 'package:tagme3a/core/theme/app_theme.dart';
 import 'package:tagme3a/features/builder/domain/repositories/builder_repository.dart';
 import 'package:tagme3a/features/builder/domain/usecases/get_builder_data.dart';
@@ -312,6 +313,78 @@ void main() {
     expect(
       find.text('The processor and motherboard sockets are incompatible.'),
       findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('replaces an incompatible board from its warning card', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 932));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final oldBoard = _part(
+      slot: ComponentSlot.motherboard,
+      id: 'am5-board',
+      name: 'AM5 board',
+      imageUrl: 'https://images.example.test/am5-board.jpg',
+      specs: const {'socket': 'AM5'},
+    );
+    final compatibleBoard = _part(
+      slot: ComponentSlot.motherboard,
+      id: 'am4-board',
+      name: 'AM4 board',
+      imageUrl: 'https://images.example.test/am4-board.jpg',
+      specs: const {'socket': 'AM4'},
+    );
+    final bloc = _bloc({
+      ComponentSlot.motherboard: [oldBoard, compatibleBoard],
+    });
+    addTearDown(bloc.close);
+
+    bloc.add(const BuilderStarted());
+    await bloc.stream.firstWhere(
+      (state) =>
+          state.status == LoadStatus.success &&
+          state.options[ComponentSlot.motherboard]?.isNotEmpty == true,
+    );
+    bloc.add(
+      BuilderBuildLoaded({
+        ComponentSlot.cpu: _part(
+          slot: ComponentSlot.cpu,
+          id: 'am4-cpu',
+          name: 'AM4 CPU',
+          imageUrl: 'https://images.example.test/am4-cpu.jpg',
+          specs: const {'socket': 'AM4'},
+        ),
+        ComponentSlot.motherboard: oldBoard,
+      }),
+    );
+    await bloc.stream.firstWhere(
+      (state) =>
+          state.build?.warnings.any(
+            (warning) => warning.id == 'CPU_SOCKET_MISMATCH',
+          ) ??
+          false,
+    );
+
+    await tester.pumpWidget(_app(bloc));
+    await tester.pumpAndSettle();
+    final replaceButton = find.byKey(
+      const Key('builder-replace-CPU_SOCKET_MISMATCH'),
+    );
+    await tester.scrollUntilVisible(
+      replaceButton,
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.tap(replaceButton);
+    await tester.pumpAndSettle();
+
+    expect(bloc.state.build!.parts[ComponentSlot.motherboard]?.id, 'am4-board');
+    expect(
+      bloc.state.build!.warnings.map((warning) => warning.id),
+      isNot(contains('CPU_SOCKET_MISMATCH')),
     );
     expect(tester.takeException(), isNull);
   });

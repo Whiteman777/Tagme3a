@@ -146,9 +146,10 @@ async def test_detail_ranks_eligible_offers_and_includes_history(client: AsyncCl
 
     in_stock_prices = [Decimal(o["price_egp"]) for o in body["offers"] if o["in_stock"]]
     assert in_stock_prices == sorted(in_stock_prices)
-    assert body["offers"][-1]["merchant"]["key"] == "2b"  # out of stock -> ineligible
+    assert body["offers"][-1]["merchant"]["key"] == "compumarts"
+    assert all(offer["merchant"]["key"] != "2b" for offer in body["offers"])
     assert body["merchant_count"] == 3
-    assert len(body["price_history"]) == 12
+    assert len(body["price_history"]) == 9
 
 
 async def test_merchants_and_price_history_endpoints(client: AsyncClient) -> None:
@@ -309,7 +310,9 @@ async def test_laptop_recommendations(client: AsyncClient) -> None:
     assert names == [
         "Lenovo Legion 5 (Ryzen 7 / RTX 4060)",
         "ASUS TUF Gaming A15 (Ryzen 7 / RTX 4050)",
-        "Lenovo IdeaPad Slim 3 (Ryzen 5 / 8GB)",
+    ]
+    assert "laptop-ideapad-slim-3" not in [
+        item["slug"] for item in body["recommendations"]
     ]
     assert all(Decimal(item["price_egp"]) <= Decimal("60000") for item in body["recommendations"])
     assert all(item["reasons"] for item in body["recommendations"])

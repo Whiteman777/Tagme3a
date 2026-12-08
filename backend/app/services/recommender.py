@@ -772,10 +772,12 @@ def recommend_laptops_from_candidates(
     local_warranty: bool = False,
     pickup_or_shipping: bool = False,
 ) -> LaptopRecommendResult:
-    """Rank priced candidates; if none qualify in budget, return close options.
+    """Rank priced candidates and disclose the nearest bounded over-budget option.
 
     Near-budget fallback is capped at 20% above the request and never relaxes
     freshness, stock, compatibility, minimum coverage, or selected-priority data.
+    When in-budget picks exist, the nearest eligible near-budget option is added
+    after the requested number of in-budget recommendations.
     """
     candidates = [
         candidate
@@ -826,6 +828,7 @@ def recommend_laptops_from_candidates(
         for candidate, profile in all_scored
         if candidate.price_egp <= budget_egp
     ]
+    has_in_budget = bool(scored)
     scored_ids = {candidate.product.id for candidate, _ in scored}
     insufficient = sum(
         1
@@ -896,8 +899,20 @@ def recommend_laptops_from_candidates(
         )
     )
 
+    selected = scored[: max(0, limit)]
+    if has_in_budget and selected:
+        near_budget_limit = budget_egp * (Decimal("1") + MAX_NEAR_BUDGET_RATIO)
+        closest_over_budget = min(
+            (item for item in all_scored if budget_egp < item[0].price_egp <= near_budget_limit),
+            key=lambda item: (item[0].price_egp, -item[1].score),
+            default=None,
+        )
+        if closest_over_budget is not None:
+            selected.insert(1, closest_over_budget)
+            selected_candidate_count += 1
+
     recommendations: list[LaptopRecommendation] = []
-    for candidate, profile in scored[: max(0, limit)]:
+    for candidate, profile in selected:
         reasons = list(profile.reasons)
         if candidate.price_egp <= budget_egp:
             remaining = budget_egp - candidate.price_egp
@@ -906,10 +921,15 @@ def recommend_laptops_from_candidates(
             )
         else:
             excess = candidate.price_egp - budget_egp
-            reasons.append(
-                "No eligible laptop fit the requested budget; this close alternative "
-                f"exceeds it by EGP {excess:,.0f}."
+            reason = (
+                f"A close alternative exceeds your requested budget by EGP {excess:,.0f}."
+                if has_in_budget
+                else (
+                    "No eligible laptop fit the requested budget; this close alternative "
+                    f"exceeds it by EGP {excess:,.0f}."
+                )
             )
+            reasons.append(reason)
         if median_price > 0 and float(candidate.price_egp) <= median_price * 0.90:
             discount = (1 - float(candidate.price_egp) / median_price) * 100
             reasons.append(

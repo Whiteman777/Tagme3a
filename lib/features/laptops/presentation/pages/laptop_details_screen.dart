@@ -58,7 +58,7 @@ class LaptopDetailsScreen extends StatelessWidget {
                 Container(
                   height: 218,
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
+                    gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [Color(0xFFF9FAFE), Color(0xFFF1F4FC)],
@@ -124,7 +124,7 @@ class LaptopDetailsScreen extends StatelessWidget {
                       const SizedBox(width: 3),
                       Text(
                         laptop.rating.toStringAsFixed(1),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 11,
                           fontWeight: FontWeight.w800,
@@ -151,7 +151,7 @@ class LaptopDetailsScreen extends StatelessWidget {
                 const SizedBox(height: 5),
                 Text(
                   laptop.name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 24,
                     height: 1.35,
@@ -166,7 +166,7 @@ class LaptopDetailsScreen extends StatelessWidget {
                   children: [
                     Text(
                       l10n.formatEgp(laptop.price),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 26,
                         fontWeight: FontWeight.w800,
@@ -179,7 +179,7 @@ class LaptopDetailsScreen extends StatelessWidget {
                         padding: const EdgeInsets.only(bottom: 3),
                         child: Text(
                           l10n.formatEgp(laptop.oldPrice!),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 11,
                             fontWeight: FontWeight.w500,
@@ -194,7 +194,7 @@ class LaptopDetailsScreen extends StatelessWidget {
                       padding: const EdgeInsets.only(bottom: 3),
                       child: Text(
                         l10n.storesCount(laptop.stores.toString()),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 10,
                           fontWeight: FontWeight.w600,
@@ -225,7 +225,7 @@ class LaptopDetailsScreen extends StatelessWidget {
                               backgroundColor: Colors.white.withValues(
                                 alpha: 0.18,
                               ),
-                              valueColor: const AlwaysStoppedAnimation(
+                              valueColor: AlwaysStoppedAnimation(
                                 AppColors.accent,
                               ),
                             ),
@@ -355,7 +355,7 @@ class LaptopDetailsScreen extends StatelessWidget {
                             Container(
                               width: 22,
                               height: 22,
-                              decoration: const BoxDecoration(
+                              decoration: BoxDecoration(
                                 color: AppColors.successSoft,
                                 shape: BoxShape.circle,
                               ),
@@ -369,7 +369,7 @@ class LaptopDetailsScreen extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 recommendation.reasons[index],
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 11,
                                   height: 1.7,
@@ -447,7 +447,7 @@ class LaptopDetailsScreen extends StatelessWidget {
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: AppColors.surface,
-          border: const Border(top: BorderSide(color: AppColors.line)),
+          border: Border(top: BorderSide(color: AppColors.line)),
           boxShadow: [
             BoxShadow(
               color: AppColors.primaryDeep.withValues(alpha: 0.06),
@@ -541,7 +541,7 @@ class _SpecTile extends StatelessWidget {
               children: [
                 Text(
                   label,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 7.5,
                     fontWeight: FontWeight.w500,
@@ -552,7 +552,7 @@ class _SpecTile extends StatelessWidget {
                   value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 9.5,
                     fontWeight: FontWeight.w700,

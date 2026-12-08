@@ -54,7 +54,7 @@ class OnboardingSlideView extends StatelessWidget {
                 const SizedBox(height: 26),
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 26,
                     height: 1.35,
@@ -66,7 +66,7 @@ class OnboardingSlideView extends StatelessWidget {
                 const SizedBox(height: 10),
                 Text(
                   body,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 13.5,
                     height: 1.8,

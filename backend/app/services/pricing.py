@@ -19,7 +19,10 @@ def freshness_cutoff() -> datetime:
 
 
 def is_eligible(offer: Offer, *, product_category: ProductCategory | None = None) -> bool:
-    merchant_key = getattr(getattr(offer, "merchant", None), "key", None)
+    merchant = getattr(offer, "merchant", None)
+    merchant_key = getattr(merchant, "key", None)
+    if merchant is not None and not getattr(merchant, "is_active", True):
+        return False
     if merchant_key == "2b":
         category = product_category or getattr(
             getattr(offer, "product", None), "category", None

@@ -9,7 +9,7 @@ class TagPill extends StatelessWidget {
     super.key,
     required this.label,
     this.icon,
-    this.background = AppColors.softBlue,
+    this.background,
     this.foreground = AppColors.primary,
     this.fontSize = 10.5,
     this.padding = const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
@@ -19,7 +19,7 @@ class TagPill extends StatelessWidget {
 
   final String label;
   final IconData? icon;
-  final Color background;
+  final Color? background;
   final Color foreground;
   final double fontSize;
   final EdgeInsetsGeometry padding;
@@ -28,10 +28,11 @@ class TagPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final backgroundColor = background ?? AppColors.softBlue;
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: background,
+        color: backgroundColor,
         borderRadius: BorderRadius.circular(100),
         border: borderColor == null ? null : Border.all(color: borderColor!),
       ),

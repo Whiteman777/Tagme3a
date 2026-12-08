@@ -296,11 +296,7 @@ class _AddToBuildSheetState extends State<_AddToBuildSheet> {
               l10n.addToBuildAlreadyInOtherBuild(buildNames),
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 12,
-                height: 1.4,
-                color: AppColors.ink,
-              ),
+              style: TextStyle(fontSize: 12, height: 1.4, color: AppColors.ink),
             ),
           ),
         ],
@@ -342,7 +338,7 @@ class _AddToBuildSheetState extends State<_AddToBuildSheet> {
             recommendation.name,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 15,
               fontWeight: FontWeight.w800,
@@ -355,7 +351,7 @@ class _AddToBuildSheetState extends State<_AddToBuildSheet> {
               l10n.addToBuildCurrentPart(_slotName(l10n), currentPart.name),
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12,
                 color: AppColors.muted,
                 height: 1.35,
@@ -392,7 +388,7 @@ class _AddToBuildSheetState extends State<_AddToBuildSheet> {
     return FractionallySizedBox(
       heightFactor: 0.84,
       child: Container(
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.background,
           borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
         ),
@@ -413,7 +409,7 @@ class _AddToBuildSheetState extends State<_AddToBuildSheet> {
                 children: [
                   Text(
                     l10n.addToBuildFlowTitle,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
@@ -423,10 +419,7 @@ class _AddToBuildSheetState extends State<_AddToBuildSheet> {
                   const SizedBox(height: 5),
                   Text(
                     l10n.addToBuildFlowSubtitle(widget.product.name),
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppColors.muted,
-                    ),
+                    style: TextStyle(fontSize: 13, color: AppColors.muted),
                   ),
                   const SizedBox(height: 18),
                   Material(
@@ -439,7 +432,7 @@ class _AddToBuildSheetState extends State<_AddToBuildSheet> {
                         padding: const EdgeInsets.all(15),
                         child: Row(
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.add_circle_outline_rounded,
                               color: AppColors.ink,
                               size: 25,
@@ -451,7 +444,7 @@ class _AddToBuildSheetState extends State<_AddToBuildSheet> {
                                 children: [
                                   Text(
                                     l10n.addToBuildNewAction,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontWeight: FontWeight.w800,
                                       color: AppColors.ink,
                                     ),
@@ -462,7 +455,7 @@ class _AddToBuildSheetState extends State<_AddToBuildSheet> {
                                       widget.product.name,
                                       slotName,
                                     ),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 12,
                                       color: AppColors.muted,
                                     ),
@@ -479,7 +472,7 @@ class _AddToBuildSheetState extends State<_AddToBuildSheet> {
                   const SizedBox(height: 22),
                   Text(
                     l10n.addToBuildExistingHeader,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
                       color: AppColors.ink,
@@ -535,7 +528,7 @@ class _AddToBuildSheetState extends State<_AddToBuildSheet> {
                           padding: const EdgeInsets.only(top: 12),
                           child: Text(
                             l10n.addToBuildNoExisting,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
                               color: AppColors.muted,
                             ),
@@ -552,7 +545,7 @@ class _AddToBuildSheetState extends State<_AddToBuildSheet> {
                               padding: const EdgeInsets.only(top: 12),
                               child: Text(
                                 l10n.addToBuildNoEligibleBuilds,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 13,
                                   color: AppColors.muted,
                                 ),

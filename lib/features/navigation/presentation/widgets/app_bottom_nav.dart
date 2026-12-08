@@ -19,6 +19,7 @@ class AppBottomNav extends StatelessWidget {
   static const _iconSlotHeight = 30.0;
   static const _labelSlotHeight = 15.0;
   static const _labelGap = 3.0;
+  static const reservedContentHeight = _barHeight + 8.0;
 
   final int selectedIndex;
   final ValueChanged<int> onSelected;
@@ -425,7 +426,7 @@ class _BuilderButton extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              const Icon(Icons.memory_rounded, size: 19, color: AppColors.ink),
+              Icon(Icons.memory_rounded, size: 19, color: AppColors.ink),
               const SizedBox(width: 7),
               Flexible(
                 child: Text(

@@ -7,6 +7,8 @@ import 'package:tagme3a/core/domain/entities/laptop.dart';
 import 'package:tagme3a/core/domain/entities/pc_build.dart';
 import 'package:tagme3a/core/theme/app_colors.dart';
 import 'package:tagme3a/core/theme/app_theme.dart';
+import 'package:tagme3a/features/auth/data/repositories/fake_auth_repository.dart';
+import 'package:tagme3a/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:tagme3a/features/builder/domain/repositories/builder_repository.dart';
 import 'package:tagme3a/features/builder/domain/usecases/get_builder_data.dart';
 import 'package:tagme3a/features/builder/presentation/bloc/builder_bloc.dart';
@@ -74,9 +76,13 @@ Future<void> _pumpSavedBuilds(
   final laptopsBloc = LaptopsBloc(
     getLaptops: GetLaptops(_StubLaptopsRepository()),
   );
+  final authRepository = FakeAuthRepository();
+  final authBloc = AuthBloc(authRepository);
   final navigationCubit = NavigationCubit();
   addTearDown(builderBloc.close);
   addTearDown(laptopsBloc.close);
+  addTearDown(authBloc.close);
+  addTearDown(authRepository.dispose);
   addTearDown(navigationCubit.close);
 
   await tester.pumpWidget(
@@ -84,6 +90,7 @@ Future<void> _pumpSavedBuilds(
       providers: [
         BlocProvider.value(value: builderBloc),
         BlocProvider.value(value: laptopsBloc),
+        BlocProvider.value(value: authBloc),
         BlocProvider.value(value: navigationCubit),
       ],
       child: MaterialApp(
@@ -99,7 +106,7 @@ Future<void> _pumpSavedBuilds(
 }
 
 void main() {
-  testWidgets('refresh action reloads newly saved laptops', (tester) async {
+  testWidgets('pull-to-refresh reloads newly saved laptops', (tester) async {
     final storage = <String, String>{};
     final repository = SavedBuildRepository(
       tokenProvider: () async => null,
@@ -119,7 +126,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.byTooltip('Refresh'));
+    await tester.drag(find.byType(ListView), const Offset(0, 500));
     await tester.pumpAndSettle();
 
     expect(find.text('Newly saved laptop'), findsOneWidget);

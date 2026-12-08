@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tagme3a/app/app.dart';
@@ -5,6 +6,7 @@ import 'package:tagme3a/core/di/app_dependencies.dart';
 import 'package:tagme3a/core/storage/app_preferences.dart';
 import 'package:tagme3a/features/auth/data/repositories/fake_auth_repository.dart';
 import 'package:tagme3a/features/auth/domain/entities/app_user.dart';
+import 'package:tagme3a/features/saved_builds/domain/saved_build.dart';
 
 void main() {
   testWidgets('English header shows the English brand and signed-in photo', (
@@ -39,6 +41,26 @@ void main() {
       ),
       findsOneWidget,
     );
+    final avatar = find.byKey(const ValueKey('home-profile-avatar'));
+    expect(
+      find.descendant(of: avatar, matching: find.byType(ClipOval)),
+      findsOneWidget,
+    );
+    final avatarImage = tester.widget<Image>(
+      find.descendant(of: avatar, matching: find.byType(Image)),
+    );
+    expect(avatarImage.fit, BoxFit.cover);
+    expect(avatarImage.width, 42);
+    expect(avatarImage.height, 42);
+
+    await tester.tap(find.text('Account').last);
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).last, const Offset(0, -1200));
+    await tester.pumpAndSettle();
+    expect(
+      find.byKey(const ValueKey('backend-debug-panel')),
+      kDebugMode ? findsOneWidget : findsNothing,
+    );
   });
 
   testWidgets('boots into the English home feed and navigates to the builder', (
@@ -56,6 +78,17 @@ void main() {
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Start your build now'), findsOneWidget);
 
+    await tester.tap(find.text('Store').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('store-profile-avatar')), findsOneWidget);
+
+    await tester.tap(find.text('My builds').last);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('builds-profile-avatar')), findsOneWidget);
+
+    await tester.tap(find.text('Home').last);
+    await tester.pumpAndSettle();
+
     await tester.tap(find.text('Build your PC').last);
     await tester.pumpAndSettle();
 
@@ -64,5 +97,87 @@ void main() {
     expect(find.text('Choose your device'), findsOneWidget);
     expect(find.text('Laptop'), findsOneWidget);
     expect(find.text('Desktop PC'), findsOneWidget);
+  });
+
+  testWidgets('Home search remains accessible without tuning shortcut', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 932));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(Tagme3aApp(dependencies: AppDependencies.mock()));
+    await tester.pump(const Duration(milliseconds: 1800));
+    await tester.pumpAndSettle();
+
+    expect(find.byIcon(Icons.tune_rounded), findsNothing);
+    await tester.tap(find.byIcon(Icons.search_rounded));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(TextField), findsOneWidget);
+  });
+
+  testWidgets('account quick access spacing stays compact', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(430, 932));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final preferences = InMemoryAppPreferences(
+      onboardingComplete: true,
+      guest: true,
+    );
+
+    await tester.pumpWidget(
+      Tagme3aApp(dependencies: AppDependencies.mock(preferences: preferences)),
+    );
+    await tester.pump(const Duration(milliseconds: 1800));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Account').last);
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('Settings'), findsNothing);
+    expect(find.text('Notifications'), findsOneWidget);
+    expect(find.text('Enabled'), findsNothing);
+    final quickAccessGrid = tester.widget<GridView>(
+      find.byKey(const Key('account-quick-access-grid')),
+    );
+    expect(quickAccessGrid.padding, EdgeInsets.zero);
+    expect(
+      tester.getRect(find.byKey(const Key('account-quick-access-grid'))).height,
+      lessThan(190),
+    );
+
+    await tester.tap(find.text('Price history'));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('store-profile-avatar')), findsOneWidget);
+  });
+
+  testWidgets('account previews only a real saved build', (tester) async {
+    await tester.binding.setSurfaceSize(const Size(430, 932));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    final dependencies = AppDependencies.mock();
+    await tester.pumpWidget(Tagme3aApp(dependencies: dependencies));
+    await tester.pump(const Duration(milliseconds: 1800));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Account').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Saved gaming build'), findsNothing);
+
+    await dependencies.savedBuildRepository.save(
+      SavedRecommendation(
+        id: 'desktop-test',
+        name: 'My actual build',
+        kind: 'desktop',
+        createdAt: DateTime(2026),
+        payload: const {},
+      ),
+    );
+    await tester.tap(find.text('Home').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Account').last);
+    await tester.pumpAndSettle();
+
+    expect(find.text('My actual build'), findsOneWidget);
+    expect(find.text('Saved gaming build'), findsNothing);
   });
 }

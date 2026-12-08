@@ -715,6 +715,15 @@ class AppLocalizationsAr extends AppLocalizations {
   String get partsCompatibility => 'توافق القطع';
 
   @override
+  String get recommendedReplacement => 'بديل متوافق مقترح';
+
+  @override
+  String get replacePart => 'استبدال القطعة المحددة';
+
+  @override
+  String get replacementApplied => 'تم استبدال القطعة ببديل متوافق.';
+
+  @override
   String get allPartsCompatible =>
       'كل القطع المختارة تعمل مع بعضها بدون تعارضات.';
 
@@ -795,9 +804,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get trackLast30Days => 'تتبع آخر 30 يوم';
 
   @override
-  String get priceHistoryOnProduct => 'سجل الأسعار متاح من صفحة أي منتج';
-
-  @override
   String get accountEditUnavailable => 'تعديل البيانات متاح في النسخة الكاملة';
 
   @override
@@ -825,9 +831,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String get emailAccount => 'حساب بالبريد';
 
   @override
-  String get settingsUnavailable => 'الإعدادات متاحة في النسخة الكاملة';
-
-  @override
   String get guest => 'زائر';
 
   @override
@@ -848,12 +851,6 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get saveWorkDescription =>
       'سجّل دخولك عشان تجميعاتك وتنبيهاتك تفضل معاك.';
-
-  @override
-  String get savedBuildExample => 'تجميعة الجيمنج المحفوظة';
-
-  @override
-  String get savedBuildEdited => 'آخر تعديل أمس · 6 من 8 قطع';
 
   @override
   String get openBuild => 'فتح التجميعة';
@@ -1388,19 +1385,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get smartBuildAssistant => 'مساعد التجميع الذكي';
 
   @override
-  String saveUpToAmount(String amount) {
-    return 'وفر حتى $amount';
-  }
-
-  @override
   String get buildWithinBudget => 'جمّع جهازك\nبميزانيتك';
 
   @override
   String get buildHeroDescription =>
       'حدد ميزانيتك واستخدامك، وسنختار القطع المتوافقة بأفضل سعر في مصر.';
-
-  @override
-  String get todayUsdRate => 'الدولار اليوم 49.20 ج.م';
 
   @override
   String get laptopsForGamingBudget => 'بميزانية 65,000 ج.م واهتمامك بالألعاب';
@@ -1413,7 +1402,7 @@ class AppLocalizationsAr extends AppLocalizations {
       'لكل سعر مصدر ووقت تحديث موثق. لا نعرض سعراً قديماً كسعر حي.';
 
   @override
-  String get verified => 'موثوقة';
+  String get activeStores => 'متاجر نشطة';
 
   @override
   String get trackedOffer => 'عرض متابع';
@@ -1471,12 +1460,11 @@ class AppLocalizationsAr extends AppLocalizations {
   String get alertsNotificationsInfo => 'تصل إليك كل التنبيهات عبر الإشعارات.';
 
   @override
-  String get reviewingPricesEvery15Minutes =>
-      'نراجع الأسعار كل 15 دقيقة من المتاجر الموثوقة. سنبلغك بمجرد وصول السعر إلى هدفك.';
+  String get priceMonitoringDescription =>
+      'نتابع الأسعار وفق جدول محدد وننبهك عند وصولها إلى السعر المستهدف.';
 
   @override
-  String get smartMonitoringAroundClock =>
-      'مراقبة ذكية للأسعار على مدار الساعة';
+  String get priceMonitoringTitle => 'متابعة الأسعار والتنبيهات';
 
   @override
   String get allAlertsEnabledBadge => 'الكل مفعّل';
@@ -1489,9 +1477,6 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get trackedProduct => 'منتج مرصود';
-
-  @override
-  String get potentialSavings => 'التوفير المحتمل ج.م';
 
   @override
   String get allAlertsWorkingMessage =>
@@ -1586,8 +1571,22 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String matchPercent(String percent) {
-    return 'تطابق $percent%';
+    return 'درجة الملاءمة $percent/100';
   }
+
+  @override
+  String finderSpecCoverage(String percent) {
+    return 'المواصفات المحتسبة $percent%';
+  }
+
+  @override
+  String get finderBuildStatus => 'حالة التجميعة';
+
+  @override
+  String get finderBuildComplete => 'مكتملة';
+
+  @override
+  String get finderBuildIncomplete => 'غير مكتملة';
 
   @override
   String get imported => 'مستورد';
@@ -1608,7 +1607,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get laptopScoringExplanation =>
-      'تم احتسابه بناءً على الأداء والتوفر المحلي والقيمة مقابل ميزانيتك.';
+      'درجة إرشادية مبنية على المواصفات المتاحة وليست احتمالاً لمدى الملاءمة. نقص المواصفات يقلل الثقة.';
 
   @override
   String get whyThisLaptop => 'لماذا هذا الاختيار؟';
@@ -2137,6 +2136,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'بيانات مقبس المعالج أو اللوحة الأم غير متوفرة، لذلك تعذّر التحقق من التوافق.';
 
   @override
+  String get finderIssueRamCapacityFallback =>
+      'سعة الذاكرة المطلوبة غير متوفرة؛ يتم استخدام أقرب سعة متاحة.';
+
+  @override
   String get finderIssueRamTypeMismatch =>
       'نوع الذاكرة غير متوافق مع اللوحة الأم.';
 
@@ -2321,12 +2324,6 @@ class AppLocalizationsAr extends AppLocalizations {
   String monthsAgo(String count) {
     return 'منذ $count شهر';
   }
-
-  @override
-  String get savedBuildSampleTitle => 'تجميعة ألعاب محفوظة';
-
-  @override
-  String get savedBuildSampleDetails => 'آخر تعديل أمس · 6 من 8 قطع';
 
   @override
   String get openSavedBuild => 'فتح التجميعة';
@@ -3156,6 +3153,15 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get partsCompatibility => 'توافق القطع';
 
   @override
+  String get recommendedReplacement => 'بديل متوافق مقترح';
+
+  @override
+  String get replacePart => 'استبدال القطعة المحددة';
+
+  @override
+  String get replacementApplied => 'تم استبدال القطعة ببديل متوافق.';
+
+  @override
   String get allPartsCompatible =>
       'كل القطع المختارة تعمل مع بعضها بدون تعارضات.';
 
@@ -3236,9 +3242,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get trackLast30Days => 'تتبع آخر 30 يوم';
 
   @override
-  String get priceHistoryOnProduct => 'سجل الأسعار متاح من صفحة أي منتج';
-
-  @override
   String get accountEditUnavailable => 'تعديل البيانات متاح في النسخة الكاملة';
 
   @override
@@ -3266,9 +3269,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get emailAccount => 'حساب بالبريد';
 
   @override
-  String get settingsUnavailable => 'الإعدادات متاحة في النسخة الكاملة';
-
-  @override
   String get guest => 'زائر';
 
   @override
@@ -3289,12 +3289,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   @override
   String get saveWorkDescription =>
       'سجّل دخولك عشان تجميعاتك وتنبيهاتك تفضل معاك.';
-
-  @override
-  String get savedBuildExample => 'تجميعة الجيمنج المحفوظة';
-
-  @override
-  String get savedBuildEdited => 'آخر تعديل أمس · 6 من 8 قطع';
 
   @override
   String get openBuild => 'فتح التجميعة';
@@ -3829,19 +3823,11 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get smartBuildAssistant => 'مساعد التجميع الذكي';
 
   @override
-  String saveUpToAmount(String amount) {
-    return 'وفّر حتى $amount';
-  }
-
-  @override
   String get buildWithinBudget => 'جمّع جهازك\nبميزانيتك';
 
   @override
   String get buildHeroDescription =>
       'حدد ميزانيتك واستخدامك، وإحنا نختار القطع المتوافقة بأفضل سعر في مصر.';
-
-  @override
-  String get todayUsdRate => 'الدولار اليوم 49.20 ج.م';
 
   @override
   String get laptopsForGamingBudget => 'بميزانية 65,000 ج.م واهتمامك بالألعاب';
@@ -3854,7 +3840,7 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
       'كل سعر له مصدر ووقت تحديث موثق. لا نعرض سعرًا قديمًا كسعر حي.';
 
   @override
-  String get verified => 'موثوقة';
+  String get activeStores => 'متاجر نشطة';
 
   @override
   String get trackedOffer => 'عرض متابع';
@@ -3912,11 +3898,11 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get alertsNotificationsInfo => 'كل التنبيهات بتوصلك على الإشعارات.';
 
   @override
-  String get reviewingPricesEvery15Minutes =>
-      'بنراجع الأسعار كل 15 دقيقة من المتاجر الموثوقة. التنبيه بيوصلك بمجرد وصول السعر لهدفك.';
+  String get priceMonitoringDescription =>
+      'بنتابع الأسعار وفق جدول محدد وننبهك لما توصل للسعر المستهدف.';
 
   @override
-  String get smartMonitoringAroundClock => 'رصد ذكي للأسعار على مدار الساعة';
+  String get priceMonitoringTitle => 'متابعة الأسعار والتنبيهات';
 
   @override
   String get allAlertsEnabledBadge => 'الكل مفعّل';
@@ -3929,9 +3915,6 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get trackedProduct => 'منتج مرصود';
-
-  @override
-  String get potentialSavings => 'وفر محتمل ج.م';
 
   @override
   String get allAlertsWorkingMessage =>
@@ -4026,8 +4009,22 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String matchPercent(String percent) {
-    return 'تطابق $percent%';
+    return 'درجة الملاءمة $percent/100';
   }
+
+  @override
+  String finderSpecCoverage(String percent) {
+    return 'المواصفات المحتسبة $percent%';
+  }
+
+  @override
+  String get finderBuildStatus => 'حالة التجميعة';
+
+  @override
+  String get finderBuildComplete => 'مكتملة';
+
+  @override
+  String get finderBuildIncomplete => 'مش مكتملة';
 
   @override
   String get imported => 'استيراد';
@@ -4048,7 +4045,7 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get laptopScoringExplanation =>
-      'محسوب على الأداء والتوفر المحلي والقيمة مقابل ميزانيتك.';
+      'درجة إرشادية مبنية على المواصفات المتاحة وليست احتمالاً لمدى الملاءمة. نقص المواصفات يقلل الثقة.';
 
   @override
   String get whyThisLaptop => 'ليه الاختيار ده؟';
@@ -4302,6 +4299,10 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   @override
   String get authUnavailable =>
       'تسجيل الدخول مش متاح على الجهاز ده. ممكن تكمل كضيف أو تحاول تاني بعدين.';
+
+  @override
+  String get finderIssueRamCapacityFallback =>
+      'سعة الرام المطلوبة غير متوفرة؛ هنستخدم أقرب سعة متاحة.';
 
   @override
   String get finderIssueGpuPowerReference =>

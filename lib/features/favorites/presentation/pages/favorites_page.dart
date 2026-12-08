@@ -120,7 +120,7 @@ class _FavoriteTile extends StatelessWidget {
                       product.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
@@ -168,7 +168,7 @@ class _EmptyFavorites extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(
+            Icon(
               Icons.favorite_border_rounded,
               size: 48,
               color: AppColors.muted,
@@ -176,7 +176,7 @@ class _EmptyFavorites extends StatelessWidget {
             const SizedBox(height: 12),
             Text(
               l10n.favoritesEmptyTitle,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 15,
                 fontWeight: FontWeight.w800,
@@ -187,7 +187,7 @@ class _EmptyFavorites extends StatelessWidget {
             Text(
               l10n.favoritesEmptyDescription,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 11,
                 color: AppColors.muted,

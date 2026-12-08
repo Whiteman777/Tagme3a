@@ -2,12 +2,14 @@
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
+import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 
 from app.core.db import AsyncSession
 from app.models.catalog import Merchant, Offer, Product, ProductCategory
 from app.models.user import User, UserRole
+from app.services.search import search_service
 
 
 async def test_seed_and_list(client: AsyncClient, seeded: None) -> None:
@@ -137,6 +139,53 @@ async def test_in_stock_filter(
     assert "rtx-4060-windforce" not in {
         row["slug"] for row in available.json()["items"]
     }
+    default = await client.get("/api/v1/products")
+    assert default.status_code == 200
+    assert "rtx-4060-windforce" not in {
+        row["slug"] for row in default.json()["items"]
+    }
+
+
+async def test_meilisearch_paginates_after_current_offer_filtering(
+    client: AsyncClient,
+    db: AsyncSession,
+    seeded: None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    stale = await db.scalar(select(Product).where(Product.slug == "rtx-4060-windforce"))
+    first = await db.scalar(select(Product).where(Product.slug == "ryzen-5-7600"))
+    second = await db.scalar(select(Product).where(Product.slug == "ryzen-7-7800x3d"))
+    assert stale is not None and first is not None and second is not None
+    offers = list(
+        (await db.scalars(select(Offer).where(Offer.product_id == stale.id))).all()
+    )
+    for offer in offers:
+        offer.last_seen_at = datetime.now(UTC) - timedelta(days=10)
+    await db.commit()
+
+    def fake_search(
+        query: str,
+        *,
+        category: str | None = None,
+        brand: str | None = None,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> tuple[list[int], int]:
+        assert query == "component"
+        assert limit == 500 and offset == 0
+        return [stale.id, first.id, second.id], 3
+
+    monkeypatch.setattr(search_service, "search", fake_search)
+    response = await client.get(
+        "/api/v1/products",
+        params={"q": "component", "page": 2, "page_size": 1},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["search_backend"] == "meilisearch"
+    assert body["total"] == 2
+    assert [item["slug"] for item in body["items"]] == [second.slug]
 
 
 async def test_price_spread_fields(client: AsyncClient, seeded: None) -> None:
@@ -178,15 +227,14 @@ async def test_popularity_and_best_offer_sorts(
     assert popular.status_code == 200
     counts = [item["merchant_count"] for item in popular.json()["items"]]
     assert counts == sorted(counts, reverse=True)
-    assert popular.json()["items"][-1]["id"] == target.id
+    assert target.id not in {item["id"] for item in popular.json()["items"]}
 
     best = await client.get(
         "/api/v1/products", params={"sort": "best_offer", "page_size": 50}
     )
     assert best.status_code == 200
     assert best.json()["items"][0]["id"] != target.id
-    # The only surviving offer is stale, so the product ranks last.
-    assert best.json()["items"][-1]["id"] == target.id
+    assert target.id not in {item["id"] for item in best.json()["items"]}
 
 
 async def test_admin_requires_admin_role(client: AsyncClient, db: AsyncSession) -> None:

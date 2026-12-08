@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 
 import '../../../../core/domain/entities/product_category.dart';
@@ -12,6 +14,15 @@ abstract class CatalogEvent extends Equatable {
 
 class CatalogStarted extends CatalogEvent {
   const CatalogStarted();
+}
+
+class CatalogRefreshRequested extends CatalogEvent {
+  const CatalogRefreshRequested(this.completer);
+
+  final Completer<void> completer;
+
+  @override
+  List<Object?> get props => [completer];
 }
 
 class CatalogQueryChanged extends CatalogEvent {

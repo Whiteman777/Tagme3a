@@ -58,7 +58,9 @@ class HomeDealCard extends StatelessWidget {
                         ),
                         padding: EdgeInsets.zero,
                         style: IconButton.styleFrom(
-                          backgroundColor: Colors.white.withValues(alpha: 0.94),
+                          backgroundColor: AppColors.surface.withValues(
+                            alpha: 0.94,
+                          ),
                         ),
                         tooltip: isFavorite
                             ? l10n.removeFromFavorites
@@ -106,7 +108,7 @@ class HomeDealCard extends StatelessWidget {
                   const SizedBox(width: 2),
                   Text(
                     product.rating.toStringAsFixed(1),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 9.5,
                       fontWeight: FontWeight.w700,
@@ -121,7 +123,7 @@ class HomeDealCard extends StatelessWidget {
               product.name,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 13.5,
                 height: 1.35,
@@ -134,7 +136,7 @@ class HomeDealCard extends StatelessWidget {
               l10n.localizedProductTagline(product.tagline),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 9.5,
                 fontWeight: FontWeight.w500,
@@ -158,7 +160,7 @@ class HomeDealCard extends StatelessWidget {
                     color: AppColors.accent,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.add_rounded,
                     size: 18,
                     color: AppColors.ink,
@@ -169,7 +171,7 @@ class HomeDealCard extends StatelessWidget {
             const SizedBox(height: 7),
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.storefront_outlined,
                   size: 13,
                   color: AppColors.muted,
@@ -177,7 +179,7 @@ class HomeDealCard extends StatelessWidget {
                 const SizedBox(width: 4),
                 Text(
                   l10n.availableInStores(product.stores.toString()),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 9,
                     fontWeight: FontWeight.w600,

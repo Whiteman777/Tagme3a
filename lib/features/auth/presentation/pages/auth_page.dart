@@ -108,7 +108,7 @@ class _AuthPageState extends State<AuthPage> {
         ),
         content: Text(
           l10n.resetPasswordLink(email),
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppTheme.fontFamily,
             fontSize: 12.5,
             height: 1.7,
@@ -213,7 +213,7 @@ class _AuthPageState extends State<AuthPage> {
                     const SizedBox(height: 26),
                     Text(
                       _isSignUp ? l10n.createYourAccount : l10n.welcomeTagme3a,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 24,
                         height: 1.35,
@@ -225,7 +225,7 @@ class _AuthPageState extends State<AuthPage> {
                     const SizedBox(height: 6),
                     Text(
                       _isSignUp ? l10n.signUpSaveBuilds : l10n.saveBuildsAlerts,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 12.5,
                         height: 1.7,
@@ -524,7 +524,7 @@ class _OrDivider extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child: Text(
             AppLocalizations.of(context)!.or,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 10.5,
               fontWeight: FontWeight.w600,

@@ -173,7 +173,7 @@ extension AppLocalizationsUi on AppLocalizations {
       return finderApiFitsBudgetReason(budget.group(1)!, budget.group(2)!);
     }
     final overBudget = RegExp(
-      r'^No eligible laptop fit the requested budget; this close alternative exceeds it by EGP ([\d,]+)\.$',
+      r'^(?:No eligible laptop fit the requested budget; this close alternative exceeds it|A close alternative exceeds your requested budget) by EGP ([\d,]+)\.$',
     ).firstMatch(reason);
     if (overBudget != null) {
       return finderApiOverBudgetReason(overBudget.group(1)!);
@@ -265,6 +265,7 @@ extension AppLocalizationsUi on AppLocalizations {
       'MISSING_COMPONENT' => finderIssueMissingComponent(component),
       'CPU_SOCKET_MISMATCH' => finderIssueCpuSocketMismatch,
       'CPU_SOCKET_UNKNOWN' => finderIssueCpuSocketUnknown,
+      'RAM_CAPACITY_FALLBACK' => finderIssueRamCapacityFallback,
       'RAM_TYPE_MISMATCH' => finderIssueRamTypeMismatch,
       'CPU_MEMORY_MISMATCH' => finderIssueCpuMemoryMismatch,
       'RAM_TYPE_UNKNOWN' => finderIssueRamTypeUnknown,

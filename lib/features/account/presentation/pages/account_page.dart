@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -11,7 +12,9 @@ import '../../../../core/presentation/app_locale_controller.dart';
 import '../../../../core/presentation/widgets/app_buttons.dart';
 import '../../../../core/presentation/widgets/app_snack.dart';
 import '../../../../core/presentation/widgets/brand_wordmark.dart';
+import '../../../../core/presentation/widgets/profile_avatar.dart';
 import '../../../../core/presentation/widgets/tag_pill.dart';
+import '../../../../core/presentation/load_status.dart';
 import '../../../../core/storage/app_preferences.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -26,6 +29,8 @@ import '../../../auth/presentation/bloc/auth_state.dart';
 import '../../../compare/presentation/bloc/compare_bloc.dart';
 import '../../../favorites/presentation/bloc/favorites_cubit.dart';
 import '../../../navigation/presentation/cubit/navigation_cubit.dart';
+import '../../../saved_builds/data/saved_build_repository.dart';
+import '../../../saved_builds/domain/saved_build.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../l10n/app_localizations_extensions.dart';
 
@@ -136,8 +141,9 @@ class _ProfileNameDialogState extends State<_ProfileNameDialog> {
 }
 
 class AccountPage extends StatefulWidget {
-  const AccountPage({super.key});
+  const AccountPage({super.key, this.savedBuildRepository});
 
+  final SavedBuildRepository? savedBuildRepository;
   @override
   State<AccountPage> createState() => _AccountPageState();
 }
@@ -145,19 +151,30 @@ class AccountPage extends StatefulWidget {
 class _AccountPageState extends State<AccountPage> {
   final _scrollController = ScrollController();
   StreamSubscription<int>? _reselectionSubscription;
+  StreamSubscription<int>? _navigationSubscription;
+  late final _savedBuildRepository =
+      widget.savedBuildRepository ?? SavedBuildRepository();
+  late Future<List<SavedRecommendation>> _savedBuildsFuture;
 
   @override
   void initState() {
     super.initState();
+    _savedBuildsFuture = _savedBuildRepository.getAll();
     _reselectionSubscription = context
         .read<NavigationCubit>()
         .reselectedTabs
         .listen(_onTabReselected);
+    _navigationSubscription = context.read<NavigationCubit>().stream.listen((
+      index,
+    ) {
+      if (index == NavigationCubit.accountTab) _reloadSavedBuilds();
+    });
   }
 
   @override
   void dispose() {
     _reselectionSubscription?.cancel();
+    _navigationSubscription?.cancel();
     _scrollController.dispose();
     super.dispose();
   }
@@ -172,8 +189,41 @@ class _AccountPageState extends State<AccountPage> {
       );
     }
     if (!mounted) return;
-    context.read<AlertsBloc>().add(const AlertsStarted());
+    await _refreshAccountData();
+  }
+
+  Future<void> _refreshAccountData() async {
+    if (!mounted) return;
+    final alertsBloc = context.read<AlertsBloc>();
+    final refreshCompleted = alertsBloc.stream.firstWhere(
+      (state) =>
+          state.status == LoadStatus.success ||
+          state.status == LoadStatus.failure,
+    );
+    final savedBuilds = _savedBuildRepository.getAll();
+    setState(() {
+      _savedBuildsFuture = savedBuilds;
+    });
+    alertsBloc.add(const AlertsStarted());
     context.read<AuthBloc>().add(const AuthStarted());
+    try {
+      await Future.wait([refreshCompleted, savedBuilds]);
+    } catch (_) {
+      if (!mounted) return;
+      AppSnack.show(
+        context,
+        AppLocalizations.of(context)!.savedBuildLoadError,
+        icon: Icons.error_outline_rounded,
+      );
+    }
+  }
+
+  void _reloadSavedBuilds() {
+    final savedBuilds = _savedBuildRepository.getAll();
+    if (!mounted) return;
+    setState(() {
+      _savedBuildsFuture = savedBuilds;
+    });
   }
 
   @override
@@ -188,286 +238,308 @@ class _AccountPageState extends State<AccountPage> {
       backgroundColor: AppColors.background,
       body: SafeArea(
         bottom: false,
-        child: ListView(
-          controller: _scrollController,
-          padding: const EdgeInsets.fromLTRB(16, 10, 16, 26),
-          children: [
-            _ProfileHeader(
-              alertsCount: alertsState.enabledCount,
-              favoritesCount: favoritesState.favoriteIds.length,
-              user: user,
-              onRefresh: () => _onTabReselected(NavigationCubit.accountTab),
-            ),
-            if (user == null) ...[
-              const SizedBox(height: 12),
-              _GuestSignInCard(
-                onSignIn: () => Navigator.of(context).push(AppRoutes.auth()),
+        child: RefreshIndicator(
+          onRefresh: _refreshAccountData,
+          child: ListView(
+            controller: _scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 26),
+            children: [
+              _ProfileHeader(
+                alertsCount: alertsState.enabledCount,
+                favoritesCount: favoritesState.favoriteIds.length,
+                user: user,
               ),
-            ],
-            const SizedBox(height: 16),
-            _SavedBuildCard(
-              onOpen: () => context.read<NavigationCubit>().select(
-                NavigationCubit.buildsTab,
-              ),
-            ),
-            const SizedBox(height: 20),
-            Text(
-              l10n.quickAccess,
-              style: TextStyle(
-                fontFamily: AppTheme.fontFamily,
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                color: AppColors.ink,
-              ),
-            ),
-            const SizedBox(height: 10),
-            GridView.count(
-              crossAxisCount: 2,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 10,
-              crossAxisSpacing: 10,
-              childAspectRatio: 1.85,
-              children: [
-                _QuickCard(
-                  icon: Icons.notifications_active_outlined,
-                  title: l10n.priceAlerts,
-                  subtitle: l10n.trackedProducts(
-                    '${alertsState.alerts.length}',
-                  ),
-                  color: AppColors.primary,
-                  background: AppColors.softBlue,
-                  onTap: () => Navigator.of(context).push(AppRoutes.alerts()),
-                ),
-                _QuickCard(
-                  icon: Icons.favorite_border_rounded,
-                  title: l10n.favorites,
-                  subtitle: l10n.savedItemsCount(
-                    favoritesState.favoriteIds.length.toString(),
-                  ),
-                  color: AppColors.danger,
-                  background: AppColors.dangerSoft,
-                  onTap: () =>
-                      Navigator.of(context).push(AppRoutes.favorites()),
-                ),
-                _QuickCard(
-                  icon: Icons.compare_arrows_rounded,
-                  title: l10n.comparisons,
-                  subtitle: compareState.isEmpty
-                      ? l10n.startComparingProducts
-                      : l10n.selectedProductsCount(
-                          '${compareState.items.length}',
-                        ),
-                  color: AppColors.success,
-                  background: AppColors.successSoft,
-                  onTap: () => Navigator.of(context).push(AppRoutes.compare()),
-                ),
-                _QuickCard(
-                  icon: Icons.show_chart_rounded,
-                  title: l10n.priceHistory,
-                  subtitle: l10n.trackLast30Days,
-                  color: AppColors.warning,
-                  background: AppColors.warningSoft,
-                  onTap: () => AppSnack.show(
-                    context,
-                    l10n.priceHistoryOnProduct,
-                    icon: Icons.show_chart_rounded,
-                  ),
+              if (user == null) ...[
+                const SizedBox(height: 12),
+                _GuestSignInCard(
+                  onSignIn: () => Navigator.of(context).push(AppRoutes.auth()),
                 ),
               ],
-            ),
-            const SizedBox(height: 20),
-            Text(
-              l10n.settings,
-              style: TextStyle(
-                fontFamily: AppTheme.fontFamily,
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                color: AppColors.ink,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Container(
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(color: AppColors.line),
-              ),
-              child: Column(
-                children: [
-                  _MenuTile(
-                    key: const Key('account-details'),
-                    icon: Icons.person_outline_rounded,
-                    title: l10n.accountDetails,
-                    subtitle: user?.email ?? l10n.accountDetailsHint,
-                    onTap: () {
-                      if (user == null) {
-                        Navigator.of(context).push(AppRoutes.auth());
-                        return;
-                      }
-                      _editProfile(context, user);
-                    },
-                  ),
-                  const Divider(height: 1, indent: 52, endIndent: 14),
-                  _MenuTile(
-                    icon: Icons.language_rounded,
-                    title: l10n.language,
-                    subtitle: localeController.isArabic
-                        ? l10n.arabicEgypt
-                        : l10n.english,
-                    onTap: () =>
-                        _showLanguageSelector(context, localeController, l10n),
-                  ),
-                  const Divider(height: 1, indent: 52, endIndent: 14),
-                  _MenuTile(
-                    icon: Icons.notifications_none_rounded,
-                    title: l10n.notifications,
-                    subtitle: l10n.priceAndOfferNotifications,
-                    trailing: TagPill(
-                      label: l10n.enabled,
-                      background: AppColors.successSoft,
-                      foreground: AppColors.success,
-                      fontSize: 8.5,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 3,
+              FutureBuilder<List<SavedRecommendation>>(
+                future: _savedBuildsFuture,
+                builder: (context, snapshot) {
+                  if (snapshot.hasError) {
+                    return Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: TextButton.icon(
+                        onPressed: _reloadSavedBuilds,
+                        icon: const Icon(Icons.refresh_rounded),
+                        label: Text(l10n.savedBuildLoadError),
+                      ),
+                    );
+                  }
+                  final builds = snapshot.data;
+                  if (builds == null || builds.isEmpty) {
+                    return const SizedBox.shrink();
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.only(top: 16),
+                    child: _SavedBuildCard(
+                      item: builds.first,
+                      onOpen: () => context.read<NavigationCubit>().select(
+                        NavigationCubit.buildsTab,
                       ),
                     ),
+                  );
+                },
+              ),
+              const SizedBox(height: 20),
+              Text(
+                l10n.quickAccess,
+                style: TextStyle(
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
+                ),
+              ),
+              const SizedBox(height: 10),
+              GridView.count(
+                key: const Key('account-quick-access-grid'),
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                padding: EdgeInsets.zero,
+                physics: const NeverScrollableScrollPhysics(),
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: 2.4,
+                children: [
+                  _QuickCard(
+                    icon: Icons.notifications_active_outlined,
+                    title: l10n.priceAlerts,
+                    subtitle: l10n.trackedProducts(
+                      '${alertsState.alerts.length}',
+                    ),
+                    color: AppColors.primary,
+                    background: AppColors.softBlue,
                     onTap: () => Navigator.of(context).push(AppRoutes.alerts()),
                   ),
-                  const Divider(height: 1, indent: 52, endIndent: 14),
-                  _MenuTile(
-                    icon: Icons.fact_check_outlined,
-                    title: l10n.reviewListings,
-                    subtitle: l10n.reviewerTools,
-                    onTap: () =>
-                        Navigator.of(context).push(AppRoutes.reviewQueue()),
-                  ),
-                  const Divider(height: 1, indent: 52, endIndent: 14),
-                  _MenuTile(
-                    icon: Icons.help_outline_rounded,
-                    title: l10n.helpAndSupport,
-                    subtitle: l10n.faqContact,
-                    onTap: () => showModalBottomSheet<void>(
-                      context: context,
-                      backgroundColor: Colors.transparent,
-                      builder: (sheetContext) => Container(
-                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-                        decoration: const BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.vertical(
-                            top: Radius.circular(26),
-                          ),
-                        ),
-                        child: SafeArea(
-                          top: false,
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Container(
-                                width: 40,
-                                height: 4,
-                                decoration: BoxDecoration(
-                                  color: AppColors.lineStrong,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                              ),
-                              const SizedBox(height: 18),
-                              const Icon(
-                                Icons.support_agent_rounded,
-                                size: 42,
-                                color: AppColors.primary,
-                              ),
-                              const SizedBox(height: 10),
-                              Text(
-                                l10n.helpPrompt,
-                                style: TextStyle(
-                                  fontFamily: AppTheme.fontFamily,
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.ink,
-                                ),
-                              ),
-                              const SizedBox(height: 4),
-                              Text(
-                                l10n.helpDescription,
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  fontFamily: AppTheme.fontFamily,
-                                  fontSize: 11,
-                                  height: 1.7,
-                                  fontWeight: FontWeight.w500,
-                                  color: AppColors.muted,
-                                ),
-                              ),
-                              const SizedBox(height: 16),
-                              LimeButton(
-                                label: l10n.done,
-                                icon: null,
-                                expand: true,
-                                onPressed: () =>
-                                    Navigator.of(sheetContext).pop(),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+                  _QuickCard(
+                    icon: Icons.favorite_border_rounded,
+                    title: l10n.favorites,
+                    subtitle: l10n.savedItemsCount(
+                      favoritesState.favoriteIds.length.toString(),
                     ),
+                    color: AppColors.danger,
+                    background: AppColors.dangerSoft,
+                    onTap: () =>
+                        Navigator.of(context).push(AppRoutes.favorites()),
                   ),
-                  const Divider(height: 1, indent: 52, endIndent: 14),
-                  _MenuTile(
-                    icon: Icons.info_outline_rounded,
-                    title: l10n.aboutTagme3a,
-                    subtitle: l10n.appVersion,
-                    onTap: () => showAboutDialog(
-                      context: context,
-                      applicationName: l10n.appTitle,
-                      applicationVersion: '1.0.0',
-                      applicationLegalese: l10n.appLegalese,
+                  _QuickCard(
+                    icon: Icons.compare_arrows_rounded,
+                    title: l10n.comparisons,
+                    subtitle: compareState.isEmpty
+                        ? l10n.startComparingProducts
+                        : l10n.selectedProductsCount(
+                            '${compareState.items.length}',
+                          ),
+                    color: AppColors.success,
+                    background: AppColors.successSoft,
+                    onTap: () =>
+                        Navigator.of(context).push(AppRoutes.compare()),
+                  ),
+                  _QuickCard(
+                    icon: Icons.show_chart_rounded,
+                    title: l10n.priceHistory,
+                    subtitle: l10n.trackLast30Days,
+                    color: AppColors.warning,
+                    background: AppColors.warningSoft,
+                    onTap: () => context.read<NavigationCubit>().select(
+                      NavigationCubit.storeTab,
                     ),
                   ),
                 ],
               ),
-            ),
-            if (user != null) ...[
-              const SizedBox(height: 18),
-              const _BackendDebugCard(),
-              const SizedBox(height: 18),
-              OutlinedButton.icon(
-                key: const Key('account-sign-out'),
-                onPressed: () => _confirmSignOut(context),
-                icon: const Icon(Icons.logout_rounded, size: 18),
-                label: Text(l10n.signOut),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.danger,
-                  side: BorderSide(
-                    color: AppColors.danger.withValues(alpha: 0.25),
+              const SizedBox(height: 12),
+              Text(
+                l10n.settings,
+                style: TextStyle(
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Container(
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: AppColors.line),
+                ),
+                child: Column(
+                  children: [
+                    _MenuTile(
+                      key: const Key('account-details'),
+                      icon: Icons.person_outline_rounded,
+                      title: l10n.accountDetails,
+                      subtitle: user?.email ?? l10n.accountDetailsHint,
+                      onTap: () {
+                        if (user == null) {
+                          Navigator.of(context).push(AppRoutes.auth());
+                          return;
+                        }
+                        _editProfile(context, user);
+                      },
+                    ),
+                    const Divider(height: 1, indent: 52, endIndent: 14),
+                    _MenuTile(
+                      icon: Icons.language_rounded,
+                      title: l10n.language,
+                      subtitle: localeController.isArabic
+                          ? l10n.arabicEgypt
+                          : l10n.english,
+                      onTap: () => _showLanguageSelector(
+                        context,
+                        localeController,
+                        l10n,
+                      ),
+                    ),
+                    const Divider(height: 1, indent: 52, endIndent: 14),
+                    _MenuTile(
+                      icon: Icons.notifications_none_rounded,
+                      title: l10n.notifications,
+                      subtitle: l10n.priceAndOfferNotifications,
+                      onTap: () =>
+                          Navigator.of(context).push(AppRoutes.alerts()),
+                    ),
+                    const Divider(height: 1, indent: 52, endIndent: 14),
+                    _MenuTile(
+                      icon: Icons.fact_check_outlined,
+                      title: l10n.reviewListings,
+                      subtitle: l10n.reviewerTools,
+                      onTap: () =>
+                          Navigator.of(context).push(AppRoutes.reviewQueue()),
+                    ),
+                    const Divider(height: 1, indent: 52, endIndent: 14),
+                    _MenuTile(
+                      icon: Icons.help_outline_rounded,
+                      title: l10n.helpAndSupport,
+                      subtitle: l10n.faqContact,
+                      onTap: () => showModalBottomSheet<void>(
+                        context: context,
+                        backgroundColor: Colors.transparent,
+                        builder: (sheetContext) => Container(
+                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+                          decoration: BoxDecoration(
+                            color: AppColors.surface,
+                            borderRadius: BorderRadius.vertical(
+                              top: Radius.circular(26),
+                            ),
+                          ),
+                          child: SafeArea(
+                            top: false,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 40,
+                                  height: 4,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.lineStrong,
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                ),
+                                const SizedBox(height: 18),
+                                const Icon(
+                                  Icons.support_agent_rounded,
+                                  size: 42,
+                                  color: AppColors.primary,
+                                ),
+                                const SizedBox(height: 10),
+                                Text(
+                                  l10n.helpPrompt,
+                                  style: TextStyle(
+                                    fontFamily: AppTheme.fontFamily,
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w800,
+                                    color: AppColors.ink,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  l10n.helpDescription,
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    fontFamily: AppTheme.fontFamily,
+                                    fontSize: 11,
+                                    height: 1.7,
+                                    fontWeight: FontWeight.w500,
+                                    color: AppColors.muted,
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
+                                LimeButton(
+                                  label: l10n.done,
+                                  icon: null,
+                                  expand: true,
+                                  onPressed: () =>
+                                      Navigator.of(sheetContext).pop(),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const Divider(height: 1, indent: 52, endIndent: 14),
+                    _MenuTile(
+                      icon: Icons.info_outline_rounded,
+                      title: l10n.aboutTagme3a,
+                      subtitle: l10n.appVersion,
+                      onTap: () => showAboutDialog(
+                        context: context,
+                        applicationName: l10n.appTitle,
+                        applicationVersion: '1.0.0',
+                        applicationLegalese: l10n.appLegalese,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (user != null) ...[
+                const SizedBox(height: 18),
+                if (kDebugMode) ...[
+                  const _BackendDebugCard(key: ValueKey('backend-debug-panel')),
+                  const SizedBox(height: 18),
+                ],
+                OutlinedButton.icon(
+                  key: const Key('account-sign-out'),
+                  onPressed: () => _confirmSignOut(context),
+                  icon: const Icon(Icons.logout_rounded, size: 18),
+                  label: Text(l10n.signOut),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.danger,
+                    side: BorderSide(
+                      color: AppColors.danger.withValues(alpha: 0.25),
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 20),
+              Center(
+                child: BrandWordmark(
+                  size: 17,
+                  tagline: false,
+                  color: AppColors.muted,
+                  alignment: CrossAxisAlignment.center,
+                ),
+              ),
+              const SizedBox(height: 5),
+              Center(
+                child: Text(
+                  l10n.appDisclaimer,
+                  style: TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 8.5,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.muted,
                   ),
                 ),
               ),
             ],
-            const SizedBox(height: 20),
-            const Center(
-              child: BrandWordmark(
-                size: 17,
-                tagline: false,
-                color: AppColors.muted,
-                alignment: CrossAxisAlignment.center,
-              ),
-            ),
-            const SizedBox(height: 5),
-            Center(
-              child: Text(
-                l10n.appDisclaimer,
-                style: const TextStyle(
-                  fontFamily: AppTheme.fontFamily,
-                  fontSize: 8.5,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.muted,
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -600,13 +672,11 @@ class _ProfileHeader extends StatelessWidget {
     required this.alertsCount,
     required this.favoritesCount,
     required this.user,
-    required this.onRefresh,
   });
 
   final int alertsCount;
   final int favoritesCount;
   final AppUser? user;
-  final VoidCallback onRefresh;
 
   @override
   Widget build(BuildContext context) {
@@ -639,44 +709,14 @@ class _ProfileHeader extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Row(
-            children: [
-              Text(
-                l10n.accountTitle,
-                style: const TextStyle(
-                  fontFamily: AppTheme.fontFamily,
-                  fontSize: 19,
-                  fontWeight: FontWeight.w800,
-                  color: Colors.white,
-                ),
-              ),
-              const Spacer(),
-              CircleIconButton(
-                icon: Icons.refresh_rounded,
-                size: 38,
-                iconSize: 18,
-                background: Colors.white.withValues(alpha: 0.14),
-                foreground: Colors.white,
-                border: false,
-                tooltip: l10n.refresh,
-                onTap: onRefresh,
-              ),
-              const SizedBox(width: 8),
-              CircleIconButton(
-                icon: Icons.settings_outlined,
-                size: 38,
-                iconSize: 18,
-                background: Colors.white.withValues(alpha: 0.14),
-                foreground: Colors.white,
-                border: false,
-                tooltip: l10n.settings,
-                onTap: () => AppSnack.show(
-                  context,
-                  l10n.settingsUnavailable,
-                  icon: Icons.settings_rounded,
-                ),
-              ),
-            ],
+          Text(
+            l10n.accountTitle,
+            style: const TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+              color: Colors.white,
+            ),
           ),
           const SizedBox(height: 14),
           Row(
@@ -691,28 +731,12 @@ class _ProfileHeader extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.16),
                       shape: BoxShape.circle,
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.4),
-                        width: 2,
-                      ),
                     ),
-                    child: photoUrl == null
-                        ? const Icon(
-                            Icons.person_rounded,
-                            size: 34,
-                            color: Colors.white,
-                          )
-                        : Image.network(
-                            photoUrl,
-                            fit: BoxFit.cover,
-                            errorBuilder: (context, error, stackTrace) {
-                              return const Icon(
-                                Icons.person_rounded,
-                                size: 34,
-                                color: Colors.white,
-                              );
-                            },
-                          ),
+                    child: CircularProfileImage(
+                      photoUrl: photoUrl,
+                      size: 66,
+                      fallbackColor: Colors.white,
+                    ),
                   ),
                   if (user != null)
                     PositionedDirectional(
@@ -726,7 +750,7 @@ class _ProfileHeader extends StatelessWidget {
                           shape: BoxShape.circle,
                           border: Border.all(color: Colors.white, width: 2),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.check_rounded,
                           size: 12,
                           color: AppColors.ink,
@@ -842,7 +866,7 @@ class _GuestSignInCard extends StatelessWidget {
                   children: [
                     Text(
                       l10n.saveWorkTitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 12.5,
                         fontWeight: FontWeight.w800,
@@ -852,7 +876,7 @@ class _GuestSignInCard extends StatelessWidget {
                     SizedBox(height: 2),
                     Text(
                       l10n.saveWorkDescription,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 9,
                         height: 1.6,
@@ -927,8 +951,9 @@ class _HeaderDivider extends StatelessWidget {
 }
 
 class _SavedBuildCard extends StatelessWidget {
-  const _SavedBuildCard({required this.onOpen});
+  const _SavedBuildCard({required this.item, required this.onOpen});
 
+  final SavedRecommendation item;
   final VoidCallback onOpen;
 
   @override
@@ -953,7 +978,7 @@ class _SavedBuildCard extends StatelessWidget {
                   color: AppColors.accentSoft,
                   borderRadius: BorderRadius.circular(11),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.memory_rounded,
                   size: 19,
                   color: AppColors.ink,
@@ -965,7 +990,7 @@ class _SavedBuildCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      l10n.savedBuildSampleTitle,
+                      item.name,
                       style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 12.5,
@@ -973,26 +998,7 @@ class _SavedBuildCard extends StatelessWidget {
                         color: AppColors.ink,
                       ),
                     ),
-                    SizedBox(height: 1),
-                    Text(
-                      l10n.savedBuildSampleDetails,
-                      style: TextStyle(
-                        fontFamily: AppTheme.fontFamily,
-                        fontSize: 8.5,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.muted,
-                      ),
-                    ),
                   ],
-                ),
-              ),
-              Text(
-                formatEgp(88000),
-                style: const TextStyle(
-                  fontFamily: AppTheme.fontFamily,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.primary,
                 ),
               ),
             ],
@@ -1001,31 +1007,14 @@ class _SavedBuildCard extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: Wrap(
-                  spacing: 5,
-                  runSpacing: 4,
-                  children: [
-                    TagPill(
-                      label: 'i7-14700K',
-                      background: AppColors.background,
-                      foreground: AppColors.inkSoft,
-                      fontSize: 8,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 3,
-                      ),
-                    ),
-                    TagPill(
-                      label: 'RTX 4070 Ti Super',
-                      background: AppColors.background,
-                      foreground: AppColors.inkSoft,
-                      fontSize: 8,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 3,
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  item.kind == 'laptop' ? l10n.laptopDevice : l10n.desktopBuild,
+                  style: TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 9.5,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.muted,
+                  ),
                 ),
               ),
               const SizedBox(width: 6),
@@ -1111,7 +1100,7 @@ class _QuickCard extends StatelessWidget {
                       title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 10.5,
                         fontWeight: FontWeight.w800,
@@ -1123,7 +1112,7 @@ class _QuickCard extends StatelessWidget {
                       subtitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 7.5,
                         fontWeight: FontWeight.w500,
@@ -1142,7 +1131,7 @@ class _QuickCard extends StatelessWidget {
 }
 
 class _BackendDebugCard extends StatefulWidget {
-  const _BackendDebugCard();
+  const _BackendDebugCard({super.key});
 
   @override
   State<_BackendDebugCard> createState() => _BackendDebugCardState();
@@ -1355,7 +1344,7 @@ class _BackendDebugCardState extends State<_BackendDebugCard> {
           const SizedBox(height: 10),
           SelectableText(
             status,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 11,
               height: 1.6,
@@ -1403,7 +1392,7 @@ class _MenuTile extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 11.5,
                         fontWeight: FontWeight.w700,
@@ -1413,7 +1402,7 @@ class _MenuTile extends StatelessWidget {
                     const SizedBox(height: 1),
                     Text(
                       subtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 8.5,
                         fontWeight: FontWeight.w500,
@@ -1425,7 +1414,7 @@ class _MenuTile extends StatelessWidget {
               ),
               if (trailing != null) trailing!,
               const SizedBox(width: 4),
-              const Icon(
+              Icon(
                 Icons.chevron_left_rounded,
                 size: 18,
                 color: AppColors.muted,

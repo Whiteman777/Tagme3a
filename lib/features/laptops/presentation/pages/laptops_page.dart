@@ -162,7 +162,7 @@ class _LaptopsContent extends StatelessWidget {
               Expanded(
                 child: Text(
                   l10n.laptopRecommendationDisclaimer,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 9,
                     height: 1.7,
@@ -213,7 +213,7 @@ class _FilterCard extends StatelessWidget {
                   color: AppColors.accent,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.auto_awesome_rounded,
                   size: 17,
                   color: AppColors.ink,
@@ -323,7 +323,7 @@ class _FilterCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
             decoration: BoxDecoration(
-              color: const Color(0xFFF8F9FC),
+              color: AppColors.surface,
               borderRadius: BorderRadius.circular(14),
               border: Border.all(color: AppColors.line),
             ),

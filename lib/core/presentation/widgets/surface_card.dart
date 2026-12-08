@@ -9,7 +9,7 @@ class SurfaceCard extends StatelessWidget {
     this.padding = const EdgeInsets.all(16),
     this.margin,
     this.radius = 22,
-    this.color = AppColors.surface,
+    this.color,
     this.gradient,
     this.border = true,
     this.onTap,
@@ -20,7 +20,7 @@ class SurfaceCard extends StatelessWidget {
   final EdgeInsetsGeometry padding;
   final EdgeInsetsGeometry? margin;
   final double radius;
-  final Color color;
+  final Color? color;
   final Gradient? gradient;
   final bool border;
   final VoidCallback? onTap;
@@ -32,7 +32,7 @@ class SurfaceCard extends StatelessWidget {
     return Container(
       margin: margin,
       decoration: BoxDecoration(
-        color: gradient == null ? color : null,
+        color: gradient == null ? color ?? AppColors.surface : null,
         gradient: gradient,
         borderRadius: borderRadius,
         border: border ? Border.all(color: AppColors.line) : null,

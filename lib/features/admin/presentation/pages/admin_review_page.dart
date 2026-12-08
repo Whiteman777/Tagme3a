@@ -18,11 +18,17 @@ class _AdminReviewPageState extends State<AdminReviewPage> {
   int _page = 1;
   late Future<ReviewListingPage> _listings = _repository.listUnmatched();
 
-  void _reload({int? page}) {
+  Future<void> _reload({int? page}) async {
+    if (page != null) _page = page;
+    final future = _repository.listUnmatched(page: _page);
     setState(() {
-      if (page != null) _page = page;
-      _listings = _repository.listUnmatched(page: _page);
+      _listings = future;
     });
+    try {
+      await future;
+    } catch (error) {
+      if (mounted) _showError(error);
+    }
   }
 
   Future<void> _match(ReviewListing listing, int productId) async {
@@ -97,20 +103,12 @@ class _AdminReviewPageState extends State<AdminReviewPage> {
     final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        title: Text(l10n.adminReviewTitle),
-        actions: [
-          IconButton(
-            tooltip: l10n.refresh,
-            onPressed: _reload,
-            icon: const Icon(Icons.refresh_rounded),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: Text(l10n.adminReviewTitle)),
       body: FutureBuilder<ReviewListingPage>(
         future: _listings,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting) {
+          if (snapshot.connectionState == ConnectionState.waiting &&
+              !snapshot.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
           if (snapshot.hasError) {
@@ -135,7 +133,18 @@ class _AdminReviewPageState extends State<AdminReviewPage> {
 
           final page = snapshot.data!;
           if (page.items.isEmpty) {
-            return Center(child: Text(l10n.noPendingListings));
+            return RefreshIndicator(
+              onRefresh: _reload,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                children: [
+                  SizedBox(
+                    height: MediaQuery.sizeOf(context).height * 0.6,
+                    child: Center(child: Text(l10n.noPendingListings)),
+                  ),
+                ],
+              ),
+            );
           }
           return Column(
             children: [
@@ -151,8 +160,9 @@ class _AdminReviewPageState extends State<AdminReviewPage> {
               ),
               Expanded(
                 child: RefreshIndicator(
-                  onRefresh: () async => _reload(),
+                  onRefresh: _reload,
                   child: ListView.separated(
+                    physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
                     itemCount: page.items.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 10),
@@ -236,7 +246,7 @@ class _ReviewCard extends StatelessWidget {
             if (listing.suggestionReason case final reason?
                 when reason.isNotEmpty) ...[
               const SizedBox(height: 5),
-              Text(reason, style: const TextStyle(color: AppColors.muted)),
+              Text(reason, style: TextStyle(color: AppColors.muted)),
             ],
             const SizedBox(height: 10),
             Wrap(

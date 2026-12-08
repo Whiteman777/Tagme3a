@@ -83,7 +83,7 @@ class _CategoryCard extends StatelessWidget {
                 Container(
                   width: 42,
                   height: 42,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppColors.softBlue,
                     shape: BoxShape.circle,
                   ),
@@ -98,7 +98,7 @@ class _CategoryCard extends StatelessWidget {
                   l10n.categoryName(category),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 9.5,
                     fontWeight: FontWeight.w700,

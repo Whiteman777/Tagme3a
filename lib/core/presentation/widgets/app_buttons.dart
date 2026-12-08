@@ -10,8 +10,8 @@ class CircleIconButton extends StatelessWidget {
     this.onTap,
     this.size = 42,
     this.iconSize = 20,
-    this.background = AppColors.surface,
-    this.foreground = AppColors.ink,
+    this.background,
+    this.foreground,
     this.border = true,
     this.badge,
     this.tooltip,
@@ -22,8 +22,8 @@ class CircleIconButton extends StatelessWidget {
   final VoidCallback? onTap;
   final double size;
   final double iconSize;
-  final Color background;
-  final Color foreground;
+  final Color? background;
+  final Color? foreground;
   final bool border;
   final String? badge;
   final String? tooltip;
@@ -31,6 +31,8 @@ class CircleIconButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final backgroundColor = background ?? AppColors.surface;
+    final foregroundColor = foreground ?? AppColors.ink;
     final button = SizedBox(
       width: size,
       height: size,
@@ -38,11 +40,11 @@ class CircleIconButton extends StatelessWidget {
         clipBehavior: Clip.none,
         children: [
           Material(
-            color: background,
+            color: backgroundColor,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(15),
               side: border
-                  ? const BorderSide(color: AppColors.line)
+                  ? BorderSide(color: AppColors.line)
                   : BorderSide.none,
             ),
             child: InkWell(
@@ -54,10 +56,10 @@ class CircleIconButton extends StatelessWidget {
                         dimension: iconSize,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: foreground,
+                          color: foregroundColor,
                         ),
                       )
-                    : Icon(icon, size: iconSize, color: foreground),
+                    : Icon(icon, size: iconSize, color: foregroundColor),
               ),
             ),
           ),
@@ -103,8 +105,8 @@ class LimeButton extends StatelessWidget {
     this.height = 48,
     this.expand = false,
     this.fontSize = 13.5,
-    this.background = AppColors.accent,
-    this.foreground = AppColors.ink,
+    this.background,
+    this.foreground,
     this.showShadow = true,
   });
 
@@ -114,14 +116,16 @@ class LimeButton extends StatelessWidget {
   final double height;
   final bool expand;
   final double fontSize;
-  final Color background;
-  final Color foreground;
+  final Color? background;
+  final Color? foreground;
   final bool showShadow;
 
   @override
   Widget build(BuildContext context) {
+    final backgroundColor = background ?? AppColors.accent;
+    final foregroundColor = foreground ?? AppColors.ink;
     final child = Material(
-      color: background,
+      color: backgroundColor,
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -134,7 +138,7 @@ class LimeButton extends StatelessWidget {
             boxShadow: showShadow
                 ? [
                     BoxShadow(
-                      color: background.withValues(alpha: 0.28),
+                      color: backgroundColor.withValues(alpha: 0.28),
                       blurRadius: 18,
                       offset: const Offset(0, 8),
                     ),
@@ -154,13 +158,13 @@ class LimeButton extends StatelessWidget {
                     fontFamily: AppTheme.fontFamily,
                     fontSize: fontSize,
                     fontWeight: FontWeight.w800,
-                    color: foreground,
+                    color: foregroundColor,
                   ),
                 ),
               ),
               if (icon != null) ...[
                 const SizedBox(width: 8),
-                Icon(icon, size: 18, color: foreground),
+                Icon(icon, size: 18, color: foregroundColor),
               ],
             ],
           ),
@@ -180,7 +184,7 @@ class SoftButton extends StatelessWidget {
     this.icon,
     this.expand = true,
     this.height = 48,
-    this.background = AppColors.softBlue,
+    this.background,
     this.foreground = AppColors.primary,
   });
 
@@ -189,13 +193,14 @@ class SoftButton extends StatelessWidget {
   final IconData? icon;
   final bool expand;
   final double height;
-  final Color background;
+  final Color? background;
   final Color foreground;
 
   @override
   Widget build(BuildContext context) {
+    final backgroundColor = background ?? AppColors.softBlue;
     final content = Material(
-      color: background,
+      color: backgroundColor,
       borderRadius: BorderRadius.circular(16),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

@@ -106,7 +106,7 @@ class _CompareBody extends StatelessWidget {
                   l10n.compareInstructions(
                     '${context.read<CompareBloc>().state.maxItems}',
                   ),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 9.5,
                     height: 1.7,
@@ -134,7 +134,7 @@ class _CompareBody extends StatelessWidget {
         const SizedBox(height: 22),
         Text(
           l10n.specsSideBySide,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppTheme.fontFamily,
             fontSize: 17,
             fontWeight: FontWeight.w800,
@@ -210,7 +210,7 @@ class _CompareCard extends StatelessWidget {
                   CompareItemRemoved(item.id),
                 ),
                 borderRadius: BorderRadius.circular(100),
-                child: const Padding(
+                child: Padding(
                   padding: EdgeInsets.all(3),
                   child: Icon(
                     Icons.close_rounded,
@@ -241,7 +241,7 @@ class _CompareCard extends StatelessWidget {
             item.name,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 11.5,
               height: 1.4,
@@ -277,7 +277,7 @@ class _CompareCard extends StatelessWidget {
                       : l10n.unavailable,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 8.5,
                     fontWeight: FontWeight.w600,
@@ -302,7 +302,7 @@ class _HeaderRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Container(
-      color: const Color(0xFFF8F9FC),
+      color: AppColors.surface,
       child: Row(
         children: [
           _Cell(
@@ -324,7 +324,7 @@ class _HeaderRow extends StatelessWidget {
                 item.name,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 9,
                   height: 1.4,
@@ -353,7 +353,7 @@ class _SpecRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: shaded ? const Color(0xFFFCFCFE) : AppColors.surface,
+      color: shaded ? AppColors.background : AppColors.surface,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -361,7 +361,7 @@ class _SpecRow extends StatelessWidget {
             width: 108,
             child: Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 9,
                 height: 1.5,
@@ -375,7 +375,7 @@ class _SpecRow extends StatelessWidget {
               width: 148,
               child: Text(
                 value.isEmpty ? '—' : value,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 9.5,
                   height: 1.5,
@@ -402,7 +402,7 @@ class _Cell extends StatelessWidget {
       width: width,
       constraints: const BoxConstraints(minHeight: 42),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         border: Border(
           top: BorderSide(color: AppColors.line, width: 0.6),
           left: BorderSide(color: AppColors.line, width: 0.6),

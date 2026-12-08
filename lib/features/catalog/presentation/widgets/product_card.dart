@@ -51,7 +51,7 @@ class ProductCard extends StatelessWidget {
                 child: TagPill(
                   label: l10n.categoryName(product.category),
                   icon: product.category.icon,
-                  background: Colors.white.withValues(alpha: 0.92),
+                  background: AppColors.surface.withValues(alpha: 0.92),
                   foreground: AppColors.inkSoft,
                   fontSize: 7.5,
                   padding: const EdgeInsets.symmetric(
@@ -84,7 +84,7 @@ class ProductCard extends StatelessWidget {
                 const SizedBox(width: 2),
                 Text(
                   product.rating.toStringAsFixed(1),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 8.5,
                     fontWeight: FontWeight.w700,
@@ -99,7 +99,7 @@ class ProductCard extends StatelessWidget {
             product.name,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 12,
               height: 1.4,
@@ -112,7 +112,7 @@ class ProductCard extends StatelessWidget {
             l10n.localizedProductTagline(product.tagline),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 8.5,
               fontWeight: FontWeight.w500,
@@ -129,11 +129,7 @@ class ProductCard extends StatelessWidget {
           const SizedBox(height: 5),
           Row(
             children: [
-              const Icon(
-                Icons.storefront_outlined,
-                size: 12,
-                color: AppColors.muted,
-              ),
+              Icon(Icons.storefront_outlined, size: 12, color: AppColors.muted),
               const SizedBox(width: 3),
               Expanded(
                 child: Text(
@@ -141,7 +137,7 @@ class ProductCard extends StatelessWidget {
                   '${product.offers.isEmpty ? '' : ' · ${l10n.offersCount(product.offers.length.toString())}'}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 8,
                     fontWeight: FontWeight.w600,

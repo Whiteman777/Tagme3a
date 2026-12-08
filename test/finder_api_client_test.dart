@@ -96,8 +96,9 @@ void main() {
       expect(laptop.name, 'Lenovo LOQ 15IRX9');
       expect(laptop.brand, 'Lenovo');
       expect(laptop.priceEgp, 55999);
-      expect(laptop.matchPercent, 88);
+      expect(laptop.fitScore, 88);
       expect(laptop.merchantKey, 'sigma');
+      expect(laptop.specCoverage, 0.82);
       expect(laptop.specs, hasLength(2));
       expect(laptop.specs.first, 'المعالج: Intel Core i7-13650HX');
       expect(laptop.reasons, ['أداء قوي مقابل السعر']);
@@ -122,6 +123,12 @@ void main() {
                 'code': 'MISSING_COMPONENT',
                 'message': 'A gpu component is required.',
                 'components': ['gpu'],
+              },
+              {
+                'code': 'RAM_CAPACITY_FALLBACK',
+                'message':
+                    'Requested 128 GB RAM is unavailable; using 96 GB instead.',
+                'components': ['ram'],
               },
             ],
             'components': [
@@ -183,7 +190,10 @@ void main() {
       expect(build.estimatedLoadW, 420);
       expect(build.recommendedPsuW, 600);
       expect(build.overBudgetBy, 2500);
-      expect(build.issues, ['MISSING_COMPONENT|gpu']);
+      expect(build.issues, [
+        'MISSING_COMPONENT|gpu',
+        'RAM_CAPACITY_FALLBACK|ram',
+      ]);
       expect(build.components, hasLength(2));
       expect(
         build.components.first.imageUrl,

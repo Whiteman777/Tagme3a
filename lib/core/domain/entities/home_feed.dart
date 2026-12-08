@@ -7,25 +7,22 @@ class HomeFeed extends Equatable {
     required this.deals,
     required this.laptops,
     required this.trending,
-    required this.updatedAt,
     required this.trackedOffers,
-    required this.verifiedStores,
+    required this.activeStores,
   });
 
   final List<Product> deals;
   final List<Product> laptops;
   final List<Product> trending;
-  final String updatedAt;
   final int trackedOffers;
-  final int verifiedStores;
+  final int activeStores;
 
   @override
   List<Object?> get props => [
     deals,
     laptops,
     trending,
-    updatedAt,
     trackedOffers,
-    verifiedStores,
+    activeStores,
   ];
 }

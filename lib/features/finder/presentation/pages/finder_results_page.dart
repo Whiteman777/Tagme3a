@@ -43,11 +43,6 @@ class FinderResultsPage extends StatelessWidget {
                   subtitle: result == null
                       ? l10n.finderPreparingRecommendations
                       : '${result.request.device == null ? '' : '${l10n.finderDeviceName(result.request.device!)} · '}${l10n.formatEgp(result.request.budget)}',
-                  leading: CircleIconButton(
-                    icon: Icons.arrow_forward_rounded,
-                    tooltip: l10n.back,
-                    onTap: () => Navigator.of(context).maybePop(),
-                  ),
                   actions: [
                     CircleIconButton(
                       icon: Icons.tune_rounded,
@@ -263,7 +258,7 @@ class _ResultsList extends StatelessWidget {
                 isLaptop ? l10n.finderLaptopPicks : l10n.finderDesktopPicks,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 17,
                   fontWeight: FontWeight.w800,
@@ -405,11 +400,7 @@ class _RequestSummary extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              const Icon(
-                Icons.flag_outlined,
-                size: 14,
-                color: AppColors.accent,
-              ),
+              Icon(Icons.flag_outlined, size: 14, color: AppColors.accent),
               const SizedBox(width: 5),
               Text(
                 l10n.finderPriorityName(request.priority),
@@ -459,7 +450,7 @@ class _SourceBanner extends StatelessWidget {
           Expanded(
             child: Text(
               isLive ? l10n.finderLiveSource : l10n.finderFallbackSource,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 9.5,
                 height: 1.6,
@@ -507,7 +498,7 @@ class _BudgetGuidance extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 2),
               child: Text(
                 line,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 10,
                   height: 1.5,
@@ -565,7 +556,9 @@ class _LaptopResultCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Row(
+                Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  runSpacing: 6,
                   children: [
                     TagPill(
                       label: rank == 1 ? l10n.firstChoice : '#$rank',
@@ -580,9 +573,8 @@ class _LaptopResultCard extends StatelessWidget {
                         vertical: 4,
                       ),
                     ),
-                    const Spacer(),
                     TagPill(
-                      label: l10n.matchPercent('${laptop.matchPercent}'),
+                      label: l10n.matchPercent('${laptop.fitScore}'),
                       icon: Icons.auto_awesome_rounded,
                       background: AppColors.successSoft,
                       foreground: AppColors.success,
@@ -590,6 +582,20 @@ class _LaptopResultCard extends StatelessWidget {
                     ),
                   ],
                 ),
+                if (laptop.specCoverage case final coverage?) ...[
+                  const SizedBox(height: 7),
+                  Text(
+                    l10n.finderSpecCoverage(
+                      '${(coverage * 100).round().clamp(0, 100)}',
+                    ),
+                    style: TextStyle(
+                      fontFamily: AppTheme.fontFamily,
+                      fontSize: 8.5,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 10),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -626,7 +632,7 @@ class _LaptopResultCard extends StatelessWidget {
                             laptop.name,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 13.5,
                               height: 1.35,
@@ -637,7 +643,7 @@ class _LaptopResultCard extends StatelessWidget {
                           const SizedBox(height: 5),
                           Text(
                             l10n.formatEgp(laptop.priceEgp),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 16,
                               fontWeight: FontWeight.w800,
@@ -682,7 +688,7 @@ class _LaptopResultCard extends StatelessWidget {
                           ),
                           child: Text(
                             spec,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 8,
                               fontWeight: FontWeight.w600,
@@ -698,7 +704,7 @@ class _LaptopResultCard extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.check_circle_outline_rounded,
                         size: 13,
                         color: AppColors.success,
@@ -709,7 +715,7 @@ class _LaptopResultCard extends StatelessWidget {
                           l10n.localizedLaptopReason(laptop.reasons.first),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 9,
                             height: 1.5,
@@ -736,7 +742,7 @@ class _LaptopResultCard extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 3),
-                    const Icon(
+                    Icon(
                       Icons.chevron_left_rounded,
                       size: 16,
                       color: AppColors.primary,
@@ -744,7 +750,7 @@ class _LaptopResultCard extends StatelessWidget {
                     const Spacer(),
                     Text(
                       laptop.merchantKey ?? l10n.bestAvailableOffer,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 8.5,
                         fontWeight: FontWeight.w600,
@@ -771,7 +777,7 @@ class _LaptopResultCard extends StatelessWidget {
         final media = MediaQuery.of(sheetContext);
         return Container(
           constraints: BoxConstraints(maxHeight: media.size.height * 0.82),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
@@ -795,7 +801,7 @@ class _LaptopResultCard extends StatelessWidget {
                   const SizedBox(height: 18),
                   Text(
                     laptop.name,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 19,
                       height: 1.35,
@@ -805,8 +811,8 @@ class _LaptopResultCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '${laptop.brand} · ${l10n.matchPercent('${laptop.matchPercent}')}',
-                    style: const TextStyle(
+                    '${laptop.brand} · ${l10n.matchPercent('${laptop.fitScore}')}',
+                    style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
@@ -827,7 +833,7 @@ class _LaptopResultCard extends StatelessWidget {
                     const SizedBox(height: 16),
                     Text(
                       l10n.keySpecifications,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
@@ -850,7 +856,7 @@ class _LaptopResultCard extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 spec,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 11,
                                   height: 1.6,
@@ -867,7 +873,7 @@ class _LaptopResultCard extends StatelessWidget {
                     const SizedBox(height: 10),
                     Text(
                       l10n.whyThisLaptop,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
@@ -881,7 +887,7 @@ class _LaptopResultCard extends StatelessWidget {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.auto_awesome_rounded,
                               size: 14,
                               color: AppColors.accentDeep,
@@ -890,7 +896,7 @@ class _LaptopResultCard extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 l10n.localizedLaptopReason(reason),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 11,
                                   height: 1.6,
@@ -924,7 +930,7 @@ class _LaptopResultCard extends StatelessWidget {
                             Expanded(
                               child: Text(
                                 l10n.localizedFinderWarning(warning),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 10,
                                   height: 1.5,
@@ -1077,7 +1083,7 @@ Future<void> _confirmAndSaveLaptop(
       'brand': laptop.brand,
       'model_name': laptop.name,
       'price_egp': laptop.priceEgp,
-      'match_percent': laptop.matchPercent,
+      'match_percent': laptop.fitScore,
       'merchant_key': laptop.merchantKey,
       'offer_url': laptop.offerUrl,
       'specs': laptop.specs,
@@ -1308,7 +1314,7 @@ class _BuildResultCardState extends State<_BuildResultCard> {
             children: [
               Text(
                 l10n.formatEgp(finderBuild.totalEgp),
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 22,
                   height: 1.2,
@@ -1321,7 +1327,7 @@ class _BuildResultCardState extends State<_BuildResultCard> {
                 padding: const EdgeInsets.only(bottom: 3),
                 child: Text(
                   l10n.partsCount('${finderBuild.components.length}'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 9,
                     fontWeight: FontWeight.w500,
@@ -1352,7 +1358,7 @@ class _BuildResultCardState extends State<_BuildResultCard> {
                       l10n.closestBuildOverBudget(
                         l10n.formatEgp(finderBuild.overBudgetBy),
                       ),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 9,
                         height: 1.5,
@@ -1384,8 +1390,10 @@ class _BuildResultCardState extends State<_BuildResultCard> {
               ),
               _BuildStat(
                 icon: Icons.memory_rounded,
-                label: l10n.compatibility,
-                value: '${finderBuild.compatibilityPercent}%',
+                label: l10n.finderBuildStatus,
+                value: finderBuild.complete
+                    ? l10n.finderBuildComplete
+                    : l10n.finderBuildIncomplete,
               ),
             ],
           ),
@@ -1411,7 +1419,7 @@ class _BuildResultCardState extends State<_BuildResultCard> {
                       l10n.localizedBuildIssue(finderBuild.issues.first),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 9,
                         height: 1.5,
@@ -1452,7 +1460,7 @@ class _BuildResultCardState extends State<_BuildResultCard> {
                       children: [
                         Text(
                           l10n.finderComponentName(component.slot),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 7.5,
                             fontWeight: FontWeight.w700,
@@ -1463,7 +1471,7 @@ class _BuildResultCardState extends State<_BuildResultCard> {
                           component.name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
@@ -1476,7 +1484,7 @@ class _BuildResultCardState extends State<_BuildResultCard> {
                   if (component.priceEgp != null)
                     Text(
                       l10n.formatEgp(component.priceEgp!),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 10,
                         fontWeight: FontWeight.w800,
@@ -1500,7 +1508,7 @@ class _BuildResultCardState extends State<_BuildResultCard> {
                 ),
                 title: Text(
                   l10n.gpuOptionsCount('${sourceBuild.gpuAlternatives.length}'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
@@ -1551,7 +1559,7 @@ class _BuildResultCardState extends State<_BuildResultCard> {
                   l10n.caseOptionsCount(
                     '${selectedBuild.caseAlternatives.length}',
                   ),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
@@ -1665,7 +1673,7 @@ class _BuildOptionRow extends StatelessWidget {
                     name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 9.5,
                       fontWeight: FontWeight.w700,
@@ -1675,7 +1683,7 @@ class _BuildOptionRow extends StatelessWidget {
                   if (subtitle != null)
                     Text(
                       subtitle!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 8,
                         color: AppColors.muted,
@@ -1687,7 +1695,7 @@ class _BuildOptionRow extends StatelessWidget {
             const SizedBox(width: 8),
             Text(
               l10n.formatEgp(totalEgp),
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 9,
                 fontWeight: FontWeight.w700,
@@ -1721,7 +1729,7 @@ class _BuildStat extends StatelessWidget {
           const SizedBox(height: 3),
           Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 12,
               fontWeight: FontWeight.w800,
@@ -1731,7 +1739,7 @@ class _BuildStat extends StatelessWidget {
           const SizedBox(height: 1),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 8,
               fontWeight: FontWeight.w500,
@@ -1792,7 +1800,7 @@ class _BottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.line)),
       ),

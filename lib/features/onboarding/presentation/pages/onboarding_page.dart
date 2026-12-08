@@ -61,7 +61,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       '${_index + 1}',
                       '${onboardingSlides.length}',
                     ),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 11.5,
                       fontWeight: FontWeight.w600,

@@ -22,6 +22,7 @@ import '../../features/laptops/domain/repositories/laptops_repository.dart';
 import '../../features/product/data/datasources/product_data_source.dart';
 import '../../features/product/data/repositories/product_repository_impl.dart';
 import '../../features/product/domain/repositories/product_repository.dart';
+import '../../features/saved_builds/data/saved_build_repository.dart';
 import '../storage/app_preferences.dart';
 
 /// Composition root.
@@ -40,6 +41,7 @@ class AppDependencies {
     required this.finderRepository,
     required this.authRepository,
     required this.preferences,
+    required this.savedBuildRepository,
   });
 
   final HomeRepository homeRepository;
@@ -51,6 +53,7 @@ class AppDependencies {
   final FinderRepository finderRepository;
   final AuthRepository authRepository;
   final AppPreferences preferences;
+  final SavedBuildRepository savedBuildRepository;
 
   factory AppDependencies.mock({
     AuthRepository? authRepository,
@@ -58,6 +61,12 @@ class AppDependencies {
   }) {
     final laptopsRepository = LaptopsRepositoryImpl(LaptopsMockDataSource());
     final builderRepository = BuilderRepositoryImpl(BuilderMockDataSource());
+    final savedBuildStorage = <String, String>{};
+    final savedBuildRepository = SavedBuildRepository(
+      tokenProvider: () async => null,
+      readPreference: (key) async => savedBuildStorage[key],
+      writePreference: (key, value) async => savedBuildStorage[key] = value,
+    );
 
     return AppDependencies(
       homeRepository: HomeRepositoryImpl(HomeMockDataSource()),
@@ -74,6 +83,7 @@ class AppDependencies {
       preferences:
           preferences ??
           InMemoryAppPreferences(onboardingComplete: true, guest: true),
+      savedBuildRepository: savedBuildRepository,
     );
   }
 
@@ -105,6 +115,7 @@ class AppDependencies {
       ),
       authRepository: authRepository ?? const UnavailableAuthRepository(),
       preferences: preferences ?? SharedPreferencesAppPreferences(),
+      savedBuildRepository: SavedBuildRepository(),
     );
   }
 }

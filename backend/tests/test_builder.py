@@ -1,8 +1,10 @@
 """M4 PC builder tests: deterministic rules, validation, optimizer, saved builds."""
 
+import math
 from dataclasses import dataclass
 from decimal import Decimal
 
+import pytest
 from httpx import AsyncClient
 from sqlalchemy import select
 
@@ -14,6 +16,7 @@ from app.schemas.builder import BuildGpuPreference, BuildPriority, BuildUseCase
 from app.services.builder import (
     PricedComponent,
     _performance,
+    _prune,
     _score,
     _select_candidates,
     _upgradeability,
@@ -322,9 +325,7 @@ def test_optimizer_enforces_capacity_gpu_and_integrated_graphics_preferences() -
     assert integrated[0].compatibility.complete
     assert all(item.product.category != ProductCategory.GPU for item in integrated[0].components)
     ram = next(
-        item
-        for item in integrated[0].components
-        if item.product.category == ProductCategory.RAM
+        item for item in integrated[0].components if item.product.category == ProductCategory.RAM
     )
     assert ram.product.specs["capacity_gb"] == 8
     storage = next(
@@ -346,6 +347,37 @@ def test_optimizer_enforces_capacity_gpu_and_integrated_graphics_preferences() -
         ram_gb=64,
     )
     assert too_much_memory == []
+
+    closest_memory = optimize_from_components(
+        [
+            *parts,
+            PricedComponent(
+                FakePart(
+                    60,
+                    ProductCategory.RAM,
+                    "Corsair",
+                    "96GB",
+                    "Corsair 96GB DDR5",
+                    {"type": "DDR5", "capacity_gb": 96},
+                ),
+                Decimal("6000"),
+            ),
+        ],
+        budget_egp=Decimal("50000"),
+        use_case=BuildUseCase.GAMING,
+        ram_gb=128,
+    )
+    assert len(closest_memory) == 1
+    assert closest_memory[0].compatible
+    selected_ram = next(
+        item
+        for item in closest_memory[0].components
+        if item.product.category == ProductCategory.RAM
+    )
+    assert selected_ram.product.specs["capacity_gb"] == 96
+    assert any(
+        issue.code == "RAM_CAPACITY_FALLBACK" for issue in closest_memory[0].compatibility.issues
+    )
 
     exact_512_storage = optimize_from_components(
         parts,
@@ -382,19 +414,18 @@ def test_optimizer_enforces_capacity_gpu_and_integrated_graphics_preferences() -
     )
     assert amd_only == []
 
-    no_igpu = [
-        item
-        for item in parts
-        if item.product.category != ProductCategory.GPU
-    ]
+    no_igpu = [item for item in parts if item.product.category != ProductCategory.GPU]
     cpu = no_igpu[0].product
     cpu.specs = {"socket": "AM5", "tdp": 65, "memory": "DDR5", "integrated_graphics": False}
-    assert optimize_from_components(
-        no_igpu,
-        budget_egp=Decimal("50000"),
-        use_case=BuildUseCase.GAMING,
-        gpu_preference=BuildGpuPreference.INTEGRATED,
-    ) == []
+    assert (
+        optimize_from_components(
+            no_igpu,
+            budget_egp=Decimal("50000"),
+            use_case=BuildUseCase.GAMING,
+            gpu_preference=BuildGpuPreference.INTEGRATED,
+        )
+        == []
+    )
 
 
 def test_upgradeability_priority_scores_measured_motherboard_headroom() -> None:
@@ -456,7 +487,7 @@ def test_desktop_ranking_priorities_change_scores() -> None:
             "AMD",
             "Efficient",
             "8-core efficient CPU",
-            {"cores": 8, "tdp": 65},
+            {"cores": 8, "tdp": 65, "boost_clock_ghz": 4.5},
         ),
         Decimal("10000"),
     )
@@ -467,13 +498,24 @@ def test_desktop_ranking_priorities_change_scores() -> None:
             "AMD",
             "High power",
             "8-core high-power CPU",
-            {"cores": 8, "tdp": 170},
+            {"cores": 8, "tdp": 170, "boost_clock_ghz": 4.5},
         ),
         Decimal("20000"),
     )
+    faster_cpu = PricedComponent(
+        FakePart(
+            65,
+            ProductCategory.CPU,
+            "AMD",
+            "Faster",
+            "12-core faster CPU",
+            {"cores": 12, "tdp": 120, "boost_clock_ghz": 5.2},
+        ),
+        Decimal("15000"),
+    )
 
     assert _score(
-        [high_power_cpu],
+        [faster_cpu],
         BuildUseCase.GAMING,
         BuildPriority.MAXIMUM_PERFORMANCE,
     ) > _score(
@@ -547,6 +589,73 @@ def test_desktop_usage_changes_cpu_vs_gpu_ranking() -> None:
     ) > _score(gpu_focused, BuildUseCase.ENGINEERING)
 
 
+def test_gaming_rank_prioritizes_gpu_over_excess_cpu_and_ram() -> None:
+    stronger_gpu_build = [
+        PricedComponent(
+            FakePart(74, ProductCategory.GPU, "AMD", "RX 9070 XT", "RX 9070 XT", {"vram": "16GB"}),
+            Decimal("50000"),
+        ),
+        PricedComponent(
+            FakePart(
+                75,
+                ProductCategory.CPU,
+                "AMD",
+                "Ryzen 7",
+                "Ryzen 7 CPU",
+                {"cores": 8, "boost_clock_ghz": 4.6},
+            ),
+            Decimal("10000"),
+        ),
+        PricedComponent(
+            FakePart(76, ProductCategory.RAM, "Test", "16GB", "16GB RAM", {"capacity_gb": 16}),
+            Decimal("3000"),
+        ),
+    ]
+    stronger_cpu_build = [
+        PricedComponent(
+            FakePart(77, ProductCategory.GPU, "NVIDIA", "RTX 5050", "RTX 5050", {"vram": "8GB"}),
+            Decimal("25000"),
+        ),
+        PricedComponent(
+            FakePart(
+                78,
+                ProductCategory.CPU,
+                "Intel",
+                "Core i9",
+                "Core i9 CPU",
+                {"cores": 24, "boost_clock_ghz": 6.0},
+            ),
+            Decimal("25000"),
+        ),
+        PricedComponent(
+            FakePart(79, ProductCategory.RAM, "Test", "64GB", "64GB RAM", {"capacity_gb": 64}),
+            Decimal("30000"),
+        ),
+    ]
+
+    assert _score(stronger_gpu_build, BuildUseCase.GAMING) > _score(
+        stronger_cpu_build,
+        BuildUseCase.GAMING,
+    )
+    assert _score(
+        [
+            PricedComponent(
+                FakePart(80, ProductCategory.RAM, "Test", "32GB", "32GB", {"capacity_gb": 32}),
+                Decimal("1"),
+            )
+        ],
+        BuildUseCase.GAMING,
+    ) == _score(
+        [
+            PricedComponent(
+                FakePart(81, ProductCategory.RAM, "Test", "64GB", "64GB", {"capacity_gb": 64}),
+                Decimal("1"),
+            )
+        ],
+        BuildUseCase.GAMING,
+    )
+
+
 def test_compatibility_flags_every_hard_conflict() -> None:
     report = evaluate_build(list(_parts().values()))
 
@@ -604,7 +713,7 @@ def test_compatibility_infers_motherboard_and_case_form_factors_from_names() -> 
     assert "CASE_FORM_FACTOR_MISMATCH" in {issue.code for issue in atx_report.issues}
 
 
-def test_reference_gpu_power_contributes_to_optimizer_performance() -> None:
+def test_gpu_tier_affects_performance_but_power_draw_does_not() -> None:
     low_tier = FakePart(
         21,
         ProductCategory.GPU,
@@ -621,8 +730,92 @@ def test_reference_gpu_power_contributes_to_optimizer_performance() -> None:
         "RX 9070 XT",
         {"vram": "16GB", "tdp_reference_w": 304},
     )
+    unknown_gpu = FakePart(
+        24,
+        ProductCategory.GPU,
+        "Unknown",
+        "Unrated GPU",
+        "Unrated GPU",
+        {"vram": "16GB"},
+    )
+    high_power_low_tier = FakePart(
+        23,
+        ProductCategory.GPU,
+        "NVIDIA",
+        "RTX 3050",
+        "RTX 3050",
+        {"vram": "6GB", "tdp_reference_w": 600},
+    )
 
     assert _performance(high_tier) > _performance(low_tier)
+    assert _performance(unknown_gpu) < _performance(high_tier)
+    assert _performance(low_tier) == _performance(high_power_low_tier)
+    assert _performance(high_tier) <= 100
+
+
+def test_storage_and_power_supply_scores_cannot_dominate_build_performance() -> None:
+    small_storage = FakePart(
+        24,
+        ProductCategory.STORAGE,
+        "Test",
+        "512GB",
+        "512GB NVMe",
+        {"capacity_gb": 512},
+    )
+    large_storage = FakePart(
+        25,
+        ProductCategory.STORAGE,
+        "Test",
+        "4TB",
+        "4TB NVMe",
+        {"capacity_gb": 4096},
+    )
+    basic_psu = FakePart(26, ProductCategory.PSU, "Test", "650W", "650W", {"wattage": 650})
+    oversized_psu = FakePart(27, ProductCategory.PSU, "Test", "2500W", "2500W", {"wattage": 2500})
+
+    assert 0 <= _performance(small_storage) < _performance(large_storage) <= 100
+    assert _performance(basic_psu) == _performance(oversized_psu) == 0
+
+
+def test_optimizer_pruning_keeps_a_budget_fit_path_for_each_gpu() -> None:
+    fast_gpu = FakePart(800, ProductCategory.GPU, "NVIDIA", "RTX 5090", "RTX 5090", {})
+    modest_gpu = FakePart(801, ProductCategory.GPU, "NVIDIA", "RTX 3050", "RTX 3050", {})
+    modest_cpu = FakePart(802, ProductCategory.CPU, "AMD", "Ryzen 3", "4-core CPU", {"cores": 4})
+    partials = [
+        (
+            (
+                PricedComponent(fast_gpu, Decimal("40000")),
+                PricedComponent(
+                    FakePart(
+                        900 + index,
+                        ProductCategory.CPU,
+                        "AMD",
+                        "Ryzen 9",
+                        "16-core CPU",
+                        {"cores": 16},
+                    ),
+                    Decimal("10000"),
+                ),
+            ),
+            Decimal("50000") + index,
+        )
+        for index in range(160)
+    ]
+    partials.append(
+        (
+            (
+                PricedComponent(modest_gpu, Decimal("16000")),
+                PricedComponent(modest_cpu, Decimal("74000")),
+            ),
+            Decimal("90000"),
+        )
+    )
+
+    retained = _prune(partials, BuildUseCase.GAMING, 160)
+
+    assert any(
+        component.product.id == modest_gpu.id for partial, _ in retained for component in partial
+    )
 
 
 def test_candidate_selection_keeps_high_performance_gpu_options() -> None:
@@ -777,6 +970,217 @@ async def test_optimize_returns_builds_within_budget(client: AsyncClient, seeded
     )
     assert impossible.status_code == 200
     assert impossible.json()["builds"] == []
+
+
+@pytest.mark.parametrize("use_case", list(BuildUseCase))
+@pytest.mark.parametrize("priority", list(BuildPriority))
+async def test_optimizer_builds_are_complete_compatible_and_ranked(
+    client: AsyncClient,
+    seeded: None,
+    use_case: BuildUseCase,
+    priority: BuildPriority,
+) -> None:
+    budget = Decimal("100000")
+    response = await client.post(
+        "/api/v1/builder/optimize",
+        json={
+            "budget_egp": str(budget),
+            "use_case": use_case.value,
+            "priority": priority.value,
+            "max_results": 3,
+        },
+    )
+    assert response.status_code == 200, response.text
+    builds = response.json()["builds"]
+    assert len(builds) <= 3
+
+    rank_keys = []
+    for build in builds:
+        assert build["compatible"] is True
+        assert build["complete"] is True
+        assert math.isfinite(build["score"])
+        total = Decimal(build["total_egp"])
+        component_total = sum(
+            (Decimal(part["price_egp"]) for part in build["components"]),
+            start=Decimal("0"),
+        )
+        assert total == component_total
+        assert {part["category"] for part in build["components"]} == {
+            "cpu",
+            "motherboard",
+            "ram",
+            "gpu",
+            "storage",
+            "case",
+            "cooler",
+            "psu",
+        }
+        rank_keys.append((-build["score"], total))
+
+    assert rank_keys == sorted(rank_keys)
+    if builds and any(Decimal(build["total_egp"]) <= budget for build in builds):
+        assert all(Decimal(build["total_egp"]) <= budget for build in builds)
+    else:
+        assert all(Decimal(build["total_egp"]) <= budget * Decimal("1.20") for build in builds)
+
+
+def test_optimizer_selects_performance_over_excess_storage_and_psu() -> None:
+    specifications = [
+        (
+            FakePart(
+                100,
+                ProductCategory.CPU,
+                "AMD",
+                "Ryzen 7",
+                "Ryzen 7 CPU",
+                {
+                    "socket": "AM5",
+                    "memory": "DDR5",
+                    "cores": 8,
+                    "boost_clock_ghz": 5.0,
+                    "tdp": 120,
+                },
+            ),
+            "10000",
+        ),
+        (
+            FakePart(
+                101,
+                ProductCategory.MOTHERBOARD,
+                "Test",
+                "AM5 ATX",
+                "AM5 ATX motherboard",
+                {
+                    "socket": "AM5",
+                    "memory": "DDR5",
+                    "form_factor": "ATX",
+                    "m2_slots": 2,
+                },
+            ),
+            "8000",
+        ),
+        (
+            FakePart(
+                102,
+                ProductCategory.RAM,
+                "Test",
+                "32GB DDR5",
+                "32GB DDR5",
+                {"type": "DDR5", "capacity_gb": 32},
+            ),
+            "5000",
+        ),
+        (
+            FakePart(
+                103,
+                ProductCategory.GPU,
+                "NVIDIA",
+                "RTX 3050",
+                "RTX 3050",
+                {"vram": "6GB", "tdp": 70, "minimum_psu_w": 450, "length_mm": 220},
+            ),
+            "20000",
+        ),
+        (
+            FakePart(
+                104,
+                ProductCategory.GPU,
+                "NVIDIA",
+                "RTX 5070",
+                "RTX 5070",
+                {"vram": "12GB", "tdp": 250, "minimum_psu_w": 650, "length_mm": 300},
+            ),
+            "40000",
+        ),
+        *[
+            (
+                FakePart(
+                    105 + index,
+                    ProductCategory.STORAGE,
+                    "Test",
+                    f"{capacity}GB",
+                    f"{capacity}GB NVMe",
+                    {"interface": "NVMe", "capacity_gb": capacity},
+                ),
+                price,
+            )
+            for index, (capacity, price) in enumerate(((1024, "5000"), (4096, "25000")))
+        ],
+        (
+            FakePart(
+                107,
+                ProductCategory.CASE,
+                "Test",
+                "ATX",
+                "ATX case",
+                {
+                    "supported_form_factors": ["ATX"],
+                    "max_gpu_mm": 380,
+                    "max_cooler_mm": 165,
+                },
+            ),
+            "5000",
+        ),
+        (
+            FakePart(
+                108,
+                ProductCategory.COOLER,
+                "Test",
+                "AM5 cooler",
+                "AM5 cooler",
+                {"sockets": "AM5", "height_mm": 150, "tdp_rating": 200},
+            ),
+            "2000",
+        ),
+        *[
+            (
+                FakePart(
+                    109 + index,
+                    ProductCategory.PSU,
+                    "Test",
+                    f"{wattage}W",
+                    f"{wattage}W PSU",
+                    {"wattage": wattage},
+                ),
+                price,
+            )
+            for index, (wattage, price) in enumerate(((750, "6000"), (2500, "29000")))
+        ],
+    ]
+    components = [
+        PricedComponent(product=product, price_egp=Decimal(price))
+        for product, price in specifications
+    ]
+
+    builds = optimize_from_components(
+        components,
+        budget_egp=Decimal("100000"),
+        use_case=BuildUseCase.GAMING,
+        max_results=5,
+    )
+
+    assert builds
+    assert all(build.compatible and build.compatibility.complete for build in builds)
+    assert all(build.total_egp <= Decimal("100000") for build in builds)
+    top = builds[0]
+    chosen_gpu = next(
+        component.product
+        for component in top.components
+        if component.product.category == ProductCategory.GPU
+    )
+    chosen_storage = next(
+        component.product
+        for component in top.components
+        if component.product.category == ProductCategory.STORAGE
+    )
+    chosen_psu = next(
+        component.product
+        for component in top.components
+        if component.product.category == ProductCategory.PSU
+    )
+    assert chosen_gpu.model == "RTX 5070"
+    assert chosen_storage.specs["capacity_gb"] == 1024
+    assert chosen_psu.specs["wattage"] == 750
 
 
 async def test_saved_build_crud_and_ownership(

@@ -22,9 +22,8 @@ class HomeMockDataSource implements HomeDataSource {
       deals: deals,
       laptops: laptops,
       trending: trending,
-      updatedAt: 'منذ 12 دقيقة',
       trackedOffers: 12480,
-      verifiedStores: 6,
+      activeStores: 6,
     );
   }
 }
@@ -69,12 +68,11 @@ class HomeApiDataSource implements HomeDataSource {
       deals: deals,
       laptops: laptops.take(3).toList(growable: false),
       trending: trending.take(4).toList(growable: false),
-      updatedAt: 'الآن',
       trackedOffers: products.fold<int>(
         0,
         (sum, product) => sum + product.stores,
       ),
-      verifiedStores: merchants,
+      activeStores: merchants,
     );
   }
 }

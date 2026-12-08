@@ -4,14 +4,19 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/app_routes.dart';
+import '../../../../core/domain/entities/product_category.dart';
 import '../../../../core/presentation/load_status.dart';
 import '../../../../core/presentation/widgets/app_buttons.dart';
+import '../../../../core/presentation/widgets/app_snack.dart';
 import '../../../../core/presentation/widgets/empty_state.dart';
 import '../../../../core/presentation/widgets/page_top_bar.dart';
+import '../../../../core/presentation/widgets/profile_avatar.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../navigation/presentation/cubit/navigation_cubit.dart';
+import '../../../navigation/presentation/widgets/app_bottom_nav.dart';
+import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../bloc/catalog_bloc.dart';
 import '../bloc/catalog_event.dart';
 import '../bloc/catalog_state.dart';
@@ -28,6 +33,8 @@ class CatalogPage extends StatefulWidget {
 class _CatalogPageState extends State<CatalogPage> {
   late final TextEditingController _searchController;
   final _productsScrollController = ScrollController();
+  ProductCategory? _lastSelectedCategory;
+  late String _lastQuery;
   StreamSubscription<int>? _reselectionSubscription;
 
   @override
@@ -36,6 +43,8 @@ class _CatalogPageState extends State<CatalogPage> {
     _searchController = TextEditingController(
       text: context.read<CatalogBloc>().state.query,
     );
+    _lastSelectedCategory = context.read<CatalogBloc>().state.category;
+    _lastQuery = context.read<CatalogBloc>().state.query;
     _reselectionSubscription = context
         .read<NavigationCubit>()
         .reselectedTabs
@@ -64,20 +73,46 @@ class _CatalogPageState extends State<CatalogPage> {
       );
     }
     if (!mounted) return;
-    context.read<CatalogBloc>().add(const CatalogStarted());
+    await _reloadCatalog();
+  }
+
+  Future<void> _reloadCatalog() async {
+    if (!mounted) return;
+    await context.read<CatalogBloc>().refresh();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final photoUrl = context.select(
+      (AuthBloc bloc) => bloc.state.user?.photoUrl,
+    );
     return BlocListener<CatalogBloc, CatalogState>(
-      listenWhen: (previous, current) => previous.query != current.query,
+      listenWhen: (previous, current) =>
+          previous.query != current.query ||
+          previous.category != current.category ||
+          previous.errorMessage != current.errorMessage,
       listener: (context, state) {
+        if (state.errorMessage == 'catalogLoadFailed') {
+          AppSnack.show(
+            context,
+            l10n.catalogLoadFailed,
+            icon: Icons.error_outline_rounded,
+          );
+        }
+        final categoryChanged = state.category != _lastSelectedCategory;
+        final queryChanged = state.query != _lastQuery;
+        _lastSelectedCategory = state.category;
+        _lastQuery = state.query;
         if (_searchController.text != state.query) {
           _searchController.value = TextEditingValue(
             text: state.query,
             selection: TextSelection.collapsed(offset: state.query.length),
           );
+        }
+        if ((categoryChanged || queryChanged) &&
+            _productsScrollController.hasClients) {
+          _productsScrollController.jumpTo(0);
         }
       },
       child: Scaffold(
@@ -93,10 +128,13 @@ class _CatalogPageState extends State<CatalogPage> {
                   badge: '3',
                   onTap: () => Navigator.of(context).push(AppRoutes.alerts()),
                 ),
-                CircleIconButton(
-                  icon: Icons.refresh_rounded,
-                  tooltip: l10n.refresh,
-                  onTap: _refreshFromTop,
+                ProfileAvatarButton(
+                  key: const ValueKey('store-profile-avatar'),
+                  photoUrl: photoUrl,
+                  tooltip: l10n.accountTitle,
+                  onTap: () => context.read<NavigationCubit>().select(
+                    NavigationCubit.accountTab,
+                  ),
                 ),
               ],
             ),
@@ -115,7 +153,7 @@ class _CatalogPageState extends State<CatalogPage> {
                           onChanged: (query) => context.read<CatalogBloc>().add(
                             CatalogQueryChanged(query),
                           ),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
@@ -190,7 +228,7 @@ class _CatalogPageState extends State<CatalogPage> {
                               l10n.productsCount(
                                 '${state.visibleProducts.length}',
                               ),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: AppTheme.fontFamily,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
@@ -224,13 +262,27 @@ class _CatalogPageState extends State<CatalogPage> {
                       ),
                       Expanded(
                         child: state.visibleProducts.isEmpty
-                            ? EmptyState(
-                                icon: Icons.search_off_rounded,
-                                title: l10n.noProductsFound,
-                                message: l10n.tryDifferentSearch,
-                                actionLabel: l10n.clearFilters,
-                                onAction: () => context.read<CatalogBloc>().add(
-                                  const CatalogFiltersCleared(),
+                            ? RefreshIndicator(
+                                onRefresh: _reloadCatalog,
+                                child: ListView(
+                                  physics:
+                                      const AlwaysScrollableScrollPhysics(),
+                                  children: [
+                                    SizedBox(
+                                      height:
+                                          MediaQuery.sizeOf(context).height *
+                                          0.45,
+                                      child: EmptyState(
+                                        icon: Icons.search_off_rounded,
+                                        title: l10n.noProductsFound,
+                                        message: l10n.tryDifferentSearch,
+                                        actionLabel: l10n.clearFilters,
+                                        onAction: () => context
+                                            .read<CatalogBloc>()
+                                            .add(const CatalogFiltersCleared()),
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               )
                             : LayoutBuilder(
@@ -240,31 +292,39 @@ class _CatalogPageState extends State<CatalogPage> {
                                       : constraints.maxWidth > 720
                                       ? 3
                                       : 2;
-                                  return GridView.builder(
-                                    controller: _productsScrollController,
-                                    padding: const EdgeInsets.fromLTRB(
-                                      20,
-                                      0,
-                                      20,
-                                      24,
+                                  return RefreshIndicator(
+                                    onRefresh: _reloadCatalog,
+                                    child: GridView.builder(
+                                      controller: _productsScrollController,
+                                      physics:
+                                          const AlwaysScrollableScrollPhysics(),
+                                      padding: EdgeInsets.fromLTRB(
+                                        20,
+                                        0,
+                                        20,
+                                        24 +
+                                            MediaQuery.viewPaddingOf(context)
+                                                .bottom +
+                                            AppBottomNav.reservedContentHeight,
+                                      ),
+                                      gridDelegate:
+                                          SliverGridDelegateWithFixedCrossAxisCount(
+                                            crossAxisCount: columns,
+                                            crossAxisSpacing: 12,
+                                            mainAxisSpacing: 14,
+                                            mainAxisExtent: 290,
+                                          ),
+                                      itemCount: state.visibleProducts.length,
+                                      itemBuilder: (context, index) {
+                                        final product =
+                                            state.visibleProducts[index];
+                                        return ProductCard(
+                                          product: product,
+                                          onTap: () => Navigator.of(context)
+                                              .push(AppRoutes.product(product)),
+                                        );
+                                      },
                                     ),
-                                    gridDelegate:
-                                        SliverGridDelegateWithFixedCrossAxisCount(
-                                          crossAxisCount: columns,
-                                          crossAxisSpacing: 12,
-                                          mainAxisSpacing: 14,
-                                          mainAxisExtent: 290,
-                                        ),
-                                    itemCount: state.visibleProducts.length,
-                                    itemBuilder: (context, index) {
-                                      final product =
-                                          state.visibleProducts[index];
-                                      return ProductCard(
-                                        product: product,
-                                        onTap: () => Navigator.of(context)
-                                            .push(AppRoutes.product(product)),
-                                      );
-                                    },
                                   );
                                 },
                               ),
@@ -287,7 +347,7 @@ class _CatalogPageState extends State<CatalogPage> {
       builder: (sheetContext) {
         return Container(
           padding: const EdgeInsets.fromLTRB(20, 10, 20, 24),
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),

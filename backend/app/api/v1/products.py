@@ -29,7 +29,9 @@ async def list_products(
     merchant: str | None = Query(default=None, description="Merchant key"),
     in_stock: bool | None = Query(
         default=None,
-        description="true = at least one in-stock offer, false = no in-stock offers",
+        description=(
+            "true/default = at least one fresh eligible offer, false = no fresh eligible offers"
+        ),
     ),
     socket: str | None = Query(
         default=None, max_length=64, description="CPU socket facet, e.g. AM5"

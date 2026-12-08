@@ -8,21 +8,23 @@ class BrandWordmark extends StatelessWidget {
   const BrandWordmark({
     super.key,
     this.size = 24,
-    this.color = AppColors.ink,
+    this.color,
     this.tagline = true,
-    this.taglineColor = AppColors.muted,
+    this.taglineColor,
     this.alignment = CrossAxisAlignment.end,
   });
 
   final double size;
-  final Color color;
+  final Color? color;
   final bool tagline;
-  final Color taglineColor;
+  final Color? taglineColor;
   final CrossAxisAlignment alignment;
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final wordmarkColor = color ?? AppColors.ink;
+    final resolvedTaglineColor = taglineColor ?? AppColors.muted;
     return Column(
       crossAxisAlignment: alignment,
       mainAxisSize: MainAxisSize.min,
@@ -38,7 +40,7 @@ class BrandWordmark extends StatelessWidget {
                 fontSize: size,
                 height: 1.1,
                 fontWeight: FontWeight.w800,
-                color: color,
+                color: wordmarkColor,
                 letterSpacing: -0.4,
               ),
             ),
@@ -47,7 +49,7 @@ class BrandWordmark extends StatelessWidget {
               width: size * 0.22,
               height: size * 0.22,
               margin: EdgeInsets.only(top: size * 0.08),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.accent,
                 shape: BoxShape.circle,
               ),
@@ -63,7 +65,7 @@ class BrandWordmark extends StatelessWidget {
               fontSize: size * 0.36,
               height: 1.4,
               fontWeight: FontWeight.w600,
-              color: taglineColor,
+              color: resolvedTaglineColor,
             ),
           ),
         ],

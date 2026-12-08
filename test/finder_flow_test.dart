@@ -103,6 +103,7 @@ void main() {
             brand: 'Lenovo',
             priceEgp: 55999,
             score: 88,
+            specCoverage: 0.6,
             merchantKey: 'sigma',
             specs: ['RTX 4060', '16GB RAM'],
             reasons: ['أداء قوي مقابل السعر'],
@@ -150,7 +151,7 @@ void main() {
     expect(find.text('ترشيحاتك'), findsOneWidget);
     expect(find.text('Lenovo LOQ 15IRX9'), findsOneWidget);
     expect(find.text('الاختيار الأول'), findsOneWidget);
-    expect(find.text('تطابق 88%'), findsOneWidget);
+    expect(find.text('درجة الملاءمة 88/100'), findsOneWidget);
     expect(find.textContaining('الترشيحات مباشرة من خادم'), findsOneWidget);
   });
 
@@ -168,6 +169,7 @@ void main() {
               brand: 'Lenovo',
               priceEgp: 55999,
               score: 88,
+              specCoverage: 0.6,
               merchantKey: 'sigma',
               specs: ['RTX 4060', '16GB RAM'],
               reasons: ['Strong performance for the price'],
@@ -191,7 +193,10 @@ void main() {
     expect(find.text('Your request'), findsOneWidget);
     expect(find.text('Top laptop picks'), findsOneWidget);
     expect(find.text('Top choice'), findsOneWidget);
-    expect(find.text('88% match'), findsOneWidget);
+    expect(find.text('Fit score 88/100'), findsOneWidget);
+    expect(find.text('Scored specs 60%'), findsOneWidget);
+    expect(find.byTooltip('Back'), findsNothing);
+    expect(find.byTooltip('Edit requirements'), findsOneWidget);
   });
 
   testWidgets('finder bloc failures are shown in the selected language', (
@@ -322,6 +327,9 @@ void main() {
     expect(find.text('Intel Core i5-13400F'), findsOneWidget);
     expect(find.text('RTX 4060 8GB'), findsOneWidget);
     expect(find.text('متوافقة'), findsOneWidget);
+    expect(find.text('حالة التجميعة'), findsOneWidget);
+    expect(find.text('مكتملة'), findsOneWidget);
+    expect(find.text('100%'), findsNothing);
     expect(find.textContaining('65,000'), findsOneWidget);
     expect(find.textContaining('95,000'), findsOneWidget);
 

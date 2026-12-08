@@ -117,8 +117,7 @@ void main() {
       );
       expect(feed.trending.first.id, 'ram-16');
       expect(feed.trackedOffers, 16);
-      expect(feed.verifiedStores, 4);
-      expect(feed.updatedAt, 'الآن');
+      expect(feed.activeStores, 4);
     });
   });
 
@@ -134,7 +133,7 @@ void main() {
       expect(feed.deals, isNotEmpty);
       expect(feed.laptops, isNotEmpty);
       expect(feed.trending, isNotEmpty);
-      expect(feed.verifiedStores, 6);
+      expect(feed.activeStores, 6);
     });
   });
 }

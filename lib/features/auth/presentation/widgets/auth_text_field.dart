@@ -47,7 +47,7 @@ class AuthTextField extends StatelessWidget {
       autofillHints: autofillHints,
       onChanged: onChanged,
       onFieldSubmitted: onFieldSubmitted,
-      style: const TextStyle(
+      style: TextStyle(
         fontFamily: AppTheme.fontFamily,
         fontSize: 13.5,
         fontWeight: FontWeight.w600,
@@ -58,7 +58,7 @@ class AuthTextField extends StatelessWidget {
         hintText: hint,
         prefixIcon: Icon(icon, size: 19),
         suffixIcon: suffix,
-        labelStyle: const TextStyle(
+        labelStyle: TextStyle(
           fontFamily: AppTheme.fontFamily,
           fontSize: 12,
           fontWeight: FontWeight.w600,

@@ -1395,6 +1395,24 @@ abstract class AppLocalizations {
   /// **'Part compatibility'**
   String get partsCompatibility;
 
+  /// No description provided for @recommendedReplacement.
+  ///
+  /// In en, this message translates to:
+  /// **'Recommended compatible replacement'**
+  String get recommendedReplacement;
+
+  /// No description provided for @replacePart.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace selected part'**
+  String get replacePart;
+
+  /// No description provided for @replacementApplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Part replaced with the compatible recommendation.'**
+  String get replacementApplied;
+
   /// No description provided for @allPartsCompatible.
   ///
   /// In en, this message translates to:
@@ -1533,12 +1551,6 @@ abstract class AppLocalizations {
   /// **'Track the last 30 days'**
   String get trackLast30Days;
 
-  /// No description provided for @priceHistoryOnProduct.
-  ///
-  /// In en, this message translates to:
-  /// **'Price history is available on each product page'**
-  String get priceHistoryOnProduct;
-
   /// No description provided for @accountEditUnavailable.
   ///
   /// In en, this message translates to:
@@ -1593,12 +1605,6 @@ abstract class AppLocalizations {
   /// **'Email account'**
   String get emailAccount;
 
-  /// No description provided for @settingsUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Settings are available in the full version'**
-  String get settingsUnavailable;
-
   /// No description provided for @guest.
   ///
   /// In en, this message translates to:
@@ -1640,18 +1646,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Sign in to keep your builds and alerts with you.'**
   String get saveWorkDescription;
-
-  /// No description provided for @savedBuildExample.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved gaming build'**
-  String get savedBuildExample;
-
-  /// No description provided for @savedBuildEdited.
-  ///
-  /// In en, this message translates to:
-  /// **'Edited yesterday · 6 of 8 parts'**
-  String get savedBuildEdited;
 
   /// No description provided for @openBuild.
   ///
@@ -2587,12 +2581,6 @@ abstract class AppLocalizations {
   /// **'Smart build assistant'**
   String get smartBuildAssistant;
 
-  /// No description provided for @saveUpToAmount.
-  ///
-  /// In en, this message translates to:
-  /// **'Save up to {amount}'**
-  String saveUpToAmount(String amount);
-
   /// No description provided for @buildWithinBudget.
   ///
   /// In en, this message translates to:
@@ -2604,12 +2592,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Set your budget and needs, and we\'ll choose compatible parts at the best prices in Egypt.'**
   String get buildHeroDescription;
-
-  /// No description provided for @todayUsdRate.
-  ///
-  /// In en, this message translates to:
-  /// **'USD today: EGP 49.20'**
-  String get todayUsdRate;
 
   /// No description provided for @laptopsForGamingBudget.
   ///
@@ -2629,11 +2611,11 @@ abstract class AppLocalizations {
   /// **'Every price has a source and verified update time. We never present an outdated price as live.'**
   String get livePriceDisclaimer;
 
-  /// No description provided for @verified.
+  /// No description provided for @activeStores.
   ///
   /// In en, this message translates to:
-  /// **'Verified'**
-  String get verified;
+  /// **'Active stores'**
+  String get activeStores;
 
   /// No description provided for @trackedOffer.
   ///
@@ -2737,17 +2719,17 @@ abstract class AppLocalizations {
   /// **'All alerts are delivered through notifications.'**
   String get alertsNotificationsInfo;
 
-  /// No description provided for @reviewingPricesEvery15Minutes.
+  /// No description provided for @priceMonitoringDescription.
   ///
   /// In en, this message translates to:
-  /// **'Prices are checked every 15 minutes at trusted stores. You\'ll be notified as soon as the price reaches your target.'**
-  String get reviewingPricesEvery15Minutes;
+  /// **'We check prices on a schedule and notify you when they reach your target.'**
+  String get priceMonitoringDescription;
 
-  /// No description provided for @smartMonitoringAroundClock.
+  /// No description provided for @priceMonitoringTitle.
   ///
   /// In en, this message translates to:
-  /// **'Smart price monitoring, around the clock'**
-  String get smartMonitoringAroundClock;
+  /// **'Price tracking and alerts'**
+  String get priceMonitoringTitle;
 
   /// No description provided for @allAlertsEnabledBadge.
   ///
@@ -2772,12 +2754,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tracked product'**
   String get trackedProduct;
-
-  /// No description provided for @potentialSavings.
-  ///
-  /// In en, this message translates to:
-  /// **'Potential savings (EGP)'**
-  String get potentialSavings;
 
   /// No description provided for @allAlertsWorkingMessage.
   ///
@@ -2944,8 +2920,32 @@ abstract class AppLocalizations {
   /// No description provided for @matchPercent.
   ///
   /// In en, this message translates to:
-  /// **'{percent}% match'**
+  /// **'Fit score {percent}/100'**
   String matchPercent(String percent);
+
+  /// No description provided for @finderSpecCoverage.
+  ///
+  /// In en, this message translates to:
+  /// **'Scored specs {percent}%'**
+  String finderSpecCoverage(String percent);
+
+  /// No description provided for @finderBuildStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'Build status'**
+  String get finderBuildStatus;
+
+  /// No description provided for @finderBuildComplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Complete'**
+  String get finderBuildComplete;
+
+  /// No description provided for @finderBuildIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'Incomplete'**
+  String get finderBuildIncomplete;
 
   /// No description provided for @imported.
   ///
@@ -2980,7 +2980,7 @@ abstract class AppLocalizations {
   /// No description provided for @laptopScoringExplanation.
   ///
   /// In en, this message translates to:
-  /// **'Based on performance, local availability, and value for your budget.'**
+  /// **'A rule-based score from available specs, not a probability of suitability. Missing specs reduce confidence.'**
   String get laptopScoringExplanation;
 
   /// No description provided for @whyThisLaptop.
@@ -3865,6 +3865,12 @@ abstract class AppLocalizations {
   /// **'Processor or motherboard socket details are missing, so compatibility could not be verified.'**
   String get finderIssueCpuSocketUnknown;
 
+  /// No description provided for @finderIssueRamCapacityFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'The requested RAM capacity is unavailable; using the closest available size.'**
+  String get finderIssueRamCapacityFallback;
+
   /// No description provided for @finderIssueRamTypeMismatch.
   ///
   /// In en, this message translates to:
@@ -4122,18 +4128,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{count} months ago'**
   String monthsAgo(String count);
-
-  /// No description provided for @savedBuildSampleTitle.
-  ///
-  /// In en, this message translates to:
-  /// **'Saved gaming build'**
-  String get savedBuildSampleTitle;
-
-  /// No description provided for @savedBuildSampleDetails.
-  ///
-  /// In en, this message translates to:
-  /// **'Edited yesterday · 6 of 8 parts'**
-  String get savedBuildSampleDetails;
 
   /// No description provided for @openSavedBuild.
   ///

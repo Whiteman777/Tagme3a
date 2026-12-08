@@ -69,7 +69,7 @@ class LaptopRecommendationCard extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           if (rank == 1) ...[
-                            const Icon(
+                            Icon(
                               Icons.emoji_events_rounded,
                               size: 12,
                               color: AppColors.ink,
@@ -78,7 +78,7 @@ class LaptopRecommendationCard extends StatelessWidget {
                           ],
                           Text(
                             rank == 1 ? l10n.bestChoice : '#$rank',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 8.5,
                               fontWeight: FontWeight.w800,
@@ -108,7 +108,7 @@ class LaptopRecommendationCard extends StatelessWidget {
                       width: 112,
                       height: 106,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF7F8FC),
+                        color: AppColors.surface,
                         borderRadius: BorderRadius.circular(16),
                         border: Border.all(color: AppColors.line),
                       ),
@@ -137,7 +137,7 @@ class LaptopRecommendationCard extends StatelessWidget {
                             laptop.name,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 14,
                               height: 1.35,
@@ -157,7 +157,7 @@ class LaptopRecommendationCard extends StatelessWidget {
                                 const SizedBox(width: 2),
                                 Text(
                                   laptop.rating.toStringAsFixed(1),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontFamily: AppTheme.fontFamily,
                                     fontSize: 9,
                                     fontWeight: FontWeight.w700,
@@ -201,7 +201,7 @@ class LaptopRecommendationCard extends StatelessWidget {
                             children: [
                               Text(
                                 l10n.formatEgp(laptop.price),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 16,
                                   fontWeight: FontWeight.w800,
@@ -212,7 +212,7 @@ class LaptopRecommendationCard extends StatelessWidget {
                                 const SizedBox(width: 5),
                                 Text(
                                   l10n.formatEgp(laptop.oldPrice!),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontFamily: AppTheme.fontFamily,
                                     fontSize: 8.5,
                                     fontWeight: FontWeight.w500,
@@ -244,13 +244,13 @@ class LaptopRecommendationCard extends StatelessWidget {
                           vertical: 4,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF7F8FC),
+                          color: AppColors.softBlue,
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: AppColors.line),
                         ),
                         child: Text(
                           spec,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 8,
                             fontWeight: FontWeight.w600,
@@ -297,7 +297,7 @@ class LaptopRecommendationCard extends StatelessWidget {
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 9,
                             height: 1.5,

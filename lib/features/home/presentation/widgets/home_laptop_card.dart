@@ -45,7 +45,7 @@ class HomeLaptopCard extends StatelessWidget {
                     product.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 13,
                       height: 1.35,
@@ -58,7 +58,7 @@ class HomeLaptopCard extends StatelessWidget {
                     l10n.localizedProductTagline(product.tagline),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 9,
                       fontWeight: FontWeight.w500,
@@ -70,7 +70,7 @@ class HomeLaptopCard extends StatelessWidget {
                     children: [
                       PriceText(value: product.price, size: 15.5),
                       const SizedBox(width: 8),
-                      const Icon(
+                      Icon(
                         Icons.storefront_outlined,
                         size: 12,
                         color: AppColors.muted,
@@ -78,7 +78,7 @@ class HomeLaptopCard extends StatelessWidget {
                       const SizedBox(width: 3),
                       Text(
                         l10n.storesCount(product.stores.toString()),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 8.5,
                           fontWeight: FontWeight.w600,

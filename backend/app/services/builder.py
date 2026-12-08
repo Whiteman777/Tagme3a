@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 import re
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
@@ -30,14 +31,14 @@ from app.services.pricing import rank_offers
 
 USE_CASE_WEIGHTS: dict[BuildUseCase, dict[ProductCategory, float]] = {
     BuildUseCase.GAMING: {
-        ProductCategory.GPU: 0.45,
-        ProductCategory.CPU: 0.25,
-        ProductCategory.RAM: 0.10,
-        ProductCategory.STORAGE: 0.05,
-        ProductCategory.MOTHERBOARD: 0.05,
-        ProductCategory.PSU: 0.05,
-        ProductCategory.CASE: 0.03,
-        ProductCategory.COOLER: 0.02,
+        ProductCategory.GPU: 0.65,
+        ProductCategory.CPU: 0.17,
+        ProductCategory.RAM: 0.08,
+        ProductCategory.STORAGE: 0.04,
+        ProductCategory.MOTHERBOARD: 0.02,
+        ProductCategory.PSU: 0.02,
+        ProductCategory.CASE: 0.01,
+        ProductCategory.COOLER: 0.01,
     },
     BuildUseCase.ENGINEERING: {
         ProductCategory.CPU: 0.35,
@@ -83,6 +84,48 @@ USE_CASE_WEIGHTS: dict[BuildUseCase, dict[ProductCategory, float]] = {
 
 _CANDIDATE_LIMIT = 12
 _BEAM_WIDTH = 160
+_RAM_CAPACITY_FALLBACK_RATIO = Decimal("0.25")
+_GPU_PERFORMANCE_TIERS: tuple[tuple[str, float], ...] = (
+    (r"\bRTX\s*5090\b", 100.0),
+    (r"\bRTX\s*5080\b", 94.0),
+    (r"\bRTX\s*5070\s*TI\b", 88.0),
+    (r"\bRTX\s*5070\b", 82.0),
+    (r"\bRTX\s*5060\s*TI\b", 76.0),
+    (r"\bRTX\s*5060\b", 72.0),
+    (r"\bRTX\s*5050\b", 58.0),
+    (r"\bRTX\s*4090\b", 98.0),
+    (r"\bRTX\s*4080\s*SUPER\b", 94.0),
+    (r"\bRTX\s*4080\b", 92.0),
+    (r"\bRTX\s*4070\s*TI\s*SUPER\b", 90.0),
+    (r"\bRTX\s*4070\s*TI\b", 87.0),
+    (r"\bRTX\s*4070\s*SUPER\b", 85.0),
+    (r"\bRTX\s*4070\b", 82.0),
+    (r"\bRTX\s*4060\s*TI\b", 76.0),
+    (r"\bRTX\s*4060\b", 72.0),
+    (r"\bRTX\s*4050\b", 60.0),
+    (r"\bRTX\s*3080\s*TI\b", 82.0),
+    (r"\bRTX\s*3080\b", 78.0),
+    (r"\bRTX\s*3070\s*TI\b", 74.0),
+    (r"\bRTX\s*3070\b", 72.0),
+    (r"\bRTX\s*3060\b", 62.0),
+    (r"\bRTX\s*3050\s*TI\b", 50.0),
+    (r"\bRTX\s*3050\b", 46.0),
+    (r"\bRX\s*9070\s*XT\b", 92.0),
+    (r"\bRX\s*9070\b", 86.0),
+    (r"\bRX\s*9060\s*XT\b", 76.0),
+    (r"\bRX\s*7900\s*XTX\b", 94.0),
+    (r"\bRX\s*7900\b", 90.0),
+    (r"\bRX\s*7800\b", 82.0),
+    (r"\bRX\s*7700\b", 72.0),
+    (r"\bRX\s*7600\b", 64.0),
+    (r"\bRX\s*6600\b", 54.0),
+)
+_CPU_CORE_TIER_HINTS: tuple[tuple[str, float], ...] = (
+    (r"\bRYZEN\s*9\b|\bCORE\s*(?:ULTRA\s*)?I?9\b", 12.0),
+    (r"\bRYZEN\s*7\b|\bCORE\s*(?:ULTRA\s*)?I?7\b", 8.0),
+    (r"\bRYZEN\s*5\b|\bCORE\s*(?:ULTRA\s*)?I?5\b", 6.0),
+    (r"\bRYZEN\s*3\b|\bCORE\s*(?:ULTRA\s*)?I?3\b", 4.0),
+)
 
 
 @dataclass(frozen=True)
@@ -318,23 +361,57 @@ def _upgradeability(product: ComponentLike) -> float | None:
     return sum(signals) / len(signals) if signals else None
 
 
-def _performance(product: ComponentLike) -> float:
+def _performance(product: ComponentLike, use_case: BuildUseCase | None = None) -> float:
     specs = {str(key).casefold(): value for key, value in (product.specs or {}).items()}
     category = product.category
     if category == ProductCategory.CPU:
-        return (_num(specs.get("cores")) or 0.0) + (_num(specs.get("tdp")) or 0.0) / 1000
+        cores = _num(specs.get("cores"))
+        if cores is None:
+            match = re.search(r"\b(\d+)\s*cores?\b", product.name, re.IGNORECASE)
+            cores = float(match.group(1)) if match else None
+        if cores is None:
+            model_text = f"{product.brand} {product.model} {product.name}"
+            cores = next(
+                (
+                    core_hint
+                    for pattern, core_hint in _CPU_CORE_TIER_HINTS
+                    if re.search(pattern, model_text, re.IGNORECASE)
+                ),
+                None,
+            )
+        boost_clock = _num(specs.get("boost_clock_ghz"))
+        if boost_clock is None:
+            clocks = re.findall(r"(\d+(?:\.\d+)?)\s*GHz", product.name, re.IGNORECASE)
+            boost_clock = max((float(clock) for clock in clocks), default=None)
+        signals = []
+        if cores is not None:
+            signals.append((min(max(cores, 0.0) / 16, 1.0), 0.70))
+        if boost_clock is not None:
+            signals.append((min(max(boost_clock, 0.0) / 6, 1.0), 0.30))
+        weight = sum(signal_weight for _, signal_weight in signals)
+        return (
+            100 * sum(value * signal_weight for value, signal_weight in signals) / weight
+            if weight
+            else 0.0
+        )
     if category == ProductCategory.GPU:
-        gpu_power = _num(specs.get("tdp")) or _num(specs.get("tdp_reference_w")) or 0.0
-        return _capacity(specs.get("vram")) * 10 + gpu_power / 50
+        name = f"{product.brand} {product.model} {product.name}"
+        for pattern, score in _GPU_PERFORMANCE_TIERS:
+            if re.search(pattern, name, re.IGNORECASE):
+                return score
+        vram_gb = _capacity(specs.get("vram"))
+        return min(max(vram_gb / 16, 0.0), 0.60) * 100
     if category == ProductCategory.RAM:
-        return _capacity(specs.get("capacity_gb"))
+        useful_capacity = 32 if use_case == BuildUseCase.GAMING else 64
+        return min(max(_capacity(specs.get("capacity_gb")) / useful_capacity, 0.0), 1.0) * 100
     if category == ProductCategory.STORAGE:
-        return _capacity(specs.get("capacity_gb"))
-    if category == ProductCategory.PSU:
-        return (_num(specs.get("wattage")) or 0.0) / 100
+        capacity_gb = _capacity(specs.get("capacity_gb"))
+        if capacity_gb <= 0:
+            return 0.0
+        return min(max(math.log2(capacity_gb / 128) / 4, 0.0), 1.0) * 100
     if category == ProductCategory.COOLER:
-        return (_num(specs.get("tdp_rating")) or 0.0) / 100
-    return 1.0
+        return min(max((_num(specs.get("tdp_rating")) or 0.0) / 300, 0.0), 1.0) * 100
+    return 0.0
 
 
 def _score(
@@ -355,37 +432,41 @@ def _score(
         for item in components:
             if item.product.category in (ProductCategory.CPU, ProductCategory.GPU):
                 specs = {
-                    str(key).casefold(): value
-                    for key, value in (item.product.specs or {}).items()
+                    str(key).casefold(): value for key, value in (item.product.specs or {}).items()
                 }
                 power = _num(
-                    specs.get("tdp")
-                    or specs.get("tdp_reference_w")
-                    or specs.get("power_draw_w")
+                    specs.get("tdp") or specs.get("tdp_reference_w") or specs.get("power_draw_w")
                 )
                 if power is not None:
                     power_penalty += power / 100
-        return sum(
-            weights.get(item.product.category, 0.0) * _performance(item.product)
-            for item in components
-        ) - power_penalty
+        return (
+            sum(
+                weights.get(item.product.category, 0.0) * _performance(item.product, use_case)
+                for item in components
+            )
+            - power_penalty
+        )
     if priority == BuildPriority.BEST_VALUE:
         return sum(
             weights.get(item.product.category, 0.0)
-            * _performance(item.product)
+            * _performance(item.product, use_case)
             / max(float(item.price_egp or 1), 1)
             * 10_000
             for item in components
         )
     score = sum(
-        weights.get(item.product.category, 0.0) * _performance(item.product) for item in components
+        weights.get(item.product.category, 0.0) * _performance(item.product, use_case)
+        for item in components
     )
     if priority == BuildPriority.UPGRADEABILITY:
-        score += sum(
-            _upgradeability(item.product) or 0.0
-            for item in components
-            if item.product.category == ProductCategory.MOTHERBOARD
-        ) * 10
+        score += (
+            sum(
+                _upgradeability(item.product) or 0.0
+                for item in components
+                if item.product.category == ProductCategory.MOTHERBOARD
+            )
+            * 10
+        )
     return score
 
 
@@ -449,12 +530,15 @@ def _prune(
     limit: int,
     priority: BuildPriority = BuildPriority.BALANCED,
 ) -> list[tuple[tuple[PricedComponent, ...], Decimal]]:
+    def product_ids(item: tuple[tuple[PricedComponent, ...], Decimal]) -> tuple[int, ...]:
+        return tuple(sorted(component.product.id for component in item[0]))
+
     by_score = sorted(
         partials,
         key=lambda item: (
             -_score(item[0], use_case, priority),
             item[1],
-            tuple(component.product.id for component in item[0]),
+            product_ids(item),
         ),
     )
     by_price = sorted(
@@ -462,13 +546,39 @@ def _prune(
         key=lambda item: (
             item[1],
             -_score(item[0], use_case, priority),
-            tuple(component.product.id for component in item[0]),
+            product_ids(item),
         ),
     )
+    by_gpu: dict[int, list[tuple[tuple[PricedComponent, ...], Decimal]]] = defaultdict(list)
+    for item in partials:
+        gpu = next(
+            (
+                component
+                for component in item[0]
+                if component.product.category == ProductCategory.GPU
+            ),
+            None,
+        )
+        if gpu is not None:
+            by_gpu[gpu.product.id].append(item)
+
     chosen: dict[tuple[int, ...], tuple[tuple[PricedComponent, ...], Decimal]] = {}
-    for item in by_score[: limit // 2] + by_price[: limit // 2]:
-        key = tuple(sorted(component.product.id for component in item[0]))
-        chosen[key] = item
+    for candidates in by_gpu.values():
+        for item in (
+            min(
+                candidates,
+                key=lambda row: (-_score(row[0], use_case, priority), row[1], product_ids(row)),
+            ),
+            min(
+                candidates,
+                key=lambda row: (row[1], -_score(row[0], use_case, priority), product_ids(row)),
+            ),
+        ):
+            chosen[product_ids(item)] = item
+
+    remaining = max(limit - len(chosen), 0)
+    for item in by_score[: (remaining + 1) // 2] + by_price[: remaining // 2]:
+        chosen[product_ids(item)] = item
     return list(chosen.values())
 
 
@@ -593,10 +703,11 @@ def optimize_from_components(
     local_warranty: bool = False,
     pickup_or_shipping: bool = False,
 ) -> list[BuildResult]:
-    """Return in-budget builds first; otherwise bounded near-budget builds.
+    """Return in-budget builds first, with disclosed bounded preference fallbacks.
 
-    The fallback never relaxes compatibility or offer eligibility. It only raises
-    the price ceiling, and only when no complete compatible in-budget result exists.
+    When the requested RAM size has no priced, eligible kit within 25% of the
+    requested capacity, a close available size may be used and is disclosed as a
+    warning. Compatibility and offer eligibility are never relaxed.
     """
     in_budget = _optimize_at_budget(
         components,
@@ -610,10 +721,51 @@ def optimize_from_components(
         local_warranty=local_warranty,
         pickup_or_shipping=pickup_or_shipping,
     )
-    if in_budget or max_over_budget_ratio <= 0:
+    if in_budget:
         return in_budget
 
     ceiling = budget_egp * (Decimal("1") + max_over_budget_ratio)
+    if ram_gb is not None:
+        for available_ram_gb in _nearby_ram_capacities(components, ram_gb):
+            fallback = _optimize_at_budget(
+                components,
+                budget_egp=budget_egp,
+                use_case=use_case,
+                max_results=max_results,
+                priority=priority,
+                ram_gb=available_ram_gb,
+                storage_gb=storage_gb,
+                gpu_preference=gpu_preference,
+                local_warranty=local_warranty,
+                pickup_or_shipping=pickup_or_shipping,
+            )
+            if not fallback and max_over_budget_ratio > 0:
+                fallback = [
+                    result
+                    for result in _optimize_at_budget(
+                        components,
+                        budget_egp=ceiling,
+                        use_case=use_case,
+                        max_results=max_results,
+                        priority=priority,
+                        ram_gb=available_ram_gb,
+                        storage_gb=storage_gb,
+                        gpu_preference=gpu_preference,
+                        local_warranty=local_warranty,
+                        pickup_or_shipping=pickup_or_shipping,
+                    )
+                    if result.total_egp is not None and result.total_egp > budget_egp
+                ]
+            if fallback:
+                return _with_ram_capacity_warning(
+                    fallback,
+                    requested_ram_gb=ram_gb,
+                    selected_ram_gb=available_ram_gb,
+                )
+
+    if max_over_budget_ratio <= 0:
+        return []
+
     near_budget = _optimize_at_budget(
         components,
         budget_egp=ceiling,
@@ -631,6 +783,66 @@ def optimize_from_components(
         for result in near_budget
         if result.total_egp is not None and result.total_egp > budget_egp
     ][:max_results]
+
+
+def _nearby_ram_capacities(
+    components: Sequence[PricedComponent],
+    requested_ram_gb: int,
+) -> list[int]:
+    available = {
+        int(capacity)
+        for item in components
+        if item.product.category == ProductCategory.RAM
+        and item.price_egp is not None
+        and _optimizer_ready(item.product)
+        and (
+            capacity := _product_capacity(
+                item.product,
+                "capacity_gb",
+                "ram_gb",
+                "memory_gb",
+                "capacity",
+            )
+        )
+        is not None
+        and capacity.is_integer()
+        and capacity > 0
+    }
+    if requested_ram_gb in available:
+        return []
+
+    max_difference = requested_ram_gb * float(_RAM_CAPACITY_FALLBACK_RATIO)
+    return sorted(
+        (capacity for capacity in available if abs(capacity - requested_ram_gb) <= max_difference),
+        key=lambda capacity: (abs(capacity - requested_ram_gb), -capacity),
+    )
+
+
+def _with_ram_capacity_warning(
+    results: Sequence[BuildResult],
+    *,
+    requested_ram_gb: int,
+    selected_ram_gb: int,
+) -> list[BuildResult]:
+    warning = BuildIssue(
+        severity="warning",
+        code="RAM_CAPACITY_FALLBACK",
+        message=(
+            f"Requested {requested_ram_gb} GB RAM is unavailable; "
+            f"using the closest available {selected_ram_gb} GB kit."
+        ),
+        components=("ram",),
+    )
+    return [
+        replace(
+            result,
+            compatibility=replace(
+                result.compatibility,
+                issues=(*result.compatibility.issues, warning),
+            ),
+        )
+        for result in results
+    ]
 
 
 async def optimize_builds(
@@ -699,9 +911,7 @@ async def compatible_build_budget_guidance(
     if any(not prices_by_category.get(category) for category in required_categories):
         return None, None, None
 
-    ceiling = sum(
-        (max(prices) for prices in prices_by_category.values()), Decimal("0")
-    )
+    ceiling = sum((max(prices) for prices in prices_by_category.values()), Decimal("0"))
     results = _optimize_at_budget(
         components,
         budget_egp=ceiling,
@@ -714,9 +924,7 @@ async def compatible_build_budget_guidance(
         local_warranty=local_warranty,
         pickup_or_shipping=pickup_or_shipping,
     )
-    totals = [
-        result.total_egp for result in results if result.total_egp is not None
-    ]
+    totals = [result.total_egp for result in results if result.total_egp is not None]
     return (
         max((total for total in totals if total < budget_egp), default=None),
         min((total for total in totals if total > budget_egp), default=None),

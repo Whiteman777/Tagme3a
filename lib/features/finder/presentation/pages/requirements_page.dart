@@ -328,7 +328,7 @@ class _PreferencesCard extends StatelessWidget {
             padding: const EdgeInsets.only(left: 4, right: 4, bottom: 10),
             child: Text(
               l10n.finderExactStorageHint,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 9.5,
                 height: 1.5,
@@ -502,7 +502,7 @@ class _BottomBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.line)),
       ),

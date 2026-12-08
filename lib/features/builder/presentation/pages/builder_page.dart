@@ -15,6 +15,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/currency.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../l10n/app_localizations_extensions.dart';
+import '../../domain/services/build_recommender.dart';
 import '../bloc/builder_bloc.dart';
 import '../bloc/builder_event.dart';
 import '../bloc/builder_state.dart';
@@ -44,6 +45,7 @@ class BuilderPage extends StatelessWidget {
                 icon: Icons.auto_awesome_rounded,
                 tooltip: l10n.autoOptimize,
                 background: AppColors.accent,
+                foreground: AppColors.ink,
                 border: false,
                 onTap: () {
                   context.read<BuilderBloc>().add(
@@ -156,6 +158,10 @@ class _BuilderContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final recommendedOptions = const BuildRecommender().optionsForBuild(
+      options: options,
+      selectedParts: pcBuild.parts,
+    );
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 26),
       children: [
@@ -169,7 +175,11 @@ class _BuilderContent extends StatelessWidget {
             const _BalancedBanner()
           else
             for (final warning in pcBuild.warnings) ...[
-              _WarningCard(warning: warning, pcBuild: pcBuild),
+              _WarningCard(
+                warning: warning,
+                pcBuild: pcBuild,
+                options: options,
+              ),
               const SizedBox(height: 10),
             ],
         ],
@@ -244,7 +254,7 @@ class _BuilderContent extends StatelessWidget {
         const SizedBox(height: 4),
         Text(
           l10n.buildPartsHint,
-          style: const TextStyle(
+          style: TextStyle(
             fontFamily: AppTheme.fontFamily,
             fontSize: 10,
             fontWeight: FontWeight.w500,
@@ -256,7 +266,15 @@ class _BuilderContent extends StatelessWidget {
           _SlotTile(
             slot: slot,
             part: pcBuild.parts[slot],
-            onTap: () => _openPicker(context, slot, pcBuild.parts[slot]),
+            isRecommended: recommendedOptions[slot]?.any(
+              (part) => part.recommended && part.id == pcBuild.parts[slot]?.id,
+            ),
+            onTap: () => _openPicker(
+              context,
+              slot,
+              pcBuild.parts[slot],
+              recommendedOptions,
+            ),
             onRemove: pcBuild.parts[slot] == null
                 ? null
                 : () =>
@@ -268,7 +286,7 @@ class _BuilderContent extends StatelessWidget {
           const SizedBox(height: 10),
           _PowerCard(build: pcBuild),
           const SizedBox(height: 12),
-          _CompatibilityCard(build: pcBuild),
+          _CompatibilityCard(build: pcBuild, options: options),
           const SizedBox(height: 12),
         ] else
           const SizedBox(height: 4),
@@ -284,10 +302,11 @@ class _BuilderContent extends StatelessWidget {
     BuildContext context,
     ComponentSlot slot,
     BuildPart? selected,
+    Map<ComponentSlot, List<BuildPart>> recommendedOptions,
   ) {
     final l10n = AppLocalizations.of(context)!;
     final slotName = _localizedSlotName(l10n, slot);
-    final parts = options[slot] ?? const <BuildPart>[];
+    final parts = recommendedOptions[slot] ?? const <BuildPart>[];
     return showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -295,7 +314,7 @@ class _BuilderContent extends StatelessWidget {
       builder: (sheetContext) {
         return Container(
           height: MediaQuery.of(sheetContext).size.height * 0.74,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColors.surface,
             borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
           ),
@@ -336,7 +355,7 @@ class _BuilderContent extends StatelessWidget {
                           children: [
                             Text(
                               l10n.chooseBuildSlot(slotName),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: AppTheme.fontFamily,
                                 fontSize: 17,
                                 fontWeight: FontWeight.w800,
@@ -567,7 +586,7 @@ class _SummaryCard extends StatelessWidget {
               value: progress,
               minHeight: 7,
               backgroundColor: Colors.white.withValues(alpha: 0.15),
-              valueColor: const AlwaysStoppedAnimation(AppColors.accent),
+              valueColor: AlwaysStoppedAnimation(AppColors.accent),
             ),
           ),
           const SizedBox(height: 16),
@@ -676,10 +695,15 @@ class _SummaryStat extends StatelessWidget {
 }
 
 class _WarningCard extends StatelessWidget {
-  const _WarningCard({required this.warning, required this.pcBuild});
+  const _WarningCard({
+    required this.warning,
+    required this.pcBuild,
+    required this.options,
+  });
 
   final BuildWarning warning;
   final PcBuild pcBuild;
+  final Map<ComponentSlot, List<BuildPart>> options;
 
   @override
   Widget build(BuildContext context) {
@@ -703,6 +727,11 @@ class _WarningCard extends StatelessWidget {
         : warning.actionLabel;
     final isError = warning.severity == BuildIssueSeverity.error;
     final isWarning = warning.severity == BuildIssueSeverity.warning;
+    final replacement = const BuildRecommender().replacementForWarning(
+      warning: warning,
+      selectedParts: pcBuild.parts,
+      options: options,
+    );
     final foreground = isError
         ? AppColors.danger
         : isWarning
@@ -748,7 +777,7 @@ class _WarningCard extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 12,
                         fontWeight: FontWeight.w800,
@@ -758,7 +787,7 @@ class _WarningCard extends StatelessWidget {
                     const SizedBox(height: 2),
                     Text(
                       message,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 10,
                         height: 1.7,
@@ -800,13 +829,106 @@ class _WarningCard extends StatelessWidget {
               ),
             ),
           ],
+          if (replacement != null) ...[
+            const SizedBox(height: 10),
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.line),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.recommendedReplacement,
+                    style: TextStyle(
+                      fontFamily: AppTheme.fontFamily,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      PartArtwork(
+                        imageAsset: replacement.imageAsset,
+                        imageUrl: replacement.imageUrl,
+                        fallbackIcon: _slotIcon(replacement.slot),
+                        size: 44,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              replacement.name,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontFamily: AppTheme.fontFamily,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w700,
+                                color: AppColors.ink,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              l10n.formatEgp(replacement.price),
+                              style: const TextStyle(
+                                fontFamily: AppTheme.fontFamily,
+                                fontSize: 10,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    key: Key('builder-replace-${warning.id}'),
+                    onPressed: () {
+                      context.read<BuilderBloc>().add(
+                        BuilderPartSelected(
+                          slot: replacement.slot,
+                          part: replacement,
+                        ),
+                      );
+                      AppSnack.show(
+                        context,
+                        l10n.replacementApplied,
+                        icon: Icons.check_circle_rounded,
+                      );
+                    },
+                    icon: const Icon(Icons.swap_horiz_rounded, size: 16),
+                    label: Text(l10n.replacePart),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      minimumSize: const Size.fromHeight(38),
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
   }
 }
 
-void _showCompatibilityDetails(BuildContext context, PcBuild build) {
+void _showCompatibilityDetails(
+  BuildContext context,
+  PcBuild build,
+  Map<ComponentSlot, List<BuildPart>> options,
+) {
   final l10n = AppLocalizations.of(context)!;
   showModalBottomSheet<void>(
     context: context,
@@ -814,7 +936,7 @@ void _showCompatibilityDetails(BuildContext context, PcBuild build) {
     backgroundColor: Colors.transparent,
     builder: (sheetContext) => Container(
       height: MediaQuery.of(sheetContext).size.height * 0.72,
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -839,7 +961,7 @@ void _showCompatibilityDetails(BuildContext context, PcBuild build) {
                 Expanded(
                   child: Text(
                     l10n.partsCompatibility,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
@@ -859,7 +981,7 @@ void _showCompatibilityDetails(BuildContext context, PcBuild build) {
                 padding: const EdgeInsets.symmetric(vertical: 18),
                 child: Text(
                   l10n.allPartsCompatible,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 12,
                     color: AppColors.inkSoft,
@@ -869,7 +991,11 @@ void _showCompatibilityDetails(BuildContext context, PcBuild build) {
             else
               for (final warning in build.warnings) ...[
                 const SizedBox(height: 8),
-                _WarningCard(warning: warning, pcBuild: build),
+                _WarningCard(
+                  warning: warning,
+                  pcBuild: build,
+                  options: options,
+                ),
               ],
           ],
         ),
@@ -898,7 +1024,7 @@ class _BalancedBanner extends StatelessWidget {
           Expanded(
             child: Text(
               l10n.balancedBuild,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 10.5,
                 fontWeight: FontWeight.w700,
@@ -916,12 +1042,14 @@ class _SlotTile extends StatelessWidget {
   const _SlotTile({
     required this.slot,
     required this.part,
+    required this.isRecommended,
     required this.onTap,
     required this.onRemove,
   });
 
   final ComponentSlot slot;
   final BuildPart? part;
+  final bool? isRecommended;
   final VoidCallback onTap;
   final VoidCallback? onRemove;
 
@@ -959,7 +1087,7 @@ class _SlotTile extends StatelessWidget {
                   width: 56,
                   height: 56,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF8F9FD),
+                    color: AppColors.surface,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: AppColors.line),
                   ),
@@ -1005,7 +1133,7 @@ class _SlotTile extends StatelessWidget {
                             slotName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 9,
                               fontWeight: FontWeight.w600,
@@ -1013,9 +1141,11 @@ class _SlotTile extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (selectedPart?.recommended ?? false) ...[
+                        if (isRecommended ??
+                            selectedPart?.recommended ??
+                            false) ...[
                           const SizedBox(width: 5),
-                          const Icon(
+                          Icon(
                             Icons.auto_awesome_rounded,
                             size: 11,
                             color: AppColors.accentDeep,
@@ -1042,7 +1172,7 @@ class _SlotTile extends StatelessWidget {
                           : l10n.localizedProductTagline(selectedPart.specLine),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 8.5,
                         fontWeight: FontWeight.w500,
@@ -1059,7 +1189,7 @@ class _SlotTile extends StatelessWidget {
                   children: [
                     Text(
                       formatEgp(part!.price),
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 11.5,
                         fontWeight: FontWeight.w800,
@@ -1072,7 +1202,7 @@ class _SlotTile extends StatelessWidget {
                         onTap: onRemove,
                         child: Container(
                           padding: const EdgeInsets.all(3),
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             color: AppColors.dangerSoft,
                             shape: BoxShape.circle,
                           ),
@@ -1093,7 +1223,7 @@ class _SlotTile extends StatelessWidget {
                     color: AppColors.accent,
                     borderRadius: BorderRadius.circular(9),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.add_rounded,
                     size: 17,
                     color: AppColors.ink,
@@ -1156,7 +1286,7 @@ class _PartOption extends StatelessWidget {
                             part.name,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 12,
                               fontWeight: FontWeight.w800,
@@ -1185,7 +1315,7 @@ class _PartOption extends StatelessWidget {
                       part.specLine,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 8.5,
                         fontWeight: FontWeight.w500,
@@ -1207,7 +1337,7 @@ class _PartOption extends StatelessWidget {
                         const SizedBox(width: 6),
                         Text(
                           l10n.storesCount('${part.stores}'),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 8,
                             fontWeight: FontWeight.w500,
@@ -1227,7 +1357,7 @@ class _PartOption extends StatelessWidget {
                   color: AppColors.primary,
                 )
               else
-                const Icon(
+                Icon(
                   Icons.radio_button_unchecked_rounded,
                   size: 20,
                   color: AppColors.lineStrong,
@@ -1274,7 +1404,7 @@ class _PowerCard extends StatelessWidget {
               const SizedBox(width: 6),
               Text(
                 l10n.powerAndUsage,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
@@ -1297,7 +1427,7 @@ class _PowerCard extends StatelessWidget {
             children: [
               Text(
                 '${pcBuild.estimatedWatts}W',
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
@@ -1310,7 +1440,7 @@ class _PowerCard extends StatelessWidget {
                   l10n.estimatedConsumption,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 9,
                     fontWeight: FontWeight.w500,
@@ -1325,7 +1455,7 @@ class _PowerCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.end,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 10,
                     fontWeight: FontWeight.w700,
@@ -1353,7 +1483,7 @@ class _PowerCard extends StatelessWidget {
                     '${(psu - pcBuild.estimatedWatts).clamp(0, psu)}',
                     '$psu',
                   ),
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 9,
               height: 1.6,
@@ -1368,9 +1498,11 @@ class _PowerCard extends StatelessWidget {
 }
 
 class _CompatibilityCard extends StatelessWidget {
-  const _CompatibilityCard({required PcBuild build}) : pcBuild = build;
+  const _CompatibilityCard({required PcBuild build, required this.options})
+    : pcBuild = build;
 
   final PcBuild pcBuild;
+  final Map<ComponentSlot, List<BuildPart>> options;
 
   @override
   Widget build(BuildContext context) {
@@ -1398,7 +1530,7 @@ class _CompatibilityCard extends StatelessWidget {
                 ),
                 Text(
                   '${pcBuild.compatibility}%',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
@@ -1415,7 +1547,7 @@ class _CompatibilityCard extends StatelessWidget {
               children: [
                 Text(
                   l10n.partsCompatibility,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
@@ -1427,7 +1559,7 @@ class _CompatibilityCard extends StatelessWidget {
                   pcBuild.warnings.isEmpty
                       ? l10n.allPartsCompatible
                       : l10n.warningsNeedReview('${pcBuild.warnings.length}'),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 9.5,
                     height: 1.6,
@@ -1440,7 +1572,8 @@ class _CompatibilityCard extends StatelessWidget {
           ),
           IconButton(
             key: const Key('builder-compatibility-details'),
-            onPressed: () => _showCompatibilityDetails(context, pcBuild),
+            onPressed: () =>
+                _showCompatibilityDetails(context, pcBuild, options),
             icon: const Icon(Icons.info_outline_rounded),
             color: AppColors.primary,
             tooltip: l10n.viewCompatibilityDetails,
@@ -1472,7 +1605,7 @@ class SurfaceHint extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 9,
                 height: 1.7,

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/domain/entities/product.dart';
@@ -11,6 +13,7 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
     : _getCatalogProducts = getCatalogProducts,
       super(const CatalogState()) {
     on<CatalogStarted>(_onStarted);
+    on<CatalogRefreshRequested>(_onRefreshRequested);
     on<CatalogQueryChanged>(_onQueryChanged);
     on<CatalogCategorySelected>(_onCategorySelected);
     on<CatalogSortChanged>(_onSortChanged);
@@ -18,6 +21,12 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
   }
 
   final GetCatalogProducts _getCatalogProducts;
+
+  Future<void> refresh() {
+    final completer = Completer<void>();
+    add(CatalogRefreshRequested(completer));
+    return completer.future;
+  }
 
   Future<void> _onStarted(
     CatalogStarted event,
@@ -41,6 +50,27 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
           errorMessage: 'catalogLoadFailed',
         ),
       );
+    }
+  }
+
+  Future<void> _onRefreshRequested(
+    CatalogRefreshRequested event,
+    Emitter<CatalogState> emit,
+  ) async {
+    try {
+      final products = await _getCatalogProducts();
+      emit(
+        state.copyWith(
+          status: LoadStatus.success,
+          allProducts: products,
+          visibleProducts: _applyFilters(products, state),
+          errorMessage: null,
+        ),
+      );
+    } catch (_) {
+      emit(state.copyWith(errorMessage: 'catalogLoadFailed'));
+    } finally {
+      if (!event.completer.isCompleted) event.completer.complete();
     }
   }
 

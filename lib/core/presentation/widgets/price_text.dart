@@ -10,7 +10,7 @@ class PriceText extends StatelessWidget {
     required this.value,
     this.oldValue,
     this.size = 18,
-    this.color = AppColors.ink,
+    this.color,
     this.oldSize = 11,
     this.crossAxisAlignment = CrossAxisAlignment.start,
     this.textAlign = TextAlign.start,
@@ -22,7 +22,7 @@ class PriceText extends StatelessWidget {
   final int? oldValue;
   final double size;
   final double oldSize;
-  final Color color;
+  final Color? color;
   final CrossAxisAlignment crossAxisAlignment;
   final TextAlign textAlign;
   final bool bold;
@@ -30,6 +30,7 @@ class PriceText extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final priceColor = color ?? AppColors.ink;
     final price = Text(
       formatEgp(value),
       textAlign: textAlign,
@@ -38,7 +39,7 @@ class PriceText extends StatelessWidget {
         fontSize: size,
         height: 1.25,
         fontWeight: bold ? FontWeight.w800 : FontWeight.w600,
-        color: color,
+        color: priceColor,
         letterSpacing: -0.2,
       ),
     );

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
@@ -10,6 +11,7 @@ import '../core/presentation/app_locale_controller.dart';
 import '../core/presentation/app_scroll_behavior.dart';
 import '../core/presentation/widgets/app_snack.dart';
 import '../core/storage/app_preferences.dart';
+import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
 import '../features/alerts/domain/repositories/alerts_repository.dart';
 import '../features/alerts/domain/usecases/get_price_alerts.dart';
@@ -41,6 +43,7 @@ import '../features/laptops/presentation/bloc/laptops_bloc.dart';
 import '../features/laptops/presentation/bloc/laptops_event.dart';
 import '../features/navigation/presentation/cubit/navigation_cubit.dart';
 import '../features/product/domain/repositories/product_repository.dart';
+import '../features/saved_builds/data/saved_build_repository.dart';
 import '../l10n/app_localizations.dart';
 import 'app_gate.dart';
 
@@ -108,6 +111,9 @@ class _Tagme3aAppState extends State<Tagme3aApp> {
         ),
         RepositoryProvider<AppPreferences>.value(
           value: widget.dependencies.preferences,
+        ),
+        RepositoryProvider<SavedBuildRepository>.value(
+          value: widget.dependencies.savedBuildRepository,
         ),
       ],
       child: MultiBlocProvider(
@@ -193,7 +199,6 @@ class _Tagme3aViewState extends State<_Tagme3aView> {
   late final AppLocaleController _localeController = AppLocaleController(
     widget.preferences,
   );
-
   @override
   void dispose() {
     _localeController.dispose();
@@ -212,6 +217,16 @@ class _Tagme3aViewState extends State<_Tagme3aView> {
           title: 'Tagme3a',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.light,
+          builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+            value: SystemUiOverlayStyle(
+              statusBarColor: Colors.transparent,
+              statusBarIconBrightness: Brightness.dark,
+              statusBarBrightness: Brightness.light,
+              systemNavigationBarColor: AppColors.background,
+              systemNavigationBarIconBrightness: Brightness.dark,
+            ),
+            child: child ?? const SizedBox.shrink(),
+          ),
           scrollBehavior: const AppScrollBehavior(),
           locale: _localeController.locale,
           supportedLocales: AppLocalizations.supportedLocales,

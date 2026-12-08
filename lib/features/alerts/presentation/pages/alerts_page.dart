@@ -183,7 +183,7 @@ class _AlertsContent extends StatelessWidget {
             const Spacer(),
             Text(
               l10n.alertsCount('${state.alerts.length}'),
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 9,
                 fontWeight: FontWeight.w500,
@@ -214,8 +214,8 @@ class _AlertsContent extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  l10n.reviewingPricesEvery15Minutes,
-                  style: const TextStyle(
+                  l10n.priceMonitoringDescription,
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 9,
                     height: 1.7,
@@ -267,7 +267,7 @@ class _AlertsSummary extends StatelessWidget {
                   color: Colors.white.withValues(alpha: 0.14),
                   borderRadius: BorderRadius.circular(11),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.notifications_active_rounded,
                   size: 19,
                   color: AppColors.accent,
@@ -276,7 +276,7 @@ class _AlertsSummary extends StatelessWidget {
               const SizedBox(width: 9),
               Expanded(
                 child: Text(
-                  l10n.smartMonitoringAroundClock,
+                  l10n.priceMonitoringTitle,
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 13,
@@ -297,19 +297,16 @@ class _AlertsSummary extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               _SummaryStat(
                 value: '${state.enabledCount}',
                 label: l10n.activeAlert,
               ),
-              const SizedBox(width: 24),
               _SummaryStat(
                 value: '${state.alerts.length}',
                 label: l10n.trackedProduct,
               ),
-              const SizedBox(width: 24),
-              _SummaryStat(value: '4,600', label: l10n.potentialSavings),
-              const Spacer(),
             ],
           ),
           const SizedBox(height: 14),
@@ -352,7 +349,7 @@ class _AlertsSummary extends StatelessWidget {
                   ),
                   child: Text(
                     allEnabled ? l10n.disableAllAlerts : l10n.enableAllAlerts,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 9,
                       fontWeight: FontWeight.w800,
@@ -442,7 +439,7 @@ class _AlertCard extends StatelessWidget {
                   width: 64,
                   height: 64,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF7F8FC),
+                    color: AppColors.surface,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: AppColors.line),
                   ),
@@ -491,7 +488,7 @@ class _AlertCard extends StatelessWidget {
                               : alert.productName,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 12.5,
                             height: 1.4,
@@ -519,7 +516,7 @@ class _AlertCard extends StatelessWidget {
                                 : l10n.targetPriceAmount(
                                     formatEgp(targetPrice),
                                   ),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 8.5,
                               fontWeight: FontWeight.w500,
@@ -531,7 +528,7 @@ class _AlertCard extends StatelessWidget {
                       const SizedBox(height: 3),
                       Row(
                         children: [
-                          const Icon(
+                          Icon(
                             Icons.storefront_outlined,
                             size: 11,
                             color: AppColors.muted,
@@ -542,7 +539,7 @@ class _AlertCard extends StatelessWidget {
                               l10n.localizedMerchantName(alert.merchant),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: AppTheme.fontFamily,
                                 fontSize: 8.5,
                                 fontWeight: FontWeight.w500,
@@ -562,7 +559,7 @@ class _AlertCard extends StatelessWidget {
                           const SizedBox(width: 6),
                           Text(
                             l10n.localizedRelativeTime(alert.lastChecked),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 8,
                               fontWeight: FontWeight.w500,
@@ -659,7 +656,7 @@ class _AlertCard extends StatelessWidget {
                   onPressed: () {
                     context.read<AlertsBloc>().add(AlertDeleted(alert.id));
                   },
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.delete_outline_rounded,
                     size: 15,
                     color: AppColors.muted,

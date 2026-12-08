@@ -59,9 +59,8 @@ class _HomeRepository implements HomeRepository {
         (index) => _product('laptop-$request-$index', ProductCategory.laptop),
       ),
       trending: const [],
-      updatedAt: 'request-$request',
       trackedOffers: request,
-      verifiedStores: 1,
+      activeStores: 1,
     );
   }
 }
@@ -72,113 +71,70 @@ class _CatalogRepository implements CatalogRepository {
 }
 
 void main() {
-  testWidgets('home refresh button reloads and shows a loading indicator', (
-    tester,
-  ) async {
-    await tester.binding.setSurfaceSize(const Size(430, 932));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+  testWidgets(
+    'Home supports pull-to-refresh without a toolbar refresh button',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(430, 932));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
 
-    final repository = _HomeRepository();
-    final homeBloc = HomeBloc(getHomeFeed: GetHomeFeed(repository));
-    final initialLoad = homeBloc.stream.firstWhere(
-      (state) => state.status == LoadStatus.success,
-    );
-    homeBloc.add(const HomeStarted());
-    await initialLoad;
+      final repository = _HomeRepository();
+      final homeBloc = HomeBloc(getHomeFeed: GetHomeFeed(repository));
+      final initialLoad = homeBloc.stream.firstWhere(
+        (state) => state.status == LoadStatus.success,
+      );
+      homeBloc.add(const HomeStarted());
+      await initialLoad;
 
-    final pause = Completer<void>();
-    repository.pauseNextFetch = pause;
-    final navigationCubit = NavigationCubit();
-    final authRepository = FakeAuthRepository();
-    final authBloc = AuthBloc(authRepository);
-    final favoritesCubit = FavoritesCubit(
-      catalogRepository: _CatalogRepository(),
-      preferences: InMemoryAppPreferences(),
-    );
-    addTearDown(homeBloc.close);
-    addTearDown(navigationCubit.close);
-    addTearDown(authBloc.close);
-    addTearDown(authRepository.dispose);
-    addTearDown(favoritesCubit.close);
+      final navigationCubit = NavigationCubit();
+      final authRepository = FakeAuthRepository();
+      final authBloc = AuthBloc(authRepository);
+      final favoritesCubit = FavoritesCubit(
+        catalogRepository: _CatalogRepository(),
+        preferences: InMemoryAppPreferences(),
+      );
+      addTearDown(homeBloc.close);
+      addTearDown(navigationCubit.close);
+      addTearDown(authBloc.close);
+      addTearDown(authRepository.dispose);
+      addTearDown(favoritesCubit.close);
 
-    await tester.pumpWidget(
-      MultiBlocProvider(
-        providers: [
-          BlocProvider.value(value: homeBloc),
-          BlocProvider.value(value: navigationCubit),
-          BlocProvider.value(value: authBloc),
-          BlocProvider.value(value: favoritesCubit),
-        ],
-        child: MaterialApp(
-          builder: (context, child) => MediaQuery(
-            data: MediaQuery.of(context)
-                .copyWith(textScaler: const TextScaler.linear(0.9)),
-            child: child!,
+      await tester.pumpWidget(
+        MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: homeBloc),
+            BlocProvider.value(value: navigationCubit),
+            BlocProvider.value(value: authBloc),
+            BlocProvider.value(value: favoritesCubit),
+          ],
+          child: MaterialApp(
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(0.9)),
+              child: child!,
+            ),
+            theme: AppTheme.light,
+            locale: const Locale('en'),
+            localizationsDelegates: AppLocalizations.localizationsDelegates,
+            supportedLocales: AppLocalizations.supportedLocales,
+            home: const HomePage(),
           ),
-          theme: AppTheme.light,
-          locale: const Locale('en'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
-          supportedLocales: AppLocalizations.supportedLocales,
-          home: const HomePage(),
         ),
-      ),
-    );
-    await tester.pumpAndSettle();
+      );
+      await tester.pumpAndSettle();
 
-    final feedList = find.byKey(const ValueKey('home-feed-scroll'));
-    final categoryList = find.byKey(const ValueKey('home-categories-scroll'));
-    final dealsList = find.byKey(const ValueKey('home-deals-scroll'));
-    final laptopsList = find.byKey(const ValueKey('home-laptops-scroll'));
+      expect(find.byType(RefreshIndicator), findsOneWidget);
+      expect(find.byIcon(Icons.refresh_rounded), findsNothing);
 
-    await tester.drag(categoryList, const Offset(-400, 0));
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<ListView>(categoryList).controller!.offset,
-      greaterThan(0),
-    );
-    await tester.drag(feedList, const Offset(0, -450));
-    await tester.pumpAndSettle();
-    await tester.drag(dealsList, const Offset(-600, 0));
-    await tester.pumpAndSettle();
-    expect(
-      tester.widget<ListView>(dealsList).controller!.offset,
-      greaterThan(0),
-    );
-    await tester.drag(feedList, const Offset(0, -650));
-    await tester.pumpAndSettle();
-    await tester.drag(laptopsList, const Offset(-600, 0));
-    await tester.pumpAndSettle();
+      await tester.drag(
+        find.byKey(const ValueKey('home-feed-scroll')),
+        const Offset(0, 500),
+      );
+      await tester.pumpAndSettle();
 
-    expect(
-      tester.widget<ListView>(laptopsList).controller!.offset,
-      greaterThan(0),
-    );
-    expect(
-      tester.widget<ListView>(feedList).controller!.offset,
-      greaterThan(0),
-    );
-
-    await tester.tap(find.byIcon(Icons.refresh_rounded));
-    await tester.pump(const Duration(milliseconds: 500));
-    await tester.pump();
-
-    expect(repository.fetchCount, 2);
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(tester.widget<ListView>(feedList).controller!.offset, 0);
-    expect(tester.widget<ListView>(categoryList).controller!.offset, 0);
-
-    pause.complete();
-    await tester.pumpAndSettle();
-
-    expect(homeBloc.state.feed?.updatedAt, 'request-2');
-    expect(find.byType(CircularProgressIndicator), findsNothing);
-    await tester.drag(feedList, const Offset(0, -450));
-    await tester.pumpAndSettle();
-    expect(tester.widget<ListView>(dealsList).controller!.offset, 0);
-    await tester.drag(feedList, const Offset(0, -650));
-    await tester.pumpAndSettle();
-    expect(tester.widget<ListView>(laptopsList).controller!.offset, 0);
-  });
+      expect(repository.fetchCount, 2);
+      expect(homeBloc.state.feed?.trackedOffers, 2);
+    },
+  );
 
   test('refresh waits for fresh data before completing', () async {
     final repository = _HomeRepository();
@@ -205,7 +161,7 @@ void main() {
     await refresh;
 
     expect(bloc.state.isRefreshing, isFalse);
-    expect(bloc.state.feed?.updatedAt, 'request-2');
+    expect(bloc.state.feed?.trackedOffers, 2);
   });
 
   test('refresh failure keeps the feed and exposes an error state', () async {
@@ -222,7 +178,7 @@ void main() {
 
     await bloc.refresh();
 
-    expect(bloc.state.feed?.updatedAt, 'request-1');
+    expect(bloc.state.feed?.trackedOffers, 1);
     expect(bloc.state.isRefreshing, isFalse);
     expect(bloc.state.errorMessage, 'homeLoadFailed');
   });

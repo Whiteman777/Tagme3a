@@ -81,6 +81,25 @@ class BuildPart extends Equatable {
   final bool recommended;
   final String? note;
 
+  BuildPart copyWith({bool? recommended}) => BuildPart(
+    id: id,
+    slot: slot,
+    name: name,
+    brand: brand,
+    specLine: specLine,
+    imageAsset: imageAsset,
+    imageUrl: imageUrl,
+    specs: specs,
+    price: price,
+    stores: stores,
+    powerDraw: powerDraw,
+    wattage: wattage,
+    minimumPsuW: minimumPsuW,
+    compatible: compatible,
+    recommended: recommended ?? this.recommended,
+    note: note,
+  );
+
   @override
   List<Object?> get props => [
     id,

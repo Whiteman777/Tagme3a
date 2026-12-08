@@ -103,19 +103,11 @@ class _HomePageState extends State<HomePage> {
         backgroundColor: AppColors.surface,
         body: Column(
           children: [
-            BlocSelector<HomeBloc, HomeState, bool>(
-              selector: (state) => state.isRefreshing,
-              builder: (context, isRefreshing) => HomeHeader(
-                onSearchTap: () =>
-                    Navigator.of(context).push(AppRoutes.search()),
-                onAlertsTap: () =>
-                    Navigator.of(context).push(AppRoutes.alerts()),
-                onRefreshTap: _refreshFromTop,
-                onProfileTap: () => context.read<NavigationCubit>().select(
-                  NavigationCubit.accountTab,
-                ),
-                onFilterTap: () => _openCatalog(context),
-                isRefreshing: isRefreshing,
+            HomeHeader(
+              onSearchTap: () => Navigator.of(context).push(AppRoutes.search()),
+              onAlertsTap: () => Navigator.of(context).push(AppRoutes.alerts()),
+              onProfileTap: () => context.read<NavigationCubit>().select(
+                NavigationCubit.accountTab,
               ),
             ),
             Expanded(
@@ -223,7 +215,7 @@ class _HomeContent extends StatelessWidget {
     return RefreshIndicator(
       onRefresh: onRefresh,
       color: AppColors.primary,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       child: ListView(
         key: const ValueKey('home-feed-scroll'),
         controller: scrollController,
@@ -262,13 +254,6 @@ class _HomeContent extends StatelessWidget {
                       ),
                     ],
                   ),
-                ),
-                TagPill(
-                  label: l10n.todayUsdRate,
-                  icon: Icons.trending_up_rounded,
-                  background: AppColors.successSoft,
-                  foreground: AppColors.success,
-                  fontSize: 9,
                 ),
               ],
             ),
@@ -418,24 +403,14 @@ class _TrustStrip extends StatelessWidget {
         children: [
           _TrustItem(
             icon: Icons.storefront_rounded,
-            value: l10n.storesCount(feed.verifiedStores.toString()),
-            label: l10n.verified,
+            value: l10n.storesCount(feed.activeStores.toString()),
+            label: l10n.activeStores,
           ),
           const _TrustDivider(),
           _TrustItem(
             icon: Icons.track_changes_rounded,
             value: formatNumber(feed.trackedOffers),
             label: l10n.trackedOffer,
-          ),
-          const _TrustDivider(),
-          _TrustItem(
-            icon: Icons.sync_rounded,
-            value: switch (feed.updatedAt) {
-              'منذ 12 دقيقة' => l10n.updatedMinutesAgo('12'),
-              'الآن' => l10n.justNow,
-              _ => feed.updatedAt,
-            },
-            label: l10n.lastUpdate,
           ),
         ],
       ),
@@ -465,7 +440,7 @@ class _TrustItem extends StatelessWidget {
             value,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 11,
               fontWeight: FontWeight.w800,
@@ -475,7 +450,7 @@ class _TrustItem extends StatelessWidget {
           const SizedBox(height: 1),
           Text(
             label,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 8.5,
               fontWeight: FontWeight.w500,

@@ -87,8 +87,6 @@ class FinderBuild extends Equatable {
 
   bool get isOverBudget => overBudgetBy > 0;
 
-  int get compatibilityPercent => compatible ? 100 : 72;
-
   FinderBuild copyWith({
     List<FinderComponent>? components,
     int? totalEgp,
@@ -155,7 +153,7 @@ class FinderLaptop extends Equatable {
   final List<String> reasons;
   final List<String> warnings;
 
-  int get matchPercent => score.round().clamp(0, 100);
+  int get fitScore => score.round().clamp(0, 100);
 
   @override
   List<Object?> get props => [

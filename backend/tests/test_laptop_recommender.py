@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from decimal import Decimal
 from types import SimpleNamespace
 
+import pytest
 from httpx import AsyncClient
 from sqlalchemy import select, update
 
@@ -130,8 +131,8 @@ def test_budget_filter_and_tiers() -> None:
         budget_egp=Decimal("25000"),
         limit=5,
     )
-    assert result.total_candidates == 1
-    assert [rec.product_id for rec in result.recommendations] == [1]
+    assert result.total_candidates == 2
+    assert [rec.product_id for rec in result.recommendations] == [1, 2]
     assert budget_tier(Decimal("25000")).value == "entry"
     assert budget_tier(Decimal("25001")).value == "mid"
     assert budget_tier(Decimal("50001")).value == "premium"
@@ -343,7 +344,7 @@ def test_screen_preference_does_not_read_cpu_model_as_screen_size() -> None:
     assert result.recommendations == ()
 
 
-def test_near_budget_fallback_only_runs_when_nothing_eligible_fits() -> None:
+def test_near_budget_option_is_shown_with_in_budget_picks() -> None:
     close = _gpu_first()
     over_budget = recommend_laptops_from_candidates(
         [close],
@@ -375,13 +376,49 @@ def test_near_budget_fallback_only_runs_when_nothing_eligible_fits() -> None:
         battery_wh=47,
     )
     preferred = recommend_laptops_from_candidates(
-        [in_budget, close],
+        [
+            in_budget,
+            _laptop(
+                4,
+                "35000",
+                cpu="Ryzen 5 7530U",
+                gpu="Radeon Graphics",
+                ram_gb=8,
+                storage_gb=512,
+                screen="15.6 FHD 60Hz",
+                weight_kg=1.6,
+                battery_wh=47,
+            ),
+            _laptop(
+                5,
+                "40000",
+                cpu="Ryzen 5 7530U",
+                gpu="Radeon Graphics",
+                ram_gb=8,
+                storage_gb=512,
+                screen="15.6 FHD 60Hz",
+                weight_kg=1.6,
+                battery_wh=47,
+            ),
+            close,
+        ],
         use_case=LaptopUseCase.STUDENT,
         budget_egp=Decimal("45000"),
-        limit=5,
+        limit=3,
     )
-    assert [item.product_id for item in preferred.recommendations] == [3]
-    assert preferred.lower_budget_egp == Decimal("30000")
+    assert len(preferred.recommendations) == 4
+    preferred_ids = [item.product_id for item in preferred.recommendations]
+    assert preferred_ids[0] in {3, 4, 5}
+    assert preferred_ids[1] == close.product.id
+    assert set(preferred_ids[2:]) == {3, 4, 5} - {preferred_ids[0]}
+    assert (
+        "A close alternative exceeds your requested budget by EGP 5,000."
+        in preferred.recommendations[1].reasons
+    )
+    assert preferred.recommendations[0].score >= max(
+        item.score for item in preferred.recommendations[2:]
+    )
+    assert preferred.lower_budget_egp == Decimal("40000")
     assert preferred.upper_budget_egp == Decimal("50000")
     assert preferred.minimum_budget_egp == Decimal("30000")
 
@@ -476,6 +513,44 @@ def test_scoring_is_deterministic_and_explained() -> None:
     }
 
 
+@pytest.mark.parametrize("use_case", list(LaptopUseCase))
+@pytest.mark.parametrize("priority", list(LaptopPriority))
+def test_fit_score_and_coverage_match_the_scored_dimensions(
+    use_case: LaptopUseCase,
+    priority: LaptopPriority,
+) -> None:
+    candidate = _laptop(
+        9,
+        "60000",
+        cpu="Intel Core i7-14700HX",
+        gpu="RTX 4070",
+        ram_gb=32,
+        storage_gb=1024,
+        screen="16 QHD 165Hz",
+        weight_kg=1.8,
+        battery_wh=80,
+    )
+
+    profile = score_laptop(candidate.product, use_case, priority)
+    total_weight = sum(dimension.weight for dimension in profile.breakdown)
+    observed_weight = sum(
+        dimension.weight
+        for dimension in profile.breakdown
+        if dimension.normalized is not None
+    )
+    expected_score = sum(
+        dimension.contribution or 0.0 for dimension in profile.breakdown
+    )
+
+    assert profile.coverage == pytest.approx(observed_weight / total_weight, abs=0.0001)
+    assert profile.score == pytest.approx(expected_score, abs=0.01)
+    assert 0.0 <= profile.coverage <= 1.0
+    assert 0.0 <= profile.score <= 100.0
+    assert sum(
+        dimension.effective_weight for dimension in profile.breakdown
+    ) == pytest.approx(1.0, abs=0.001)
+
+
 async def _laptop_id(db: AsyncSession, slug: str) -> int:
     product = await db.scalar(select(Product).where(Product.slug == slug))
     assert product is not None
@@ -520,6 +595,57 @@ async def test_recommend_api_ranks_seeded_laptops(client: AsyncClient, seeded: N
     assert wider.status_code == 200
     assert wider.json()["total_candidates"] == 4
     assert wider.json()["recommendations"][0]["slug"] == "laptop-zephyrus-g16"
+
+
+@pytest.mark.parametrize("use_case", list(LaptopUseCase))
+@pytest.mark.parametrize("priority", list(LaptopPriority))
+async def test_laptop_api_ranking_and_score_invariants_for_all_modes(
+    client: AsyncClient,
+    seeded: None,
+    use_case: LaptopUseCase,
+    priority: LaptopPriority,
+) -> None:
+    response = await client.get(
+        "/api/v1/laptops/recommend",
+        params={
+            "use_case": use_case.value,
+            "priority": priority.value,
+            "budget": "100000",
+            "limit": 3,
+        },
+    )
+    assert response.status_code == 200, response.text
+    rows = response.json()["recommendations"]
+    assert len({row["product_id"] for row in rows}) == len(rows)
+
+    for row in rows:
+        assert 0 <= row["score"] <= 100
+        assert 0.4 <= row["spec_coverage"] <= 1
+        assert row["breakdown"]
+        assert sum(
+            dimension["contribution"] or 0
+            for dimension in row["breakdown"]
+        ) == pytest.approx(row["score"], abs=0.05)
+
+    in_budget = [
+        row for row in rows if Decimal(row["price_egp"]) <= Decimal("100000")
+    ]
+    near_budget = [row for row in rows if Decimal(row["price_egp"]) > Decimal("100000")]
+    if in_budget:
+        assert len(near_budget) <= 1
+    else:
+        assert len(near_budget) <= 3
+    if near_budget and in_budget:
+        assert rows.index(near_budget[0]) == 1
+        assert Decimal(near_budget[0]["price_egp"]) <= Decimal("120000")
+
+    order_values = [
+        row["score"] / float(Decimal(row["price_egp"]))
+        if priority == LaptopPriority.BEST_VALUE
+        else row["score"]
+        for row in in_budget
+    ]
+    assert order_values == sorted(order_values, reverse=True)
 
 
 async def test_recommend_api_uses_a_suitable_laptop_near_a_35000_budget(

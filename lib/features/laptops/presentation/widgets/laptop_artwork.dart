@@ -30,7 +30,9 @@ class LaptopArtwork extends StatelessWidget {
     );
 
     final url = laptop.imageUrl;
-    if (url == null || url.isEmpty) return asset;
+    if (url == null || url.isEmpty) {
+      return asset;
+    }
 
     return Image.network(
       url,

@@ -105,5 +105,20 @@ class SearchService:
         total = result.get("estimatedTotalHits", result.get("totalHits", len(ids)))
         return ids, int(total)
 
+    def search_all(self, query: str) -> list[int] | None:
+        """Return every matching id so SQL availability filters paginate correctly."""
+        page_size = 500
+        ids: list[int] = []
+        offset = 0
+        while True:
+            result = self.search(query, limit=page_size, offset=offset)
+            if result is None:
+                return None
+            batch, _ = result
+            ids.extend(batch)
+            if len(batch) < page_size:
+                return ids
+            offset += len(batch)
+
 
 search_service = SearchService()

@@ -37,7 +37,7 @@ class PriceHistoryChart extends StatelessWidget {
           children: [
             Text(
               formatEgp(low),
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 8.5,
                 fontWeight: FontWeight.w600,
@@ -47,7 +47,7 @@ class PriceHistoryChart extends StatelessWidget {
             const Spacer(),
             Text(
               formatEgp(high),
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 8.5,
                 fontWeight: FontWeight.w600,

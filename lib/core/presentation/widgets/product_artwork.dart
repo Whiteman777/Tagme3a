@@ -13,7 +13,7 @@ class ProductArtwork extends StatelessWidget {
     this.fit = BoxFit.contain,
     this.radius = 18,
     this.padding = const EdgeInsets.all(10),
-    this.background = const Color(0xFFF7F8FC),
+    this.background,
   });
 
   final Product product;
@@ -22,7 +22,7 @@ class ProductArtwork extends StatelessWidget {
   final BoxFit fit;
   final double radius;
   final EdgeInsetsGeometry padding;
-  final Color background;
+  final Color? background;
 
   @override
   Widget build(BuildContext context) {
@@ -32,7 +32,7 @@ class ProductArtwork extends StatelessWidget {
       child: Container(
         width: 74,
         height: 74,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.softBlue,
           shape: BoxShape.circle,
         ),
@@ -44,7 +44,7 @@ class ProductArtwork extends StatelessWidget {
       height: height,
       width: width,
       decoration: BoxDecoration(
-        color: background,
+        color: background ?? AppColors.surface,
         borderRadius: BorderRadius.circular(radius),
       ),
       clipBehavior: Clip.antiAlias,
@@ -113,7 +113,7 @@ class PartArtwork extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: const Color(0xFFF7F8FC),
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.line),
       ),

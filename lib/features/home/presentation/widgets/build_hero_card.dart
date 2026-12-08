@@ -80,21 +80,6 @@ class BuildHeroCard extends StatelessWidget {
                         ],
                       ),
                     ),
-                    const Spacer(),
-                    Flexible(
-                      child: FittedBox(
-                        fit: BoxFit.scaleDown,
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: TagPill(
-                          label: l10n.saveUpToAmount('4,600 EGP'),
-                          icon: Icons.savings_outlined,
-                          background: Colors.white.withValues(alpha: 0.13),
-                          foreground: Colors.white,
-                          borderColor: Colors.white.withValues(alpha: 0.16),
-                          fontSize: 9.5,
-                        ),
-                      ),
-                    ),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -142,7 +127,7 @@ class BuildHeroCard extends StatelessWidget {
                       children: [
                         Text(
                           l10n.startBuildingNow,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w800,
@@ -150,7 +135,7 @@ class BuildHeroCard extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(width: 7),
-                        const Icon(
+                        Icon(
                           Icons.arrow_back_rounded,
                           size: 17,
                           color: AppColors.ink,

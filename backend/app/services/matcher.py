@@ -32,9 +32,15 @@ _LETTER_RE = re.compile(r"^[a-z]{1,3}$")
 _NUMBER_RE = re.compile(r"^\d{2,5}$")
 _SHORT_MODEL_RE = re.compile(r"^(?=[a-z0-9]*\d)[a-z]{1,3}\d{1,4}[a-z]?$")
 _CAPACITY_RE = re.compile(r"\b(\d{1,3})\s?(gb|tb|g)\b")
-_GPU_MODEL_RE = re.compile(r"\b(rtx|gtx|rx)\s*(\d{3,4})\b")
+_GPU_VARIANT_RE = re.compile(
+    r"\b(rtx|gtx|rx)\s*(\d{3,4})\s*(ti\s*super|super\s*ti|super|ti|xtx|xt|gre)?\b"
+)
 _RYZEN_MODEL_RE = re.compile(r"\bryzen\s+([3579])\s+(\d{4,5}[a-z]{0,3})\b")
 _CORE_I_MODEL_RE = re.compile(r"\b(?:core\s*)?i([3579])\s*(\d{4,5}[a-z]{0,3})\b")
+_MOTHERBOARD_MODEL_RE = re.compile(
+    r"\b(?:a520|a620|a720|b450|b550|b560|b650|b660|b760|b840|b850|h310|h410|h510|h610|h670|"
+    r"trx40|wrx80|wrx90|x370|x470|x570|x670|x870|z370|z390|z490|z590|z690|z790|z890)\w*\b"
+)
 _LAPTOP_RAM_RE = re.compile(
     r"\b(\d{1,3})\s*gb\s*(?:ddr[345]\b[^,;]*)?(?:ram|memory)\b"
     r"|\b(\d{1,3})\s*gb\s*(?:-\s*)?\d{2,4}\s*(?:gb|tb)\s*ssd\b"
@@ -43,7 +49,7 @@ _LAPTOP_RAM_RE = re.compile(
 )
 _MEMORY_SPEED_RE = re.compile(r"\b(\d{4,5})\s*(?:mt\s*s?|mhz)\b")
 _BARE_SPEED_RE = re.compile(r"(?<!\d)(\d{4,5})(?!\d)")
-_BUNDLE_RE = re.compile(r"\b(?:build|combo)\b|powered by")
+_BUNDLE_RE = re.compile(r"\b(?:builds?|combo)\b|powered by")
 
 _NOISE = frozenset(
     {
@@ -237,6 +243,14 @@ def specific_identity(text: str | None) -> frozenset[str]:
     return frozenset(token for token in identity_tokens(text) if any(c.isalpha() for c in token))
 
 
+def _gpu_variant(text: str | None) -> tuple[str, str, str] | None:
+    match = _GPU_VARIANT_RE.search(normalize(text))
+    if match is None:
+        return None
+    family, model, suffix = match.groups()
+    return family, model, re.sub(r"\s+", "", suffix or "")
+
+
 def _capacity_gb(amount: str, unit: str) -> str:
     return f"{int(amount) * 1024 if unit == 'tb' else int(amount)}gb"
 
@@ -302,15 +316,62 @@ def detected_brand(text: str | None) -> str:
     return ""
 
 
+def _is_bundle_listing(value: str) -> bool:
+    if ("masterbox" in value and "mwe" in value) or (
+        "masterliquid" in value and "td500" in value
+    ):
+        return True
+    has_cpu = any(marker in value for marker in ("ryzen", "core i", "intel core", "processor"))
+    has_board = "motherboard" in value or bool(_MOTHERBOARD_MODEL_RE.search(value))
+    has_memory = any(marker in value for marker in ("ddr4", "ddr5", "memory"))
+    has_graphics = any(marker in value for marker in ("geforce", "graphics card")) or bool(
+        re.search(r"\b(?:rtx\s?\d{3,4}|rx\s?[5-9]\d{2,3})\b", value)
+    )
+    has_graphics = has_graphics or bool(re.search(r"\b\d{4}\s*ti\b", value))
+    has_wattage = bool(re.search(r"\b\d{3,4}\s*w\b", value))
+    has_case = "case" in value.split() or "chassis" in value
+    has_psu = (
+        "psu" in value.split()
+        or "power supply" in value
+        or ("mwe" in value.split() and has_wattage)
+        or ("power" in value.split() and has_wattage)
+    )
+    has_case_or_psu = has_case or has_psu
+    if (
+        _BUNDLE_RE.search(value)
+        and has_cpu
+        and has_board
+        and (has_graphics or has_memory or has_case_or_psu)
+    ):
+        return True
+    if "bundle" in value.split() and has_cpu and (
+        has_board or has_graphics or has_memory
+    ):
+        return True
+    return has_cpu and has_board and has_memory and (has_graphics or has_case_or_psu)
+
+
+def _is_case_psu_listing(value: str) -> bool:
+    has_case = "case" in value.split() or "chassis" in value
+    has_psu = "power supply" in value or (
+        "psu" in value.split()
+        and (bool(re.search(r"\b\d{3,4}\s*w\b", value)) or "combo" in value.split())
+    )
+    return has_case and has_psu
+
+
 def infer_category(text: str | None) -> ProductCategory | None:
     """Best-effort category hint used only as a hard gate when confident."""
     value = normalize(text)
+    if _is_bundle_listing(value):
+        return None
     strong_prebuilt_markers = (
         "prebuilt",
         "pre built",
         "gaming desktop",
         "all in one pc",
         "all in one desktop",
+        "workstation",
     )
     peripheral_markers = ("keyboard", "mouse", "monitor", "headset", "webcam", "microphone")
     component_phrases = (
@@ -324,6 +385,15 @@ def infer_category(text: str | None) -> ProductCategory | None:
         "desktop motherboard",
         "desktop cooler",
     )
+    if (
+        "optiplex" in value
+        and any(
+            marker in value
+            for marker in ("core i", "intel core", "ryzen", "ram", "ssd", "hdd")
+        )
+        and not any(marker in value for marker in ("processor", "cpu", "motherboard", "cooler"))
+    ):
+        return ProductCategory.PREBUILT
     if (
         any(marker in value for marker in strong_prebuilt_markers)
         and any(marker in value for marker in ("pc", "desktop", "computer"))
@@ -368,14 +438,6 @@ def infer_category(text: str | None) -> ProductCategory | None:
         )
     ):
         return ProductCategory.PREBUILT
-    if (
-        any(marker in value for marker in ("bundle", "combo"))
-        and any(
-            marker in value
-            for marker in ("ryzen", "core i", "motherboard", "geforce", "rtx", "graphics card")
-        )
-    ):
-        return None
     laptop_markers = (
         "legion",
         "loq",
@@ -402,16 +464,45 @@ def infer_category(text: str | None) -> ProductCategory | None:
         "nitro",
         "alienware",
         "predator",
-        "aorus",
+        "aorus 15",
+        "aorus 16",
+        "aorus 17",
+        "msi katana",
+        "msi cyborg",
         "rog zephyrus",
         "rog strix g",
         "rog strix scar",
+        "tuf a16",
+        "asus f16",
+        "gigabyte a16",
+        "hp 15",
+        "dell pro 14",
+        "lenovo loq",
+        "acer a315",
     )
-    laptop_cpu_markers = ("ryzen", "core i", "core ultra", "intel core", "celeron", "pentium")
+    laptop_cpu_markers = (
+        "ryzen",
+        "core i",
+        "core ultra",
+        "ultra 5",
+        "ultra 7",
+        "ultra 9",
+        "intel core",
+        "celeron",
+        "pentium",
+        "snapdragon",
+        "i3",
+        "i5",
+        "i7",
+        "i9",
+    )
     laptop_accessory_markers = (
         "laptop fan",
         "laptop cooler",
         "laptop cooling pad",
+        "laptop ddr",
+        "laptop memory",
+        "laptop ram",
         "laptop stand",
         "laptop bag",
         "laptop battery",
@@ -419,12 +510,20 @@ def infer_category(text: str | None) -> ProductCategory | None:
         "laptop adapter",
         "laptop keyboard",
         "laptop screen",
+        "macbook bag",
+        "macbook battery",
+        "macbook case",
+        "macbook charger",
+        "macbook keyboard",
+        "macbook screen",
+        "macbook sleeve",
     )
     if (
         not any(marker in value for marker in laptop_accessory_markers)
         and (
             "laptop" in value.split()
             or "notebook" in value.split()
+            or "macbook" in value
             or (
                 any(marker in value for marker in laptop_markers)
                 and any(marker in value for marker in laptop_cpu_markers)
@@ -432,38 +531,87 @@ def infer_category(text: str | None) -> ProductCategory | None:
         )
     ):
         return ProductCategory.LAPTOP
+    if (
+        "workstation" in value
+        and "motherboard" not in value
+        and any(marker in value for marker in ("core i", "core ultra", "intel core", "ryzen"))
+        and any(marker in value.split() for marker in ("ram", "ddr4", "ddr5", "ssd", "hdd"))
+    ):
+        return ProductCategory.PREBUILT
+    if (
+        "tower" in value
+        and any(marker in value for marker in ("core i", "core ultra", "intel core", "ryzen"))
+        and (
+            any(
+                marker in value.split()
+                for marker in ("ram", "ddr4", "ddr5", "ssd", "hdd", "geforce")
+            )
+            or re.search(r"\b(?:rtx|rx)\s?\d{3,4}\b", value)
+        )
+    ):
+        return ProductCategory.PREBUILT
     case_word = "case" in value.split()
     if (
-        ("tower" in value and "cooler" not in value)
+        (
+            "tower" in value
+            and not any(
+                marker in value
+                for marker in ("cpu cooler", "air cooler", "liquid cooler", "tower cooler")
+            )
+        )
         or "computer case" in value
         or "chassis" in value
-        or (case_word and "fan" not in value.split())
+        or "cosmos" in value.split()
+        or (
+            case_word
+            and "case fan" not in value
+            and "fan for case" not in value
+        )
     ):
         return ProductCategory.CASE
-    if re.match(r"^(?:amd\s+)?ryzen\s+[3579]\b|^intel\s+core\s+i[3579]\b", value) and (
-        "cooler" in value
-    ):
-        return ProductCategory.CPU
-    if "cooler" in value and "case" not in value.split() and "chassis" not in value:
+    if "motherboard" in value or _MOTHERBOARD_MODEL_RE.search(value):
+        return ProductCategory.MOTHERBOARD
+    if "thermal paste" in value or "thermal compound" in value:
         return ProductCategory.COOLER
     if (
         "graphics card" in value
         or "geforce" in value
-        or re.search(r"\b(?:rtx|rx)\s?\d{3,4}\b", value)
+        or re.search(r"\brtx\s?\d{3,4}\b", value)
+        or re.search(r"\brx\s?[5-9]\d{2,3}\b", value)
     ):
         return ProductCategory.GPU
-    if "motherboard" in value or re.search(
-        r"\b(?:b550|b650|b760|b850|x670|x870|z690|z790|z890)\w*\b", value
+    if (
+        "power supply" in value
+        or "psu" in value.split()
+        or ("mwe" in value.split() and re.search(r"\b\d{3,4}\s*w\b", value))
+        or (
+            re.search(r"\b\d{3,4}\s*w\b", value)
+            and any(
+                marker in value
+                for marker in ("modular", "80 plus", "gold", "bronze", "platinum", "titanium")
+            )
+        )
     ):
-        return ProductCategory.MOTHERBOARD
-    if any(word in value for word in ("processor", "cpu", "ryzen", "threadripper", "core i")):
-        return ProductCategory.CPU
-    if "ddr5" in value or "ddr4" in value or "memory" in value:
-        return ProductCategory.RAM
-    if "power supply" in value or re.search(r"\b\d{3,4}w\b", value):
         return ProductCategory.PSU
+    if re.match(
+        r"^(?:cpu\s+)?(?:amd\s+)?ryzen\s+[3579]\b|^(?:cpu\s+)?intel\s+core\s+i[3579]\b",
+        value,
+    ) and "cooler" in value:
+        return ProductCategory.CPU
+    if "processor" in value.split() or ("cpu" in value.split() and "cooler" not in value):
+        return ProductCategory.CPU
+    if "cooler" in value and "case" not in value.split() and "chassis" not in value:
+        return ProductCategory.COOLER
+    if (
+        "processor" in value.split()
+        or "cpu" in value.split()
+        or any(word in value for word in ("ryzen", "threadripper", "core i"))
+    ):
+        return ProductCategory.CPU
     if "nvme" in value or "ssd" in value or "m 2" in value or "hard drive" in value:
         return ProductCategory.STORAGE
+    if "ddr5" in value or "ddr4" in value or "memory" in value:
+        return ProductCategory.RAM
     if "cooler" in value or "liquid cooling" in value or " aio" in value:
         return ProductCategory.COOLER
     if any(word in value.split() for word in peripheral_markers):
@@ -520,11 +668,12 @@ def _laptop_hardware_conflicts(product: Product, listing_text: str) -> bool:
     gpu_spec = str(product.specs.get("gpu") or "")
     listing = normalize(listing_text)
 
-    for pattern, curated_text in (
-        (_GPU_MODEL_RE, gpu_spec),
-        (_RYZEN_MODEL_RE, cpu_spec),
-        (_CORE_I_MODEL_RE, cpu_spec),
-    ):
+    curated_gpu = _gpu_variant(gpu_spec)
+    listing_gpu = _gpu_variant(listing)
+    if curated_gpu and listing_gpu and curated_gpu != listing_gpu:
+        return True
+
+    for pattern, curated_text in ((_RYZEN_MODEL_RE, cpu_spec), (_CORE_I_MODEL_RE, cpu_spec)):
         curated_match = pattern.search(normalize(curated_text))
         listing_match = pattern.search(listing)
         if curated_match and listing_match and curated_match.groups() != listing_match.groups():
@@ -560,6 +709,12 @@ def _gates_pass(
         return False
 
     product_text = " ".join(filter(None, [product.name, product.model, product.slug]))
+    if product.category == ProductCategory.GPU:
+        listing_gpu = _gpu_variant(listing_text)
+        product_gpu = _gpu_variant(product_text)
+        if listing_gpu and product_gpu and listing_gpu != product_gpu:
+            return False
+
     product_identity = identity_tokens(product_text)
     product_specific = specific_identity(product_text)
     if listing_specific and product_specific:
@@ -681,7 +836,8 @@ async def match_listing(
 ) -> MatchResult:
     """Match a merchant listing to one curated product, or queue it for review."""
     raw = " ".join(filter(None, (brand, title, model)))
-    if _BUNDLE_RE.search(normalize(raw)):
+    normalized_raw = normalize(raw)
+    if _is_bundle_listing(normalized_raw) or _is_case_psu_listing(normalized_raw):
         return MatchResult(status=MatchStatus.UNMATCHED, reason="bundle_or_combo")
 
     listing_core = canonical_text(raw)

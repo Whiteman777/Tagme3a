@@ -35,7 +35,6 @@ class SharedPreferencesAppPreferences implements AppPreferences {
   static const _guestKey = 'guest_mode';
   static const _backendBaseUrlKey = 'backend_base_url';
   static const _localeKey = 'app_locale';
-
   final SharedPreferencesAsync _preferences;
 
   @override

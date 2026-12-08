@@ -104,7 +104,7 @@ class _SearchPageState extends State<SearchPage> {
                           onChanged: (query) => context.read<CatalogBloc>().add(
                             CatalogQueryChanged(query),
                           ),
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
@@ -171,7 +171,7 @@ class _SearchPageState extends State<SearchPage> {
                           children: [
                             Text(
                               l10n.searchResults,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontFamily: AppTheme.fontFamily,
                                 fontSize: 17,
                                 fontWeight: FontWeight.w800,
@@ -341,7 +341,7 @@ class _SuggestionChip extends StatelessWidget {
               const SizedBox(width: 5),
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 10.5,
                   fontWeight: FontWeight.w600,
@@ -396,7 +396,7 @@ class _SearchResultTile extends StatelessWidget {
                   product.name,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 12,
                     height: 1.35,
@@ -409,7 +409,7 @@ class _SearchResultTile extends StatelessWidget {
                   product.tagline,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 8.5,
                     fontWeight: FontWeight.w500,
@@ -425,7 +425,7 @@ class _SearchResultTile extends StatelessWidget {
             children: [
               PriceText(value: product.price, size: 14, oldSize: 9),
               const SizedBox(height: 5),
-              const Icon(
+              Icon(
                 Icons.chevron_left_rounded,
                 size: 17,
                 color: AppColors.muted,

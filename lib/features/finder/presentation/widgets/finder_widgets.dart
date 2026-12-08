@@ -64,7 +64,7 @@ class FinderSectionHeading extends StatelessWidget {
             title,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 17,
               height: 1.3,
@@ -108,7 +108,7 @@ class FinderProgress extends StatelessWidget {
           children: [
             Text(
               l10n.finderStepProgress(step, total),
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 11.5,
                 fontWeight: FontWeight.w800,
@@ -118,7 +118,7 @@ class FinderProgress extends StatelessWidget {
             const Spacer(),
             Text(
               label,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 10.5,
                 fontWeight: FontWeight.w600,
@@ -214,7 +214,7 @@ class FinderPreferenceGroup extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(18),
-          side: const BorderSide(color: AppColors.line),
+          side: BorderSide(color: AppColors.line),
         ),
         child: Theme(
           data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
@@ -224,7 +224,7 @@ class FinderPreferenceGroup extends StatelessWidget {
             leading: Icon(icon, color: AppColors.primary, size: 22),
             title: Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,

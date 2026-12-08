@@ -41,6 +41,27 @@ void main() {
       arabic.localizedLaptopReason(apiReason),
       'بطاقة RTX 4070 عامل أساسي لأحمال الألعاب.',
     );
+    const overBudgetReason =
+        'A close alternative exceeds your requested budget by EGP 800.';
+    expect(
+      english.localizedLaptopReason(overBudgetReason),
+      english.finderApiOverBudgetReason('800'),
+    );
+    expect(
+      arabic.localizedLaptopReason(overBudgetReason),
+      arabic.finderApiOverBudgetReason('800'),
+    );
+  });
+
+  test('recommendation fit scores are labeled as heuristic scores', () {
+    expect(english.matchPercent('88'), 'Fit score 88/100');
+    expect(english.finderSpecCoverage('82'), 'Scored specs 82%');
+    expect(arabic.finderSpecCoverage('82'), 'المواصفات المحتسبة 82%');
+    expect(
+      english.laptopScoringExplanation,
+      contains('not a probability of suitability'),
+    );
+    expect(arabic.laptopScoringExplanation, contains('ليست احتمالاً'));
   });
 
   test('Finder warnings and build issues use localized app copy', () {
