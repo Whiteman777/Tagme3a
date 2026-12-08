@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../l10n/app_localizations.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_theme.dart';
 
@@ -21,6 +22,7 @@ class BrandWordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Column(
       crossAxisAlignment: alignment,
       mainAxisSize: MainAxisSize.min,
@@ -30,7 +32,7 @@ class BrandWordmark extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'تجميعة',
+              l10n.brandName,
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: size,
@@ -55,7 +57,7 @@ class BrandWordmark extends StatelessWidget {
         if (tagline) ...[
           const SizedBox(height: 2),
           Text(
-            'ابنِ أذكى. اشتري أوفر.',
+            l10n.brandTagline,
             style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: size * 0.36,

@@ -12,7 +12,11 @@ Future<void> _pumpApp(
   WidgetTester tester, {
   required AppPreferences preferences,
   AuthRepository? authRepository,
+  String? initialLocale = 'ar_EG',
 }) async {
+  if (initialLocale != null) {
+    await preferences.setLocale(initialLocale);
+  }
   await tester.binding.setSurfaceSize(const Size(430, 932));
   addTearDown(() => tester.binding.setSurfaceSize(null));
   await tester.pumpWidget(
@@ -28,6 +32,34 @@ Future<void> _pumpApp(
 }
 
 void main() {
+  testWidgets('language selection updates and persists across app launches', (
+    tester,
+  ) async {
+    final preferences = InMemoryAppPreferences(
+      onboardingComplete: true,
+      guest: true,
+      locale: 'en',
+    );
+    await _pumpApp(tester, preferences: preferences, initialLocale: 'en');
+
+    expect(find.text('Home'), findsOneWidget);
+    await tester.tap(find.text('Account'));
+    await tester.pumpAndSettle();
+    await tester.drag(find.byType(ListView).last, const Offset(0, -600));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Language'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('العربية (مصر)'));
+    await tester.pumpAndSettle();
+
+    expect(preferences.locale, 'ar_EG');
+    expect(find.text('الرئيسية'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await _pumpApp(tester, preferences: preferences, initialLocale: null);
+    expect(find.text('الرئيسية'), findsOneWidget);
+  });
+
   testWidgets('first launch shows onboarding and skip opens auth', (
     tester,
   ) async {
@@ -35,7 +67,7 @@ void main() {
     await _pumpApp(tester, preferences: preferences);
 
     expect(find.text('قارن الأسعار في مكان واحد'), findsOneWidget);
-    expect(find.text('١ من ٣'), findsOneWidget);
+    expect(find.text('1 من 3'), findsOneWidget);
 
     await tester.tap(find.text('تخطي'));
     await tester.pumpAndSettle();
@@ -51,8 +83,8 @@ void main() {
 
     await tester.tap(find.byKey(const Key('onboarding-next')));
     await tester.pumpAndSettle();
-    expect(find.text('اتأكد إن القطع متوافقة'), findsOneWidget);
-    expect(find.text('٢ من ٣'), findsOneWidget);
+    expect(find.text('ابنِ جهازاً بقطع متوافقة'), findsOneWidget);
+    expect(find.text('2 من 3'), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('onboarding-next')));
     await tester.pumpAndSettle();
@@ -116,7 +148,7 @@ void main() {
 
     await tester.tap(find.text('تخطي'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('المتابعة بجوجل'));
+    await tester.tap(find.text('المتابعة باستخدام Google'));
     await tester.pumpAndSettle();
 
     expect(find.text('الرئيسية'), findsOneWidget);
@@ -139,7 +171,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.text('بعتنالك لينك إعادة تعيين كلمة السر على بريدك.'),
+      find.text('أرسلنا رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني.'),
       findsOneWidget,
     );
   });
@@ -210,7 +242,7 @@ void main() {
     );
     await tester.tap(find.byKey(const Key('account-sign-out')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('خروج'));
+    await tester.tap(find.text('تسجيل الخروج').last);
     await tester.pumpAndSettle();
 
     expect(find.text('أهلاً بيك في تجميعة'), findsOneWidget);

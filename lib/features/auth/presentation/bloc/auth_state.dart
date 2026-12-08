@@ -12,6 +12,7 @@ class AuthState extends Equatable {
     this.user,
     this.action = AuthAction.none,
     this.errorMessage,
+    this.errorCode,
     this.noticeMessage,
   });
 
@@ -21,6 +22,7 @@ class AuthState extends Equatable {
   final AppUser? user;
   final AuthAction action;
   final String? errorMessage;
+  final String? errorCode;
   final String? noticeMessage;
 
   bool get isBusy => action != AuthAction.none;
@@ -30,6 +32,7 @@ class AuthState extends Equatable {
     Object? user = _unset,
     AuthAction? action,
     Object? errorMessage = _unset,
+    Object? errorCode = _unset,
     Object? noticeMessage = _unset,
   }) {
     return AuthState(
@@ -39,6 +42,9 @@ class AuthState extends Equatable {
       errorMessage: identical(errorMessage, _unset)
           ? this.errorMessage
           : errorMessage as String?,
+      errorCode: identical(errorCode, _unset)
+          ? this.errorCode
+          : errorCode as String?,
       noticeMessage: identical(noticeMessage, _unset)
           ? this.noticeMessage
           : noticeMessage as String?,
@@ -51,6 +57,7 @@ class AuthState extends Equatable {
     user,
     action,
     errorMessage,
+    errorCode,
     noticeMessage,
   ];
 }

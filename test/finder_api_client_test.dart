@@ -29,6 +29,9 @@ void main() {
     test('requests laptop recommendations and parses the payload', () async {
       http.Request? captured;
       final client = _clientReturning({
+        'lower_budget_egp': '48900',
+        'upper_budget_egp': '89900',
+        'minimum_budget_egp': '37900',
         'recommendations': [
           {
             'product_id': 7,
@@ -54,6 +57,12 @@ void main() {
           budget: 60000,
           device: FinderDevice.laptop,
           usages: [FinderUsage.gaming, FinderUsage.programming],
+          priority: FinderPriority.portability,
+          ram: '16 GB',
+          storage: '1 TB SSD',
+          gpu: 'Integrated graphics',
+          screen: '13–14 inches',
+          brand: 'Lenovo',
         ),
       );
 
@@ -63,9 +72,26 @@ void main() {
       expect(captured!.url.queryParameters['budget'], '60000');
       expect(captured!.url.queryParameters['use_case'], 'gaming');
       expect(captured!.url.queryParameters['limit'], '3');
+      expect(captured!.url.queryParameters['priority'], 'portability');
+      expect(captured!.url.queryParameters['ram_gb'], '16');
+      expect(captured!.url.queryParameters['storage_gb'], '1024');
+      expect(captured!.url.queryParameters['gpu_preference'], 'integrated');
+      expect(captured!.url.queryParameters['screen_size'], '13-14');
+      expect(captured!.url.queryParameters['brand'], 'Lenovo');
+      expect(
+        captured!.url.queryParameters.containsKey('local_warranty'),
+        isFalse,
+      );
+      expect(
+        captured!.url.queryParameters.containsKey('pickup_or_shipping'),
+        isFalse,
+      );
 
       expect(result.fromBackend, isTrue);
       expect(result.laptops, hasLength(1));
+      expect(result.lowerBudgetEgp, 48900);
+      expect(result.upperBudgetEgp, 89900);
+      expect(result.minimumBudgetEgp, 37900);
       final laptop = result.laptops.single;
       expect(laptop.name, 'Lenovo LOQ 15IRX9');
       expect(laptop.brand, 'Lenovo');
@@ -80,6 +106,9 @@ void main() {
     test('posts the desktop budget and parses compatible builds', () async {
       http.Request? captured;
       final client = _clientReturning({
+        'lower_budget_egp': '60000',
+        'upper_budget_egp': '80000',
+        'minimum_budget_egp': '42000',
         'builds': [
           {
             'total_egp': '72500.00',
@@ -88,7 +117,13 @@ void main() {
             'estimated_load_w': 420,
             'recommended_psu_w': 600,
             'score': 93.2,
-            'issues': <String>[],
+            'issues': [
+              {
+                'code': 'MISSING_COMPONENT',
+                'message': 'A gpu component is required.',
+                'components': ['gpu'],
+              },
+            ],
             'components': [
               {
                 'category': 'cpu',
@@ -97,6 +132,8 @@ void main() {
                 'model': 'i5-13400F',
                 'price_egp': '9500.00',
                 'merchant_key': 'compumarts',
+                'image_url': 'https://images.example.test/i5.jpg',
+                'specs': {'socket': 'LGA1700', 'tdp': '65 W'},
               },
               {
                 'category': 'gpu',
@@ -114,6 +151,10 @@ void main() {
           budget: 70000,
           device: FinderDevice.desktop,
           usages: [FinderUsage.threeD],
+          priority: FinderPriority.maximumPerformance,
+          ram: '8 GB',
+          storage: '512 GB SSD',
+          gpu: 'AMD Radeon RX',
         ),
       );
 
@@ -123,20 +164,121 @@ void main() {
       final body = jsonDecode(captured!.body) as Map<String, dynamic>;
       expect(body['budget_egp'], 70000);
       expect(body['use_case'], '3d');
+      expect(body['priority'], 'maximum_performance');
+      expect(body['ram_gb'], 8);
+      expect(body['storage_gb'], 512);
+      expect(body['gpu_preference'], 'amd');
+      expect(body.containsKey('local_warranty'), isFalse);
+      expect(body.containsKey('pickup_or_shipping'), isFalse);
       expect(body['max_results'], 3);
 
       expect(result.fromBackend, isTrue);
       expect(result.builds, hasLength(1));
+      expect(result.lowerBudgetEgp, 60000);
+      expect(result.upperBudgetEgp, 80000);
+      expect(result.minimumBudgetEgp, 42000);
       final build = result.builds.single;
       expect(build.totalEgp, 72500);
       expect(build.compatible, isTrue);
       expect(build.estimatedLoadW, 420);
       expect(build.recommendedPsuW, 600);
       expect(build.overBudgetBy, 2500);
+      expect(build.issues, ['MISSING_COMPONENT|gpu']);
       expect(build.components, hasLength(2));
+      expect(
+        build.components.first.imageUrl,
+        'https://images.example.test/i5.jpg',
+      );
+      expect(build.components.first.specs['socket'], 'LGA1700');
       expect(build.components.first.slotLabel, 'المعالج');
       expect(build.components.last.slotLabel, 'كارت الشاشة');
     });
+
+    test(
+      'groups case and GPU variants while preserving each selectable build',
+      () async {
+        Map<String, dynamic> build(
+          int caseId,
+          String caseName, {
+          int gpuId = 25,
+        }) => {
+          'total_egp': '112947.00',
+          'compatible': true,
+          'complete': true,
+          'components': [
+            {
+              'category': 'cpu',
+              'product_id': 149,
+              'name': 'Ryzen 9',
+              'brand': 'AMD',
+              'price_egp': '18799.00',
+            },
+            {
+              'category': 'gpu',
+              'product_id': gpuId,
+              'name': 'RTX 3050 $gpuId',
+              'brand': 'NVIDIA',
+              'price_egp': '16499.00',
+            },
+            {
+              'category': 'case',
+              'product_id': caseId,
+              'name': caseName,
+              'brand': 'Darkflash',
+              'price_egp': '1999.00',
+            },
+          ],
+        };
+
+        final client = _clientReturning({
+          'builds': [
+            build(97, 'A290'),
+            {
+              ...build(97, 'A290'),
+              'components': build(97, 'A290')['components']!.reversed.toList(),
+            },
+            build(98, 'D275M'),
+            build(97, 'A290', gpuId: 26),
+            build(99, 'C275M', gpuId: 26),
+          ],
+        });
+
+        final result = await client.recommend(
+          const FinderRequest(
+            budget: 115000,
+            device: FinderDevice.desktop,
+            usages: [FinderUsage.programming],
+          ),
+        );
+
+        expect(result.builds, hasLength(1));
+        expect(
+          result.builds.first.components
+              .singleWhere((component) => component.slot == 'case')
+              .productId,
+          97,
+        );
+        expect(
+          result.builds.first.caseAlternatives.map(
+            (component) => component.productId,
+          ),
+          [98],
+        );
+        expect(result.builds.first.gpuAlternatives, hasLength(1));
+        expect(
+          result.builds.first.gpuAlternatives.single.components
+              .singleWhere((component) => component.slot == 'gpu')
+              .productId,
+          26,
+        );
+        expect(
+          result.builds.first.gpuAlternatives.single.caseAlternatives.map(
+            (component) => component.productId,
+          ),
+          [99],
+        );
+      },
+    );
 
     test('throws on a non-2xx response', () async {
       final client = _clientReturning({}, statusCode: 503);

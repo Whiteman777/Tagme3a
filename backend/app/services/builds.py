@@ -107,7 +107,7 @@ def to_read(row: SavedBuild, report: BuildReport) -> dict:
     }
 
 
-def _require_finished(report: BuildReport) -> None:
+def require_finished_build(report: BuildReport) -> None:
     if not report.complete:
         missing = [
             issue.message
@@ -133,7 +133,7 @@ async def create_saved_build(
 ) -> SavedBuild:
     result = await validate_selection(db, data.product_ids)
     report = report_from_result(result)
-    _require_finished(report)
+    require_finished_build(report)
 
     row = SavedBuild(
         user_id=user.id,
@@ -178,7 +178,7 @@ async def update_saved_build(
     if "product_ids" in fields and fields["product_ids"] is not None:
         result = await validate_selection(db, fields["product_ids"])
         report = report_from_result(result)
-        _require_finished(report)
+        require_finished_build(report)
         row.product_ids = list(dict.fromkeys(fields["product_ids"]))
         row.total_egp = report.total_egp
         row.compatibility = report.model_dump(mode="json")

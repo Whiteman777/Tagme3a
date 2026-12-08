@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 
 class FcmTokenStatus {
@@ -22,7 +23,7 @@ class FcmTokenStatus {
 
 class FcmTokenService {
   FcmTokenService({FirebaseMessaging? messaging})
-      : _messaging = messaging ?? FirebaseMessaging.instance;
+    : _messaging = messaging ?? FirebaseMessaging.instance;
 
   final FirebaseMessaging _messaging;
 
@@ -41,9 +42,24 @@ class FcmTokenService {
       }
       final apns = await _messaging.getAPNSToken();
       final token = await _messaging.getToken();
-      return FcmTokenStatus(permission: settings, token: token, apnsToken: apns);
+      return FcmTokenStatus(
+        permission: settings,
+        token: token,
+        apnsToken: apns,
+      );
     } catch (e) {
       return FcmTokenStatus(permission: null, token: null, error: e.toString());
     }
   }
+}
+
+String fcmPlatformLabel() {
+  return switch (defaultTargetPlatform) {
+    TargetPlatform.android => 'android',
+    TargetPlatform.iOS => 'ios',
+    TargetPlatform.linux ||
+    TargetPlatform.macOS ||
+    TargetPlatform.windows ||
+    TargetPlatform.fuchsia => 'unknown',
+  };
 }

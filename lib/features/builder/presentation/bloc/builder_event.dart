@@ -18,6 +18,25 @@ class BuilderCleared extends BuilderEvent {
   const BuilderCleared();
 }
 
+class BuilderBuildLoaded extends BuilderEvent {
+  const BuilderBuildLoaded(this.parts);
+
+  final Map<ComponentSlot, BuildPart> parts;
+
+  @override
+  List<Object?> get props => [parts];
+}
+
+class BuilderBuildPrepared extends BuilderEvent {
+  const BuilderBuildPrepared({required this.parts, required this.product});
+
+  final Map<ComponentSlot, BuildPart> parts;
+  final Product product;
+
+  @override
+  List<Object?> get props => [parts, product];
+}
+
 class BuilderPartSelected extends BuilderEvent {
   const BuilderPartSelected({required this.slot, required this.part});
 

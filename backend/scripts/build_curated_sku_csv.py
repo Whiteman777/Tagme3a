@@ -25,7 +25,7 @@ from urllib.parse import urlparse
 import httpx
 
 from app.models.catalog import ProductCategory
-from app.scrapers.base import slugify
+from app.scrapers.base import ScraperThrottledError, slugify
 from app.scrapers.registry import SCRAPERS
 from app.services.matcher import (
     _BRAND_ALIASES,
@@ -36,6 +36,7 @@ from app.services.matcher import (
 
 URL_HINTS: tuple[tuple[str, ProductCategory], ...] = (
     ("prebuilt", ProductCategory.PREBUILT),
+    ("desktops-all-in-ones", ProductCategory.PREBUILT),
     ("proccesor", ProductCategory.CPU),
     ("processor", ProductCategory.CPU),
     ("graphic-card", ProductCategory.GPU),
@@ -52,6 +53,37 @@ URL_HINTS: tuple[tuple[str, ProductCategory], ...] = (
     ("laptop", ProductCategory.LAPTOP),
 )
 
+_NVIDIA_GPU_POWER_SOURCE = "https://www.nvidia.com/en-us/geforce/graphics-cards/compare/"
+_GPU_POWER_REFERENCES: tuple[tuple[str, int, int, str], ...] = (
+    (r"\brtx\s*5090\b", 575, 1000, _NVIDIA_GPU_POWER_SOURCE),
+    (r"\brtx\s*5080\b", 360, 850, _NVIDIA_GPU_POWER_SOURCE),
+    (r"\brtx\s*5070\s*ti\b", 300, 750, _NVIDIA_GPU_POWER_SOURCE),
+    (r"\brtx\s*5070\b", 250, 650, _NVIDIA_GPU_POWER_SOURCE),
+    (r"\brtx\s*5060\s*ti\b", 180, 600, _NVIDIA_GPU_POWER_SOURCE),
+    (r"\brtx\s*5060\b", 145, 550, _NVIDIA_GPU_POWER_SOURCE),
+    (r"\brtx\s*5050\b", 130, 550, _NVIDIA_GPU_POWER_SOURCE),
+    (
+        r"\brx\s*9070\s*xt\b",
+        304,
+        750,
+        "https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9070xt.html",
+    ),
+    (
+        r"\brx\s*9070\b",
+        220,
+        650,
+        "https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9070.html",
+    ),
+    (
+        r"\brx\s*9060\s*xt\b",
+        160,
+        450,
+        "https://www.amd.com/en/products/graphics/desktops/radeon/9000-series/amd-radeon-rx-9060xt.html",
+    ),
+    (r"\brtx\s*3060\s*ti\b", 200, 600, _NVIDIA_GPU_POWER_SOURCE),
+    (r"\brtx\s*3060\b", 170, 550, _NVIDIA_GPU_POWER_SOURCE),
+)
+
 
 @dataclass(frozen=True)
 class Sample:
@@ -59,6 +91,9 @@ class Sample:
     title: str
     url: str
     brand: str = ""
+    image_url: str = ""
+    price_egp: str = ""
+    in_stock: bool = True
 
 
 def _parse_args() -> argparse.Namespace:
@@ -142,6 +177,39 @@ def _socket(value: str) -> str | None:
     return found.group(1).replace(" ", "").upper() if found else None
 
 
+def _gpu_reference_specs(value: str) -> dict[str, Any]:
+    reference: tuple[int, int, str] | None = None
+    rtx_3050 = re.search(r"\brtx\s*3050\b", value)
+    if rtx_3050:
+        vram = _match(r"\b(6|8)\s*g(?:b)?\b", value)
+        if vram == "6":
+            reference = (
+                70,
+                300,
+                _NVIDIA_GPU_POWER_SOURCE,
+            )
+        elif vram == "8":
+            reference = (
+                130,
+                550,
+                _NVIDIA_GPU_POWER_SOURCE,
+            )
+    else:
+        for pattern, tdp_w, minimum_psu_w, source in _GPU_POWER_REFERENCES:
+            if re.search(pattern, value):
+                reference = (tdp_w, minimum_psu_w, source)
+                break
+
+    if reference is None:
+        return {}
+    tdp_w, minimum_psu_w, source = reference
+    return {
+        "tdp_reference_w": tdp_w,
+        "minimum_psu_w": minimum_psu_w,
+        "power_reference_source": source,
+    }
+
+
 def specs_for(category: ProductCategory, text: str) -> dict[str, Any]:
     """Deterministically extract price-relevant specs from a merchant title."""
     value = normalize(text)
@@ -150,22 +218,46 @@ def specs_for(category: ProductCategory, text: str) -> dict[str, Any]:
     if category is ProductCategory.CPU:
         socket = _socket(value)
         cores = _match(r"\b(\d{1,2})\s*(?:core|cores)\b", value)
+        tdp = _match(r"\b(\d{2,3})\s*w\b", value)
         if socket:
             specs["socket"] = socket
         if cores:
             specs["cores"] = int(cores)
+        if tdp:
+            specs["tdp"] = int(tdp)
 
     elif category is ProductCategory.GPU:
         vram = _match(r"\b(\d{1,2})\s*g(?:b)?\b", value)
         tdp = _match(r"\b(\d{2,3})\s*w\b", value)
+        # PSU recommendations often appear in GPU listing titles and can be
+        # mistaken for card draw (for example, "RX 9070 XT ... 750W PSU").
+        tdp_w = int(tdp) if tdp and int(tdp) <= 500 else None
         if vram:
             specs["vram"] = f"{vram}GB"
-        if tdp:
-            specs["tdp"] = int(tdp)
+        if tdp_w is not None:
+            specs["tdp"] = tdp_w
+        reference = _gpu_reference_specs(value)
+        if reference:
+            if tdp_w is None:
+                specs["tdp_reference_w"] = reference["tdp_reference_w"]
+            specs["minimum_psu_w"] = reference["minimum_psu_w"]
+            specs["power_reference_source"] = reference["power_reference_source"]
 
     elif category is ProductCategory.MOTHERBOARD:
         socket = _socket(value)
         chipset = _match(r"\b(b550|b650|b760|b850|x670|x870|z690|z790|z890)\w*\b", value)
+        if socket is None and chipset:
+            socket = {
+                "b550": "AM4",
+                "b650": "AM5",
+                "b760": "LGA1700",
+                "b850": "AM5",
+                "x670": "AM5",
+                "x870": "AM5",
+                "z690": "LGA1700",
+                "z790": "LGA1700",
+                "z890": "LGA1851",
+            }.get(chipset.lower())
         if socket:
             specs["socket"] = socket
         if chipset:
@@ -209,15 +301,43 @@ def specs_for(category: ProductCategory, text: str) -> dict[str, Any]:
             specs["interface"] = "NVMe"
 
     elif category in (ProductCategory.LAPTOP, ProductCategory.PREBUILT):
+        cpu = _match(
+            r"\b((?:intel\s+)?core\s+(?:ultra\s+)?(?:i[3579]|[3579])\s*[-]?\s*[a-z0-9-]*"
+            r"|(?:amd\s+)?ryzen\s+[3579]\s+[a-z0-9-]+"
+            r"|apple\s+m[1-4](?:\s+(?:pro|max))?)\b",
+            value,
+        )
         gpu = _match(r"\b(rtx\s?\d{3,4}\w*|rx\s?\d{3,4}\w*)\b", value)
-        ram = _match(r"\b(\d{1,3})\s*gb\s*(?:ddr[45]|ram)\b", value)
+        ram = _match(
+            r"\b(\d{1,3})\s*gb\s*(?:ddr[345x]?|lpddr[345x]?|ram|memory)\b",
+            value,
+        )
         if ram is None:
             capacities = re.findall(r"\b(\d{1,3})\s*gb\b", value)
-            ram = capacities[-1] if capacities else None
+            ram = next((capacity for capacity in capacities if int(capacity) <= 128), None)
+        storage = re.search(
+            r"\b(\d{3,5})\s*gb\b(?=[^,;]{0,24}\b(?:ssd|nvme|hdd|storage)\b)"
+            r"|\b(\d{1,2})\s*tb\b(?=[^,;]{0,24}\b(?:ssd|nvme|hdd|storage)\b)",
+            value,
+        )
+        screen = _match(
+            r"((?:fhd|qhd|wqhd|uhd|4k)(?:[^,;]{0,12}\b\d{2,3}\s*hz\b)?"
+            r"|\b\d{2,3}\s*hz\b)",
+            value,
+        )
+        if cpu:
+            specs["cpu"] = cpu.strip()
         if gpu:
             specs["gpu"] = gpu.upper()
         if ram:
             specs["ram"] = f"{ram}GB"
+        if storage:
+            capacity = storage.group(1)
+            specs["storage_gb"] = (
+                int(capacity) if capacity else int(storage.group(2)) * 1024
+            )
+        if screen:
+            specs["screen"] = screen.strip()
 
     elif category is ProductCategory.CASE:
         form = _form_factor(value)
@@ -229,11 +349,60 @@ def specs_for(category: ProductCategory, text: str) -> dict[str, Any]:
             specs["type"] = "AIO"
         elif "air" in value:
             specs["type"] = "Air"
+        supported_sockets: list[str] = []
+        raw_value = text.casefold()
+        lga_match = re.search(
+            r"\blga\s*(1150|1151|1155|1156|1200|1366|1700|1851)"
+            r"(?:\s*/\s*(1150|1151|1155|1156|1200|1366|1700|1851))*",
+            raw_value,
+        )
+        if lga_match:
+            supported_sockets.extend(
+                f"LGA{match.group(1)}"
+                for match in re.finditer(
+                    r"(?:\blga\s*|/)\s*(1150|1151|1155|1156|1200|1366|1700|1851)\b",
+                    lga_match.group(),
+                )
+            )
+        supported_sockets.extend(
+            socket.upper()
+            for socket in re.findall(r"\b(?:am[2-5]|tr4|strx4|str5)\b", value)
+        )
+        if supported_sockets:
+            specs["sockets"] = ",".join(dict.fromkeys(supported_sockets))
 
     return specs
 
 
-_NON_BRANDS = frozenset({"bundle", "combo", "unknown", "generic", "oem", "na", "n a"})
+_NON_BRANDS = frozenset(
+    {
+        "bundle", "case", "combo", "cooler", "cpu", "desktop", "fan", "generic",
+        "gpu", "graphics", "hdd", "laptop", "memory", "motherboard", "n a", "na",
+        "oem", "pc", "power supply", "processor", "ram", "ssd", "unknown",
+    }
+)
+_BRAND_DISPLAY_NAMES = {
+    "adata": "ADATA",
+    "amd": "AMD",
+    "apc": "APC",
+    "aerocool": "AeroCool",
+    "arctic": "ARCTIC",
+    "asrock": "ASRock",
+    "asus": "ASUS",
+    "be quiet": "be quiet!",
+    "g skill": "G.Skill",
+    "gigabyte": "Gigabyte",
+    "hp": "HP",
+    "lian li": "Lian Li",
+    "lg": "LG",
+    "msi": "MSI",
+    "nzxt": "NZXT",
+    "nvidia": "NVIDIA",
+    "powercolor": "PowerColor",
+    "wd": "WD",
+    "wd black": "WD Black",
+    "xpg": "XPG",
+}
 
 
 def _brand_from_prefix(title: str) -> str:
@@ -252,15 +421,16 @@ def _clean_brand(samples: list[Sample]) -> str:
         if sample.brand and normalized_brand(sample.brand) not in _NON_BRANDS
     ]
     if hints:
-        return Counter(hints).most_common(1)[0][0]
-
-    candidates = [_brand_from_prefix(sample.title) for sample in samples]
-    candidates = [
-        value
-        for value in candidates
-        if value and len(value) >= 2 and value not in _NON_BRANDS
-    ]
-    return Counter(candidates).most_common(1)[0][0] if candidates else "Unknown"
+        brand = Counter(hints).most_common(1)[0][0]
+    else:
+        candidates = [_brand_from_prefix(sample.title) for sample in samples]
+        candidates = [
+            value
+            for value in candidates
+            if value and len(value) >= 2 and value not in _NON_BRANDS
+        ]
+        brand = Counter(candidates).most_common(1)[0][0] if candidates else "Unknown"
+    return _BRAND_DISPLAY_NAMES.get(brand, brand.title())
 
 
 def _clean_model(brand: str, title: str) -> str:
@@ -307,7 +477,22 @@ def build_rows(
                 "name": samples[0].title[:400],
                 "name_ar": "",
                 "description": "",
-                "image_url": "",
+                "image_url": next(
+                    (sample.image_url for sample in samples if sample.image_url),
+                    "",
+                ),
+                "source_listings": json.dumps(
+                    [
+                        {
+                            "merchant": sample.merchant,
+                            "url": sample.url,
+                            "price_egp": sample.price_egp,
+                            "in_stock": sample.in_stock,
+                        }
+                        for sample in samples
+                    ],
+                    ensure_ascii=False,
+                ),
                 "specs_json": specs_for(category, " ".join(aliases)),
                 "aliases": "|".join(aliases),
                 "count": len(samples),
@@ -333,6 +518,7 @@ async def collect_samples(merchant_keys: list[str] | None) -> tuple[list[Sample]
             scraper_class = SCRAPERS[key.casefold()]
             scraper = scraper_class(delay=1.0, timeout=20.0, max_retries=1)
             seen_pages: set[str] = set()
+            throttled = False
             for seed in scraper.listing_urls():
                 queue = [seed]
                 while queue:
@@ -342,16 +528,30 @@ async def collect_samples(merchant_keys: list[str] | None) -> tuple[list[Sample]
                     seen_pages.add(url)
                     try:
                         fetched = await scraper.fetch(url, client)
+                    except ScraperThrottledError as exc:
+                        print(f"pause {key} after throttle at {url}: {exc}", file=sys.stderr)
+                        throttled = True
+                        break
                     except Exception as exc:  # noqa: BLE001 - one page must not stop curation
                         print(f"skip {url}: {exc}", file=sys.stderr)
                         continue
                     pages += 1
                     listings = scraper.parse(fetched.html, url=fetched.url)
                     samples.extend(
-                        Sample(key, listing.title, listing.url, listing.brand or "")
+                        Sample(
+                            key,
+                            listing.title,
+                            listing.url,
+                            listing.brand or "",
+                            listing.image_url or "",
+                            str(listing.price_egp),
+                            listing.in_stock,
+                        )
                         for listing in listings
                     )
                     queue.extend(scraper.additional_pages(fetched.html, url=fetched.url))
+                if throttled:
+                    break
             print(f"{key}: {len(seen_pages)} pages", file=sys.stderr)
     return samples, pages
 
@@ -371,7 +571,7 @@ async def _async_main(args: argparse.Namespace) -> None:
     output.parent.mkdir(parents=True, exist_ok=True)
     fieldnames = [
         "slug", "category", "brand", "model", "name", "name_ar",
-        "description", "image_url", "specs_json", "aliases",
+        "description", "image_url", "specs_json", "aliases", "source_listings",
     ]
     with output.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=fieldnames, extrasaction="ignore")

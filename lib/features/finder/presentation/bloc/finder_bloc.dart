@@ -25,7 +25,6 @@ class FinderBloc extends Bloc<FinderEvent, FinderState> {
     on<FinderScreenChanged>(
       (event, emit) => _setPreference(emit, screen: event.value),
     );
-    on<FinderMarketToggled>(_onMarketToggled);
     on<FinderBrandChanged>(
       (event, emit) => _setPreference(emit, brand: event.brand),
     );
@@ -64,18 +63,6 @@ class FinderBloc extends Bloc<FinderEvent, FinderState> {
     );
   }
 
-  void _onMarketToggled(FinderMarketToggled event, Emitter<FinderState> emit) {
-    final preferences = [...state.request.marketPreferences];
-    if (!preferences.remove(event.preference)) {
-      preferences.add(event.preference);
-    }
-    emit(
-      state.copyWith(
-        request: state.request.copyWith(marketPreferences: preferences),
-      ),
-    );
-  }
-
   void _setPreference(
     Emitter<FinderState> emit, {
     Object? ram = finderUnset,
@@ -107,8 +94,8 @@ class FinderBloc extends Bloc<FinderEvent, FinderState> {
         state.copyWith(
           status: FinderStatus.failure,
           errorMessage: request.device == null
-              ? 'اختار نوع الجهاز الأول.'
-              : 'اختار استخدام واحد على الأقل.',
+              ? 'finderChooseDevice'
+              : 'finderChooseUsage',
         ),
       );
       return;
@@ -129,7 +116,7 @@ class FinderBloc extends Bloc<FinderEvent, FinderState> {
         FinderState(
           request: request,
           status: FinderStatus.failure,
-          errorMessage: 'تعذر جلب الترشيحات. جرّب تاني.',
+          errorMessage: 'finderLoadFailed',
         ),
       );
     }

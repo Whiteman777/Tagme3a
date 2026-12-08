@@ -7,7 +7,7 @@ and high match confidence are hard gates, not weights.
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
-from app.models.catalog import Offer
+from app.models.catalog import Offer, ProductCategory
 
 FRESHNESS_DAYS = 3
 HIGH_CONFIDENCE = Decimal("0.80")
@@ -18,7 +18,14 @@ def freshness_cutoff() -> datetime:
     return datetime.now(UTC) - timedelta(days=FRESHNESS_DAYS)
 
 
-def is_eligible(offer: Offer) -> bool:
+def is_eligible(offer: Offer, *, product_category: ProductCategory | None = None) -> bool:
+    merchant_key = getattr(getattr(offer, "merchant", None), "key", None)
+    if merchant_key == "2b":
+        category = product_category or getattr(
+            getattr(offer, "product", None), "category", None
+        )
+        if category != ProductCategory.LAPTOP:
+            return False
     if not offer.in_stock or not offer.url:
         return False
     if offer.match_confidence is not None and offer.match_confidence < HIGH_CONFIDENCE:
@@ -29,10 +36,18 @@ def is_eligible(offer: Offer) -> bool:
     return seen >= freshness_cutoff()
 
 
-def rank_offers(offers: list[Offer]) -> tuple[Offer | None, list[Offer]]:
+def rank_offers(
+    offers: list[Offer],
+    *,
+    product_category: ProductCategory | None = None,
+) -> tuple[Offer | None, list[Offer]]:
     """Return (best_offer, all_offers_ranked)."""
-    eligible = [o for o in offers if is_eligible(o)]
-    ineligible = [o for o in offers if not is_eligible(o)]
+    eligible = [
+        offer for offer in offers if is_eligible(offer, product_category=product_category)
+    ]
+    ineligible = [
+        offer for offer in offers if not is_eligible(offer, product_category=product_category)
+    ]
 
     def key(offer: Offer) -> tuple[object, ...]:
         seen = offer.last_seen_at

@@ -39,6 +39,7 @@ from app.schemas.alerts import (
 )
 from app.schemas.auth import AuthSyncIn, UserRead
 from app.schemas.builder import (
+    BuildGpuPreference,
     BuildOptimizeRequest,
     BuildOptimizeResponse,
     BuildReport,
@@ -59,7 +60,12 @@ from app.schemas.catalog import (
     ProductUpdate,
     SortOption,
 )
-from app.schemas.laptop import LaptopRecommendResponse, LaptopUseCase
+from app.schemas.laptop import (
+    LaptopPriority,
+    LaptopRecommendResponse,
+    LaptopScreenSize,
+    LaptopUseCase,
+)
 from app.services.alerts import AlertTargetError, price_drop_percent, validate_mode
 from app.services.builder import PricedComponent, build_result, optimize_from_components
 from app.services.builds import report_from_result
@@ -241,8 +247,14 @@ def _offer_shape(offer: mock_data.MockOffer) -> dict:
     }
 
 
+def _visible_offers(product: mock_data.MockProduct) -> list[mock_data.MockOffer]:
+    if product.category == ProductCategory.LAPTOP:
+        return product.offers
+    return [offer for offer in product.offers if offer.merchant.key != "2b"]
+
+
 def _lowest_in_stock_price(product: mock_data.MockProduct) -> Decimal | None:
-    prices = [offer.price_egp for offer in product.offers if offer.in_stock]
+    prices = [offer.price_egp for offer in _visible_offers(product) if offer.in_stock]
     return min(prices) if prices else None
 
 
@@ -252,11 +264,11 @@ def _effective_price(product: mock_data.MockProduct) -> Decimal:
 
 
 def _in_stock_count(product: mock_data.MockProduct) -> int:
-    return len([o for o in product.offers if o.in_stock])
+    return len([o for o in _visible_offers(product) if o.in_stock])
 
 
 def _highest_in_stock_price(product: mock_data.MockProduct) -> Decimal | None:
-    prices = [offer.price_egp for offer in product.offers if offer.in_stock]
+    prices = [offer.price_egp for offer in _visible_offers(product) if offer.in_stock]
     return max(prices) if prices else None
 
 
@@ -319,14 +331,20 @@ def _to_list_item(product: mock_data.MockProduct) -> ProductListItem:
 def _history_for(
     state: MockState, product: mock_data.MockProduct, limit: int = 50
 ) -> list[PricePoint]:
-    points = [point for offer in product.offers for point in state.price_history.get(offer.id, [])]
+    points = [
+        point
+        for offer in _visible_offers(product)
+        for point in state.price_history.get(offer.id, [])
+    ]
     points.sort(key=lambda point: point.captured_at, reverse=True)
     return points[:limit]
 
 
 def _to_detail(state: MockState, product: mock_data.MockProduct) -> ProductDetail:
     # The mock offer is duck-typed; pricing.py only accesses shared attributes.
-    best, ranked = rank_offers(product.offers)  # type: ignore[arg-type]
+    best, ranked = rank_offers(
+        _visible_offers(product), product_category=product.category  # type: ignore[arg-type]
+    )
     detail = ProductDetail.model_validate(_to_list_item(product))
     detail.description = product.description
     detail.specs = product.specs
@@ -345,7 +363,9 @@ def _to_detail(state: MockState, product: mock_data.MockProduct) -> ProductDetai
 
 
 def _priced_component(product: mock_data.MockProduct) -> PricedComponent:
-    best, _ = rank_offers(product.offers)  # type: ignore[arg-type]
+    best, _ = rank_offers(
+        _visible_offers(product), product_category=product.category  # type: ignore[arg-type]
+    )
     if best is None:
         return PricedComponent(product=product, price_egp=None)
     return PricedComponent(
@@ -438,7 +458,9 @@ def _laptop_candidates(state: MockState) -> tuple[list[LaptopCandidate], int]:
     for product in state.products:
         if not product.is_active or product.category != ProductCategory.LAPTOP:
             continue
-        best, _ = rank_offers(product.offers)  # type: ignore[arg-type]
+        best, _ = rank_offers(
+            _visible_offers(product), product_category=product.category  # type: ignore[arg-type]
+        )
         if best is None:
             unpriced += 1
             continue
@@ -456,12 +478,14 @@ def _laptop_candidates(state: MockState) -> tuple[list[LaptopCandidate], int]:
 def _product_best_offer(
     state: MockState, product: mock_data.MockProduct
 ) -> mock_data.MockOffer | None:
-    best, _ = rank_offers(product.offers)  # type: ignore[arg-type]
+    best, _ = rank_offers(
+        _visible_offers(product), product_category=product.category  # type: ignore[arg-type]
+    )
     return cast(mock_data.MockOffer | None, best)
 
 
 def _product_verification(product: mock_data.MockProduct) -> datetime | None:
-    return latest_verification(product.offers)  # type: ignore[arg-type]
+    return latest_verification(_visible_offers(product))  # type: ignore[arg-type]
 
 
 def _product_is_stale(product: mock_data.MockProduct) -> bool:
@@ -782,6 +806,12 @@ async def optimize_build(request: Request, data: BuildOptimizeRequest) -> BuildO
         budget_egp=data.budget_egp,
         use_case=data.use_case,
         max_results=data.max_results,
+        priority=data.priority,
+        ram_gb=data.ram_gb,
+        storage_gb=data.storage_gb,
+        gpu_preference=data.gpu_preference,
+        local_warranty=data.local_warranty,
+        pickup_or_shipping=data.pickup_or_shipping,
     )
     return BuildOptimizeResponse(
         budget_egp=data.budget_egp,
@@ -918,6 +948,14 @@ async def recommend_laptops_endpoint(
     use_case: LaptopUseCase = Query(description="Target workload"),
     budget: Decimal = Query(gt=0, le=10_000_000, description="Maximum price in EGP"),
     limit: int = Query(default=3, ge=1, le=10),
+    priority: LaptopPriority = Query(default=LaptopPriority.BALANCED),
+    ram_gb: int | None = Query(default=None, gt=0, le=256),
+    storage_gb: int | None = Query(default=None, gt=0, le=16384),
+    gpu_preference: BuildGpuPreference | None = Query(default=None),
+    screen_size: LaptopScreenSize | None = Query(default=None),
+    brand: str | None = Query(default=None, min_length=1, max_length=80),
+    local_warranty: bool = Query(default=False),
+    pickup_or_shipping: bool = Query(default=False),
 ) -> LaptopRecommendResponse:
     candidates, unpriced = _laptop_candidates(_state(request))
     result = recommend_laptops_from_candidates(
@@ -925,10 +963,19 @@ async def recommend_laptops_endpoint(
         use_case=use_case,
         budget_egp=budget,
         limit=limit,
+        priority=priority,
+        ram_gb=ram_gb,
+        storage_gb=storage_gb,
+        gpu_preference=gpu_preference,
+        screen_size=screen_size,
+        brand=brand,
+        local_warranty=local_warranty,
+        pickup_or_shipping=pickup_or_shipping,
         unpriced_candidates=unpriced,
     )
     return LaptopRecommendResponse(
         use_case=use_case,
+        priority=priority,
         budget_egp=budget,
         budget_tier=budget_tier(budget),
         scoring_version=SCORING_VERSION,

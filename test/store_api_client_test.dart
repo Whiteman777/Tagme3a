@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:intl/intl.dart' as intl;
 import 'package:tagme3a/core/data/store_api_client.dart';
 import 'package:tagme3a/core/domain/entities/product_category.dart';
 
@@ -35,6 +36,11 @@ Map<String, dynamic> _row(String slug, String category) => {
 
 void main() {
   group('StoreApiClient', () {
+    final originalLocale = intl.Intl.defaultLocale;
+
+    setUp(() => intl.Intl.defaultLocale = 'en');
+    tearDown(() => intl.Intl.defaultLocale = originalLocale);
+
     test('loads the catalog, maps rows and skips unknown categories', () async {
       http.Request? captured;
       final client = _clientReturning({
@@ -64,8 +70,17 @@ void main() {
             'name': 'Logitech G502',
             'merchant_count': 1,
           },
+          {
+            'id': 3,
+            'slug': 'gaming-desktop',
+            'category': 'prebuilt',
+            'brand': 'HP',
+            'name': 'HP Omen Gaming Desktop',
+            'lowest_price_egp': '120000.00',
+            'merchant_count': 1,
+          },
         ],
-        'total': 2,
+        'total': 3,
         'page': 1,
         'page_size': 100,
       }, onRequest: (request) => captured = request);
@@ -77,10 +92,12 @@ void main() {
       expect(captured!.url.queryParameters['page_size'], '100');
       expect(captured!.url.queryParameters['sort'], 'popularity');
 
-      expect(products, hasLength(1));
-      final product = products.single;
+      expect(products, hasLength(2));
+      expect(products.last.category, ProductCategory.prebuilt);
+      final product = products.first;
       expect(product.id, 'ryzen-5-7600');
-      expect(product.name, 'إيه إم دي رايزن 5 7600');
+      expect(product.backendId, 1);
+      expect(product.name, 'AMD Ryzen 5 7600');
       expect(product.category, ProductCategory.cpu);
       expect(product.price, 8900);
       expect(product.highestPrice, 9345);
@@ -88,7 +105,10 @@ void main() {
       expect(product.oldPrice, isNull);
       expect(product.stores, 4);
       expect(product.inStock, isTrue);
-      expect(product.badges, containsAll(['متوفر محلياً', 'سعر موثّق']));
+      expect(
+        product.badges,
+        containsAll(['productBadgeInStock', 'productBadgeVerifiedPrice']),
+      );
       expect(product.offers, isEmpty);
     });
 
@@ -173,22 +193,26 @@ void main() {
       final product = await client.fetchProduct('ryzen-5-7600');
 
       expect(product.id, 'ryzen-5-7600');
+      expect(product.backendId, 1);
+      expect(product.name, 'AMD Ryzen 5 7600');
       expect(product.price, 8900);
       expect(product.highestPrice, 9100);
       expect(product.priceSpread, 200);
       expect(product.highlights, [
         'المقبس: AM5',
         'الأنوية: 6',
-        'الاستهلاك: 65 واط',
+        'الاستهلاك: 65 W',
       ]);
-      expect(product.tagline, 'AM5 • 6 • 65 واط');
-      expect(product.specs, {'socket': 'AM5', 'cores': '6', 'tdp': '65 واط'});
+      expect(product.tagline, 'AM5 • 6 • 65 W');
+      expect(product.specs, {'socket': 'AM5', 'cores': '6', 'tdp': '65 W'});
 
       expect(product.offers, hasLength(2));
-      expect(product.offers.first.merchant, 'سيجما كمبيوتر');
+      expect(product.offers.first.merchant, 'Sigma Computer');
+      expect(product.offers.first.merchantKey, 'sigma');
       expect(product.offers.first.isBest, isTrue);
       expect(product.offers.first.price, 8900);
       expect(product.offers.first.url, 'https://sigma.example/ryzen');
+      expect(product.offers.last.merchantKey, '2b');
       expect(product.stores, 2);
 
       expect(product.priceHistory.map((point) => point.price), [8900, 9250]);
@@ -196,6 +220,41 @@ void main() {
       expect(product.high30d, 9250);
       expect(product.change30dPercent, 4);
     });
+
+    test(
+      'uses Arabic component and merchant names in the Arabic locale',
+      () async {
+        intl.Intl.defaultLocale = 'ar_EG';
+        final client = _clientReturning({
+          'id': 1,
+          'slug': 'ryzen-5-7600',
+          'category': 'cpu',
+          'brand': 'AMD',
+          'name': 'AMD Ryzen 5 7600',
+          'name_ar': 'إيه إم دي رايزن 5 7600',
+          'lowest_price_egp': '8900.00',
+          'merchant_count': 1,
+          'best_offer': {'id': 10},
+          'offers': [
+            {
+              'id': 10,
+              'price_egp': '8900.00',
+              'in_stock': true,
+              'last_seen_at': '2026-12-01T10:00:00Z',
+              'merchant': {
+                'name': 'Sigma Computer',
+                'name_ar': 'سيجما كمبيوتر',
+              },
+            },
+          ],
+        });
+
+        final product = await client.fetchProduct('ryzen-5-7600');
+
+        expect(product.name, 'إيه إم دي رايزن 5 7600');
+        expect(product.offers.single.merchant, 'سيجما كمبيوتر');
+      },
+    );
 
     test('follows pagination until the reported total is fetched', () async {
       final requestedPages = <String>[];

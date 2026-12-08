@@ -13,5 +13,6 @@ extension ProductCategoryPresentation on ProductCategory {
     ProductCategory.cooler => Icons.ac_unit_rounded,
     ProductCategory.pcCase => Icons.computer_rounded,
     ProductCategory.laptop => Icons.laptop_mac_rounded,
+    ProductCategory.prebuilt => Icons.desktop_windows_rounded,
   };
 }

@@ -55,25 +55,15 @@ class BuilderApiDataSource implements BuilderDataSource {
   }
 
   @override
-  Future<PcBuild> fetchInitialBuild() async {
-    final options = await fetchOptions();
-    final parts = <ComponentSlot, BuildPart>{};
-    for (final slot in ComponentSlot.values) {
-      final choices = options[slot] ?? const <BuildPart>[];
-      if (choices.isEmpty) continue;
-      parts[slot] = choices.firstWhere(
-        (part) => part.recommended,
-        orElse: () => choices.first,
-      );
-    }
-    return PcBuild(
-      parts: Map.unmodifiable(parts),
-      warnings: const [],
+  Future<PcBuild> fetchInitialBuild() => Future.value(
+    const PcBuild(
+      parts: {},
+      warnings: [],
       compatibility: 100,
-      estimatedWatts: 0,
+      estimatedWatts: 75,
       psuWatts: 0,
-    );
-  }
+    ),
+  );
 
   BuildPart _partFrom(
     Product product,
@@ -83,6 +73,9 @@ class BuilderApiDataSource implements BuilderDataSource {
     final wattage = slot == ComponentSlot.psu
         ? _specInt(product.specs, const ['wattage', 'watt'])
         : null;
+    final minimumPsuW = slot == ComponentSlot.gpu
+        ? _specInt(product.specs, const ['minimum_psu_w'])
+        : null;
     return BuildPart(
       id: product.id,
       slot: slot,
@@ -90,13 +83,21 @@ class BuilderApiDataSource implements BuilderDataSource {
       brand: product.brand,
       specLine: product.tagline,
       imageAsset: _assetFor(product.category),
+      imageUrl: product.imageUrl,
+      specs: product.specs,
       price: product.price,
       stores: product.stores,
       powerDraw: slot == ComponentSlot.psu
           ? 0
-          : _specInt(product.specs, const ['tdp', 'power_draw', 'power']) ??
+          : _specInt(product.specs, const [
+                  'tdp',
+                  'tdp_reference_w',
+                  'power_draw',
+                  'power',
+                ]) ??
                 _defaultPowerDraw(slot),
       wattage: wattage,
+      minimumPsuW: minimumPsuW,
       recommended: recommended,
       compatible: product.inStock,
       note: product.inStock ? null : 'غير متوفر حالياً',
@@ -235,6 +236,18 @@ class BuilderMockDataSource implements BuilderDataSource {
     powerDraw: 6,
   );
 
+  static const _ramKingston8 = BuildPart(
+    id: 'ram-kingston-8',
+    slot: ComponentSlot.ram,
+    name: 'Kingston Fury Beast 8GB',
+    brand: 'Kingston',
+    specLine: '1×8GB • 5600MT/s',
+    imageAsset: AppAssets.ram,
+    price: 1650,
+    stores: 4,
+    powerDraw: 4,
+  );
+
   static const _psu650 = BuildPart(
     id: 'psu-rm650x',
     slot: ComponentSlot.psu,
@@ -347,7 +360,7 @@ class BuilderMockDataSource implements BuilderDataSource {
     ComponentSlot.cpu: [_cpuI7, _cpuI5],
     ComponentSlot.motherboard: [_moboAsus, _moboMsi],
     ComponentSlot.gpu: [_gpu4070, _gpu4060],
-    ComponentSlot.ram: [_ramCorsair, _ramKingston],
+    ComponentSlot.ram: [_ramCorsair, _ramKingston, _ramKingston8],
     ComponentSlot.psu: [_psu850, _psu650, _psu1000],
     ComponentSlot.pcCase: [_caseNzxt, _caseLian],
     ComponentSlot.cooler: [_coolerDeepcool, _coolerAir],

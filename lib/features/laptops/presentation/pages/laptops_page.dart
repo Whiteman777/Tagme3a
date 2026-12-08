@@ -10,7 +10,8 @@ import '../../../../core/presentation/widgets/page_top_bar.dart';
 import '../../../../core/presentation/widgets/tag_pill.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/utils/currency.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../l10n/app_localizations_extensions.dart';
 import '../bloc/laptops_bloc.dart';
 import '../bloc/laptops_event.dart';
 import '../bloc/laptops_state.dart';
@@ -22,17 +23,18 @@ class LaptopsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Column(
         children: [
           PageTopBar(
-            title: 'لابتوبك المناسب',
-            subtitle: 'ترشيحات ذكية حسب استخدامك وميزانيتك',
+            title: l10n.laptopsPageTitle,
+            subtitle: l10n.laptopsPageSubtitle,
             actions: [
               CircleIconButton(
                 icon: Icons.compare_arrows_rounded,
-                tooltip: 'المقارنة',
+                tooltip: l10n.comparisonTitle,
                 onTap: () => Navigator.of(context).push(AppRoutes.compare()),
               ),
             ],
@@ -47,9 +49,9 @@ class LaptopsPage extends StatelessWidget {
                 if (state.status == LoadStatus.failure) {
                   return EmptyState(
                     icon: Icons.laptop_mac_rounded,
-                    title: 'تعذر تحميل اللابتوبات',
-                    message: state.errorMessage ?? 'حاول مرة أخرى.',
-                    actionLabel: 'إعادة المحاولة',
+                    title: l10n.laptopLoadError,
+                    message: l10n.checkConnectionRetry,
+                    actionLabel: l10n.retry,
                     onAction: () =>
                         context.read<LaptopsBloc>().add(const LaptopsStarted()),
                   );
@@ -71,6 +73,7 @@ class _LaptopsContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 26),
       children: [
@@ -78,8 +81,8 @@ class _LaptopsContent extends StatelessWidget {
         const SizedBox(height: 20),
         Row(
           children: [
-            const Text(
-              'أفضل اختيارات لك',
+            Text(
+              l10n.bestLaptopPicks,
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 18,
@@ -97,7 +100,7 @@ class _LaptopsContent extends StatelessWidget {
             ),
             const Spacer(),
             Text(
-              'مرتبة حسب التطابق',
+              l10n.rankedByMatch,
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 9,
@@ -111,11 +114,9 @@ class _LaptopsContent extends StatelessWidget {
         if (state.recommendations.isEmpty)
           EmptyState(
             icon: Icons.search_off_rounded,
-            title: 'ما فيش لابتوب مطابق',
-            message:
-                'جرّب ترفع الميزانية شوية أو تختار استخدام مختلف، أو تلغي '
-                'فلتر المتوفر محلياً.',
-            actionLabel: 'إعادة ضبط الفلاتر',
+            title: l10n.noLaptopMatch,
+            message: l10n.adjustLaptopFilters,
+            actionLabel: l10n.resetLaptopFilters,
             onAction: () {
               context.read<LaptopsBloc>()
                 ..add(const LaptopBudgetChanged(65000))
@@ -160,8 +161,7 @@ class _LaptopsContent extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'الترشيحات مبنية على الأداء في استخدامك، التوفر المحلي، '
-                  'وسعر مقابل الميزانية. الأسعار استرشادية.',
+                  l10n.laptopRecommendationDisclaimer,
                   style: const TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 9,
@@ -186,6 +186,7 @@ class _FilterCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -219,12 +220,12 @@ class _FilterCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 9),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'قولنا بتستخدمه في إيه؟',
+                      l10n.laptopUseQuestion,
                       style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 13,
@@ -234,7 +235,7 @@ class _FilterCard extends StatelessWidget {
                     ),
                     SizedBox(height: 1),
                     Text(
-                      'هنرتب لك أفضل الموديلات المناسبة',
+                      l10n.laptopUsePrompt,
                       style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 9,
@@ -265,8 +266,8 @@ class _FilterCard extends StatelessWidget {
           const SizedBox(height: 16),
           Row(
             children: [
-              const Text(
-                'ميزانيتك',
+              Text(
+                l10n.yourBudgetLabel,
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 11,
@@ -276,7 +277,7 @@ class _FilterCard extends StatelessWidget {
               ),
               const Spacer(),
               Text(
-                formatEgp(state.budget),
+                l10n.formatEgp(state.budget),
                 style: const TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 15,
@@ -298,7 +299,7 @@ class _FilterCard extends StatelessWidget {
           Row(
             children: [
               Text(
-                '25,000 ج.م',
+                '25,000 ${l10n.currencyEgp}',
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 8.5,
@@ -308,7 +309,7 @@ class _FilterCard extends StatelessWidget {
               ),
               const Spacer(),
               Text(
-                '100,000 ج.م',
+                '100,000 ${l10n.currencyEgp}',
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 8.5,
@@ -334,12 +335,12 @@ class _FilterCard extends StatelessWidget {
                   color: AppColors.primary,
                 ),
                 const SizedBox(width: 6),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'المتوفر محلياً فقط',
+                        l10n.localStockOnly,
                         style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 10.5,
@@ -348,7 +349,7 @@ class _FilterCard extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        'بدون انتظار الاستيراد',
+                        l10n.noImportWait,
                         style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 8,
@@ -387,6 +388,7 @@ class _UseCaseChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Material(
       color: active ? AppColors.primary : AppColors.surface,
       borderRadius: BorderRadius.circular(100),
@@ -402,7 +404,7 @@ class _UseCaseChip extends StatelessWidget {
             ),
           ),
           child: Text(
-            useCase.label,
+            l10n.laptopUseName(useCase),
             style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 10,

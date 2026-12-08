@@ -15,6 +15,7 @@ from app.scrapers.base import (
     BaseScraper,
     ScrapedListing,
     Selectors,
+    image_url_from_card,
     is_in_stock,
     parse_cards,
     parse_price_egp,
@@ -26,6 +27,7 @@ class NekhelyScraper(BaseScraper):
     key = "nekhely"
     base_url = "https://www.elnekhelytechnology.com"
     listings_url = f"{base_url}/processors"
+    web_bot_auth = True
     min_price_egp = Decimal("100")
     user_agents = ("Tagme3aPriceBot/1.0 (+https://github.com/Whiteman777/Tagme3a)",)
 
@@ -37,6 +39,7 @@ class NekhelyScraper(BaseScraper):
         "storage": "ssd",
         "psu": "power-supply",
         "case": "cases",
+        "cooler": "fans-coolers",
         "laptop": "laptop",
     }
     max_pages: int = 6
@@ -141,6 +144,7 @@ class NekhelyScraper(BaseScraper):
                     in_stock=is_in_stock(stock_text),
                     brand=brand,
                     model=title,
+                    image_url=image_url_from_card(card, page_url=page_url),
                     raw=raw,
                 )
             )

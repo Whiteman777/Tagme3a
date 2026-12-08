@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/presentation/widgets/tag_pill.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/app_localizations.dart';
 
 /// White rounded surface used by every step of the finder wizard.
 class FinderSectionCard extends StatelessWidget {
@@ -99,13 +100,14 @@ class FinderProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
             Text(
-              'الخطوة $step من $total',
+              l10n.finderStepProgress(step, total),
               style: const TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 11.5,

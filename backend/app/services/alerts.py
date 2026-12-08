@@ -82,7 +82,7 @@ async def _product(db: AsyncSession, product_id: int) -> Product | None:
 
 def _to_read(row: PriceAlert, product: Product, history: Sequence[Decimal]) -> AlertRead:
     offers = list(product.offers)
-    best, _ = rank_offers(offers)
+    best, _ = rank_offers(offers, product_category=product.category)
     last_verified = latest_verification(offers)
     current = best.price_egp if best else None
     merchant = getattr(best, "merchant", None) if best else None
@@ -129,7 +129,9 @@ async def alert_to_read(db: AsyncSession, row: PriceAlert) -> AlertRead:
     )
     if product is None:
         raise AlertProductNotFoundError("The watched product no longer exists.")
-    best, _ = rank_offers(list(product.offers))
+    best, _ = rank_offers(
+        list(product.offers), product_category=product.category
+    )
     history = await _history_prices(db, best)
     return _to_read(row, product, history)
 
@@ -340,7 +342,9 @@ async def notify_price_drops(
     checked = triggered = emitted = sent = failed = deactivated = 0
     for alert, product in rows:
         checked += 1
-        best, _ = rank_offers(list(product.offers))
+        best, _ = rank_offers(
+            list(product.offers), product_category=product.category
+        )
         if best is None:
             continue
         current = best.price_egp

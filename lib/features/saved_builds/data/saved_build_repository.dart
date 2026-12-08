@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_core/firebase_core.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -12,102 +13,280 @@ class SavedBuildRepository {
     SharedPreferencesAsync? preferences,
     http.Client? client,
     String? baseUrl,
+    Future<String?> Function()? tokenProvider,
+    Future<String?> Function(String key)? readPreference,
+    Future<void> Function(String key, String value)? writePreference,
   }) : _preferences = preferences,
        _client = client ?? http.Client(),
-       _baseUrl = baseUrl ?? ApiConfig.baseUrl;
+       _baseUrl = baseUrl ?? ApiConfig.baseUrl,
+       _tokenProvider = tokenProvider,
+       _readPreference = readPreference,
+       _writePreference = writePreference;
 
   static const _storageKey = 'tagme3a.saved_recommendations.v1';
 
   final SharedPreferencesAsync? _preferences;
-
-  SharedPreferencesAsync get _safePreferences {
-    final configured = _preferences;
-    if (configured != null) return configured;
-    return SharedPreferencesAsync();
-  }
-
   final http.Client _client;
   final String _baseUrl;
+  final Future<String?> Function()? _tokenProvider;
+  final Future<String?> Function(String key)? _readPreference;
+  final Future<void> Function(String key, String value)? _writePreference;
+
+  Future<String?> _getPreference(String key) {
+    final readPreference = _readPreference;
+    if (readPreference != null) return readPreference(key);
+    return (_preferences ?? SharedPreferencesAsync()).getString(key);
+  }
+
+  Future<void> _setPreference(String key, String value) {
+    final writePreference = _writePreference;
+    if (writePreference != null) return writePreference(key, value);
+    return (_preferences ?? SharedPreferencesAsync()).setString(key, value);
+  }
+
+  Future<String?> _accessToken() async {
+    final provider = _tokenProvider;
+    if (provider != null) return provider();
+    if (Firebase.apps.isEmpty) return null;
+    final user = FirebaseAuth.instance.currentUser;
+    return user?.getIdToken();
+  }
 
   Future<List<SavedRecommendation>> getAll() async {
-    final raw = await _safePreferences.getString(_storageKey);
-    if (raw == null || raw.isEmpty) return const [];
-    final decoded = jsonDecode(raw);
-    if (decoded is! List) return const [];
-    return decoded
+    final token = await _accessToken();
+    if (token == null) return _readCache();
+
+    final response = await _client
+        .get(
+          Uri.parse('$_baseUrl/api/v1/builder/recommendations'),
+          headers: _headers(token),
+        )
+        .timeout(const Duration(seconds: 8));
+    if (response.statusCode != 200) {
+      throw Exception(
+        'Saved recommendations request failed (${response.statusCode}).',
+      );
+    }
+
+    final payload = jsonDecode(utf8.decode(response.bodyBytes));
+    if (payload is! List) {
+      throw const FormatException('Unexpected saved recommendations response.');
+    }
+    final remote = payload
         .whereType<Map<String, dynamic>>()
         .map(SavedRecommendation.fromJson)
-        .toList(growable: false);
+        .toList();
+
+    for (final local in (await _readCache()).where(_isUnmigratedLocal)) {
+      if (_containsEquivalent(remote, local)) continue;
+      remote.add(await _createRemote(local, token));
+    }
+
+    final recommendations = _deduplicateItems(remote)
+      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+    await _writeCache(recommendations);
+    return recommendations;
   }
 
   Future<SavedRecommendation> save(SavedRecommendation item) async {
-    final existing = await getAll();
-    await _safePreferences.setString(
-      _storageKey,
-      jsonEncode([
-        item.toJson(),
+    final token = await _accessToken();
+    if (token == null) {
+      final existing = await _readCache();
+      final duplicate = _findSavedStandaloneProduct(existing, item);
+      if (duplicate != null) return duplicate;
+      final saved = _deduplicateItems([
+        item,
         ...existing.where((row) => row.id != item.id),
+      ]);
+      await _writeCache(saved);
+      return item;
+    }
+
+    final existing = await getAll();
+    final duplicate = _findSavedStandaloneProduct(existing, item);
+    if (duplicate != null) return duplicate;
+    final remote = await _createRemote(item, token);
+    await _writeCache(
+      _deduplicateItems([
+        remote,
+        ...existing.where((row) => row.id != item.id && row.id != remote.id),
       ]),
     );
+    return remote;
+  }
 
-    if (item.kind == 'desktop') {
-      await _syncDesktopToBackend(item);
+  Future<SavedRecommendation> update(SavedRecommendation item) async {
+    final token = await _accessToken();
+    if (token == null) {
+      final existing = await _readCache();
+      await _writeCache([item, ...existing.where((row) => row.id != item.id)]);
+      return item;
     }
-    return item;
+
+    final updated = _isUnmigratedId(item.id)
+        ? await _createRemote(item, token)
+        : await _updateRemote(item, token);
+    final existing = await _readCache();
+    await _writeCache([
+      updated,
+      ...existing.where((row) => row.id != item.id && row.id != updated.id),
+    ]);
+    return updated;
   }
 
   Future<void> delete(String id) async {
-    final existing = await getAll();
-    await _safePreferences.setString(
-      _storageKey,
-      jsonEncode(
-        existing
-            .where((row) => row.id != id)
-            .map((row) => row.toJson())
-            .toList(),
-      ),
-    );
+    final token = await _accessToken();
+    if (token != null && !_isUnmigratedId(id)) {
+      final response = await _client
+          .delete(
+            Uri.parse('$_baseUrl/api/v1/builder/recommendations/$id'),
+            headers: _headers(token),
+          )
+          .timeout(const Duration(seconds: 8));
+      if (response.statusCode != 204) {
+        throw Exception(
+          'Deleting saved recommendation failed (${response.statusCode}).',
+        );
+      }
+    }
 
-    final serverId = int.tryParse(id);
-    if (serverId == null) return;
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return;
-    final token = await user.getIdToken();
-    if (token == null) return;
-    await _client
-        .delete(
-          Uri.parse('$_baseUrl/api/v1/builder/builds/$serverId'),
-          headers: {
-            'Accept': 'application/json',
-            'Authorization': 'Bearer $token',
-          },
-        )
-        .timeout(const Duration(seconds: 8));
+    final existing = await _readCache();
+    await _writeCache(existing.where((row) => row.id != id).toList());
   }
 
-  Future<void> _syncDesktopToBackend(SavedRecommendation item) async {
-    final user = FirebaseAuth.instance.currentUser;
-    if (user == null) return;
-    final token = await user.getIdToken();
-    if (token == null) return;
-
-    final productIds =
-        (item.payload['product_ids'] as List?)?.whereType<int>().toList(
-          growable: false,
-        ) ??
-        const <int>[];
-    if (productIds.isEmpty) return;
-
-    await _client
+  Future<SavedRecommendation> _createRemote(
+    SavedRecommendation item,
+    String token,
+  ) async {
+    final response = await _client
         .post(
-          Uri.parse('$_baseUrl/api/v1/builder/builds'),
-          headers: {
-            'Accept': 'application/json',
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $token',
-          },
-          body: jsonEncode({'name': item.name, 'product_ids': productIds}),
+          Uri.parse('$_baseUrl/api/v1/builder/recommendations'),
+          headers: {..._headers(token), 'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'name': item.name,
+            'kind': item.kind,
+            'payload': item.payload,
+          }),
         )
         .timeout(const Duration(seconds: 8));
+    if (response.statusCode != 201) {
+      throw Exception('Saving recommendation failed (${response.statusCode}).');
+    }
+    final payload = jsonDecode(utf8.decode(response.bodyBytes));
+    if (payload is! Map<String, dynamic>) {
+      throw const FormatException('Unexpected saved recommendation response.');
+    }
+    return SavedRecommendation.fromJson(payload);
+  }
+
+  Future<SavedRecommendation> _updateRemote(
+    SavedRecommendation item,
+    String token,
+  ) async {
+    final response = await _client
+        .patch(
+          Uri.parse('$_baseUrl/api/v1/builder/recommendations/${item.id}'),
+          headers: {..._headers(token), 'Content-Type': 'application/json'},
+          body: jsonEncode({'name': item.name, 'payload': item.payload}),
+        )
+        .timeout(const Duration(seconds: 8));
+    if (response.statusCode != 200) {
+      throw Exception(
+        'Updating saved recommendation failed (${response.statusCode}).',
+      );
+    }
+    final payload = jsonDecode(utf8.decode(response.bodyBytes));
+    if (payload is! Map<String, dynamic>) {
+      throw const FormatException('Unexpected saved recommendation response.');
+    }
+    return SavedRecommendation.fromJson(payload);
+  }
+
+  Map<String, String> _headers(String token) => {
+    'Accept': 'application/json',
+    'Authorization': 'Bearer $token',
+  };
+
+  bool _isUnmigratedLocal(SavedRecommendation item) => _isUnmigratedId(item.id);
+
+  bool _isUnmigratedId(String id) =>
+      id.startsWith('desktop-') || id.startsWith('laptop-');
+
+  bool _containsEquivalent(
+    List<SavedRecommendation> remote,
+    SavedRecommendation local,
+  ) {
+    return remote.any((item) {
+      if (_sameStandaloneProduct(item, local)) return true;
+      if (item.kind != local.kind || item.name != local.name) return false;
+      if (local.kind == 'desktop') {
+        final localIds = local.payload['product_ids'];
+        final remoteIds = item.payload['product_ids'];
+        return localIds is List &&
+            remoteIds is List &&
+            jsonEncode(localIds) == jsonEncode(remoteIds);
+      }
+      return jsonEncode(item.payload) == jsonEncode(local.payload);
+    });
+  }
+
+  SavedRecommendation? _findSavedStandaloneProduct(
+    List<SavedRecommendation> items,
+    SavedRecommendation candidate,
+  ) {
+    if (candidate.kind != 'laptop') return null;
+    for (final item in items) {
+      if (_sameStandaloneProduct(item, candidate)) return item;
+    }
+    return null;
+  }
+
+  bool _sameStandaloneProduct(
+    SavedRecommendation first,
+    SavedRecommendation second,
+  ) {
+    if (first.kind != 'laptop' || second.kind != 'laptop') return false;
+    final firstId = _laptopIdentity(first);
+    return firstId != null && firstId == _laptopIdentity(second);
+  }
+
+  String? _laptopIdentity(SavedRecommendation item) {
+    for (final key in const ['laptop_id', 'slug']) {
+      final value = item.payload[key]?.toString().trim();
+      if (value != null && value.isNotEmpty) return value;
+    }
+    return null;
+  }
+
+  List<SavedRecommendation> _deduplicateItems(
+    Iterable<SavedRecommendation> items,
+  ) {
+    final seenLaptopIds = <String>{};
+    return [
+      for (final item in items)
+        if (item.kind != 'laptop' ||
+            _laptopIdentity(item) == null ||
+            seenLaptopIds.add(_laptopIdentity(item)!))
+          item,
+    ];
+  }
+
+  Future<List<SavedRecommendation>> _readCache() async {
+    final raw = await _getPreference(_storageKey);
+    if (raw == null || raw.isEmpty) return const [];
+    final decoded = jsonDecode(raw);
+    if (decoded is! List) return const [];
+    return _deduplicateItems(
+      decoded.whereType<Map<String, dynamic>>().map(
+        SavedRecommendation.fromJson,
+      ),
+    );
+  }
+
+  Future<void> _writeCache(List<SavedRecommendation> items) async {
+    await _setPreference(
+      _storageKey,
+      jsonEncode(items.map((item) => item.toJson()).toList()),
+    );
   }
 }

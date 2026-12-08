@@ -4,6 +4,8 @@ import '../../../../core/domain/entities/product_category.dart';
 import '../../../../core/presentation/category_icons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../l10n/app_localizations_extensions.dart';
 
 class CategoryFilterBar extends StatelessWidget {
   const CategoryFilterBar({
@@ -25,10 +27,12 @@ class CategoryFilterBar extends StatelessWidget {
     ProductCategory.cooler,
     ProductCategory.pcCase,
     ProductCategory.laptop,
+    ProductCategory.prebuilt,
   ];
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return SizedBox(
       height: 38,
       child: ListView.separated(
@@ -39,7 +43,7 @@ class CategoryFilterBar extends StatelessWidget {
         itemBuilder: (context, index) {
           if (index == 0) {
             return _FilterPill(
-              label: 'الكل',
+              label: l10n.all,
               icon: Icons.grid_view_rounded,
               active: selected == null,
               onTap: () => onSelected(null),
@@ -47,7 +51,7 @@ class CategoryFilterBar extends StatelessWidget {
           }
           final category = _categories[index - 1];
           return _FilterPill(
-            label: category.label,
+            label: l10n.categoryName(category),
             icon: category.icon,
             active: selected == category,
             onTap: () => onSelected(category),

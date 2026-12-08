@@ -21,9 +21,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.models.catalog import Offer, Product, ProductCategory
+from app.schemas.builder import BuildGpuPreference
 from app.schemas.laptop import (
     BudgetTier,
+    LaptopPriority,
     LaptopRecommendation,
+    LaptopScreenSize,
     LaptopUseCase,
     ScoreDimension,
 )
@@ -207,6 +210,9 @@ class LaptopRecommendResult:
     total_candidates: int
     insufficient_data: int
     unpriced_candidates: int = 0
+    lower_budget_egp: Decimal | None = None
+    upper_budget_egp: Decimal | None = None
+    minimum_budget_egp: Decimal | None = None
 
 
 @dataclass(frozen=True)
@@ -254,6 +260,17 @@ _GPU_PATTERNS = sorted(
     key=lambda item: len(_compact(item[0])),
     reverse=True,
 )
+_INTEGRATED_GPU_LABELS = (
+    "RADEON GRAPHICS",
+    "RADEON 890M",
+    "RADEON 880M",
+    "RADEON 780M",
+    "RADEON 760M",
+    "RADEON 680M",
+    "RADEON 660M",
+    "IRIS XE",
+    "INTEL UHD",
+)
 
 
 def _gpu_tier(value: Any) -> tuple[str | None, float | None]:
@@ -262,6 +279,11 @@ def _gpu_tier(value: Any) -> tuple[str | None, float | None]:
         if _compact(pattern) in compact:
             return pattern, tier
     return None, None
+
+
+def _is_integrated_gpu(value: str | None) -> bool:
+    compact = _compact(value or "")
+    return any(_compact(label) in compact for label in _INTEGRATED_GPU_LABELS)
 
 
 def _cpu_tier(value: Any) -> tuple[str | None, float | None]:
@@ -465,7 +487,7 @@ def _portability(specs: dict[str, Any], name: str) -> _Signal:
             if match.group(2).upper() == "G":
                 kg /= 1000
 
-    if kg is None or kg <= 0:
+    if kg is None or not 0.5 <= kg <= 5.0:
         return _Signal(None, None, "missing")
     normalized = max(0.0, min(1.0, (3.0 - kg) / 2.0))
     return _Signal(f"{kg:.2f} kg", normalized, source)
@@ -557,9 +579,20 @@ def _reason(key: str, signal: _Signal, use_case: LaptopUseCase) -> str:
     return f"{raw} battery supports longer unplugged sessions."
 
 
-def score_laptop(product: LaptopLike, use_case: LaptopUseCase) -> LaptopProfile:
+def score_laptop(
+    product: LaptopLike,
+    use_case: LaptopUseCase,
+    priority: LaptopPriority = LaptopPriority.BALANCED,
+) -> LaptopProfile:
     """Score one laptop with fixed weights; unknown specs are not guessed."""
-    weights = USE_CASE_WEIGHTS[use_case]
+    weights = dict(USE_CASE_WEIGHTS[use_case])
+    if priority == LaptopPriority.MAXIMUM_PERFORMANCE:
+        weights["cpu"] *= 1.5
+        weights["gpu"] *= 1.5
+    elif priority == LaptopPriority.PORTABILITY:
+        weights["portability"] *= 3
+    elif priority == LaptopPriority.BATTERY_LIFE:
+        weights["battery"] *= 3
     signals = _signals(product)
 
     breakdown: list[ScoreDimension] = []
@@ -631,6 +664,98 @@ def score_laptop(product: LaptopLike, use_case: LaptopUseCase) -> LaptopProfile:
     )
 
 
+def _meets_laptop_preferences(
+    candidate: LaptopCandidate,
+    *,
+    ram_gb: int | None,
+    storage_gb: int | None,
+    gpu_preference: BuildGpuPreference | None,
+    screen_size: LaptopScreenSize | None,
+    brand: str | None,
+    local_warranty: bool,
+    pickup_or_shipping: bool,
+) -> bool:
+    product = candidate.product
+    specs = _specs(product)
+    signals = _signals(product)
+    if brand and product.brand.casefold() != brand.casefold():
+        return False
+    if ram_gb is not None:
+        capacity = _unit_gb(signals["ram"].raw)
+        if capacity is None or capacity != ram_gb:
+            return False
+    if storage_gb is not None:
+        capacity = _unit_gb(signals["storage"].raw)
+        if capacity is None or capacity != storage_gb:
+            return False
+    gpu = signals["gpu"].raw
+    if gpu_preference == BuildGpuPreference.INTEGRATED and not _is_integrated_gpu(gpu):
+        return False
+    if gpu_preference == BuildGpuPreference.NVIDIA and not any(
+        token in (gpu or "").casefold() for token in ("nvidia", "geforce", "rtx", "gtx")
+    ):
+        return False
+    if gpu_preference == BuildGpuPreference.AMD and not any(
+        token in (gpu or "").casefold() for token in ("amd", "radeon", "rx ")
+    ):
+        return False
+    if screen_size is not None:
+        raw_screen = _spec(specs, "screen", "display", "panel")
+        screen_text = " ".join(
+            part for part in (str(raw_screen or ""), product.name) if part
+        )
+        matches = re.findall(
+            r"(?<!\d)(1[0-9](?:\.\d)?)(?!\d)\s*(?:inch(?:es)?|[\"″])?",
+            screen_text,
+            re.I,
+        )
+        sizes = [float(value) for value in matches if 10 <= float(value) <= 20]
+        if not sizes:
+            return False
+        size = sizes[0]
+        if screen_size == LaptopScreenSize.THIRTEEN_TO_FOURTEEN and not 13 <= size < 15:
+            return False
+        if screen_size == LaptopScreenSize.FIFTEEN_TO_SIXTEEN and not 15 <= size < 17:
+            return False
+        if screen_size == LaptopScreenSize.SEVENTEEN_PLUS and size < 17:
+            return False
+    if local_warranty:
+        warranty = str(
+            specs.get("warranty", specs.get("warranty_type", ""))
+        ).casefold()
+        if not (
+            str(specs.get("local_warranty", "")).casefold() in {"true", "yes"}
+            or str(specs.get("official_local_warranty", "")).casefold()
+            in {"true", "yes"}
+            or (
+                "local" in warranty
+                and ("official" in warranty or "authorized" in warranty)
+            )
+        ):
+            return False
+    if pickup_or_shipping:
+        fulfillment = str(
+            specs.get("fulfillment", specs.get("delivery_options", ""))
+        ).casefold()
+        if not (
+            str(specs.get("pickup_available", "")).casefold() in {"true", "yes"}
+            or str(specs.get("shipping_available", "")).casefold() in {"true", "yes"}
+            or any(token in fulfillment for token in ("pickup", "shipping", "delivery"))
+        ):
+            return False
+    return True
+
+
+def _meets_priority_signal(candidate: LaptopCandidate, priority: LaptopPriority) -> bool:
+    signals = _signals(candidate.product)
+    required = {
+        LaptopPriority.MAXIMUM_PERFORMANCE: ("cpu", "gpu"),
+        LaptopPriority.PORTABILITY: ("portability",),
+        LaptopPriority.BATTERY_LIFE: ("battery",),
+    }.get(priority, ())
+    return all(signals[key].normalized is not None for key in required)
+
+
 def recommend_laptops_from_candidates(
     candidates: Sequence[LaptopCandidate],
     *,
@@ -638,12 +763,34 @@ def recommend_laptops_from_candidates(
     budget_egp: Decimal,
     limit: int = 3,
     unpriced_candidates: int = 0,
+    priority: LaptopPriority = LaptopPriority.BALANCED,
+    ram_gb: int | None = None,
+    storage_gb: int | None = None,
+    gpu_preference: BuildGpuPreference | None = None,
+    screen_size: LaptopScreenSize | None = None,
+    brand: str | None = None,
+    local_warranty: bool = False,
+    pickup_or_shipping: bool = False,
 ) -> LaptopRecommendResult:
     """Rank priced candidates; if none qualify in budget, return close options.
 
     Near-budget fallback is capped at 20% above the request and never relaxes
-    freshness, stock, compatibility, or minimum spec-coverage gates.
+    freshness, stock, compatibility, minimum coverage, or selected-priority data.
     """
+    candidates = [
+        candidate
+        for candidate in candidates
+        if _meets_laptop_preferences(
+            candidate,
+            ram_gb=ram_gb,
+            storage_gb=storage_gb,
+            gpu_preference=gpu_preference,
+            screen_size=screen_size,
+            brand=brand,
+            local_warranty=local_warranty,
+            pickup_or_shipping=pickup_or_shipping,
+        )
+    ]
     in_budget = [candidate for candidate in candidates if candidate.price_egp <= budget_egp]
 
     def score_candidates(
@@ -652,14 +799,39 @@ def recommend_laptops_from_candidates(
         ranked: list[tuple[LaptopCandidate, LaptopProfile]] = []
         insufficient = 0
         for candidate in rows:
-            profile = score_laptop(candidate.product, use_case)
-            if profile.coverage < MIN_COVERAGE:
+            if not _meets_priority_signal(candidate, priority):
+                insufficient += 1
+                continue
+            profile = score_laptop(candidate.product, use_case, priority)
+            gpu_dimensions = [
+                dimension for dimension in profile.breakdown if dimension.key == "gpu"
+            ]
+            has_discrete_gpu = any(
+                dimension.normalized is not None and not _is_integrated_gpu(dimension.raw)
+                for dimension in gpu_dimensions
+            )
+            if profile.coverage < MIN_COVERAGE or (
+                use_case is LaptopUseCase.GAMING
+                and gpu_preference != BuildGpuPreference.INTEGRATED
+                and not has_discrete_gpu
+            ):
                 insufficient += 1
                 continue
             ranked.append((candidate, profile))
         return ranked, insufficient
 
-    scored, insufficient = score_candidates(in_budget)
+    all_scored, _ = score_candidates(candidates)
+    scored = [
+        (candidate, profile)
+        for candidate, profile in all_scored
+        if candidate.price_egp <= budget_egp
+    ]
+    scored_ids = {candidate.product.id for candidate, _ in scored}
+    insufficient = sum(
+        1
+        for candidate in in_budget
+        if candidate.product.id not in scored_ids
+    )
     selected_candidate_count = len(in_budget)
     if not scored:
         near_budget_limit = budget_egp * (Decimal("1") + MAX_NEAR_BUDGET_RATIO)
@@ -668,8 +840,18 @@ def recommend_laptops_from_candidates(
             for candidate in candidates
             if budget_egp < candidate.price_egp <= near_budget_limit
         ]
-        scored, near_insufficient = score_candidates(near_budget)
-        insufficient += near_insufficient
+        near_ids = {candidate.product.id for candidate in near_budget}
+        scored = [
+            (candidate, profile)
+            for candidate, profile in all_scored
+            if candidate.product.id in near_ids
+        ]
+        scored_ids = {candidate.product.id for candidate, _ in scored}
+        insufficient += sum(
+            1
+            for candidate in near_budget
+            if candidate.product.id not in scored_ids
+        )
         selected_candidate_count += len(near_budget)
 
     if not scored:
@@ -678,12 +860,36 @@ def recommend_laptops_from_candidates(
             total_candidates=selected_candidate_count,
             insufficient_data=insufficient,
             unpriced_candidates=unpriced_candidates,
+            lower_budget_egp=max(
+                (
+                    candidate.price_egp
+                    for candidate, _ in all_scored
+                    if candidate.price_egp < budget_egp
+                ),
+                default=None,
+            ),
+            upper_budget_egp=min(
+                (
+                    candidate.price_egp
+                    for candidate, _ in all_scored
+                    if candidate.price_egp > budget_egp
+                ),
+                default=None,
+            ),
+            minimum_budget_egp=min(
+                (candidate.price_egp for candidate, _ in all_scored),
+                default=None,
+            ),
         )
 
     median_price = statistics.median(float(candidate.price_egp) for candidate, _ in scored)
     scored.sort(
         key=lambda item: (
-            -item[1].score,
+            -(
+                item[1].score / max(float(item[0].price_egp), 1)
+                if priority == LaptopPriority.BEST_VALUE
+                else item[1].score
+            ),
             max(Decimal("0"), item[0].price_egp - budget_egp),
             item[0].price_egp,
             item[0].product.id,
@@ -735,6 +941,26 @@ def recommend_laptops_from_candidates(
         total_candidates=selected_candidate_count,
         insufficient_data=insufficient,
         unpriced_candidates=unpriced_candidates,
+        lower_budget_egp=max(
+            (
+                candidate.price_egp
+                for candidate, _ in all_scored
+                if candidate.price_egp < budget_egp
+            ),
+            default=None,
+        ),
+        upper_budget_egp=min(
+            (
+                candidate.price_egp
+                for candidate, _ in all_scored
+                if candidate.price_egp > budget_egp
+            ),
+            default=None,
+        ),
+        minimum_budget_egp=min(
+            (candidate.price_egp for candidate, _ in all_scored),
+            default=None,
+        ),
     )
 
 
@@ -744,6 +970,14 @@ async def recommend_laptops(
     use_case: LaptopUseCase,
     budget_egp: Decimal,
     limit: int = 3,
+    priority: LaptopPriority = LaptopPriority.BALANCED,
+    ram_gb: int | None = None,
+    storage_gb: int | None = None,
+    gpu_preference: BuildGpuPreference | None = None,
+    screen_size: LaptopScreenSize | None = None,
+    brand: str | None = None,
+    local_warranty: bool = False,
+    pickup_or_shipping: bool = False,
 ) -> LaptopRecommendResult:
     """Load active laptops, price them through the pricing gates, then rank."""
     stmt = (
@@ -756,7 +990,9 @@ async def recommend_laptops(
     candidates: list[LaptopCandidate] = []
     unpriced = 0
     for product in products:
-        best, _ = rank_offers(list(product.offers))
+        best, _ = rank_offers(
+            list(product.offers), product_category=ProductCategory.LAPTOP
+        )
         if best is None:
             unpriced += 1
             continue
@@ -776,4 +1012,12 @@ async def recommend_laptops(
         budget_egp=budget_egp,
         limit=limit,
         unpriced_candidates=unpriced,
+        priority=priority,
+        ram_gb=ram_gb,
+        storage_gb=storage_gb,
+        gpu_preference=gpu_preference,
+        screen_size=screen_size,
+        brand=brand,
+        local_warranty=local_warranty,
+        pickup_or_shipping=pickup_or_shipping,
     )

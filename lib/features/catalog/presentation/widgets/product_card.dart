@@ -8,6 +8,8 @@ import '../../../../core/presentation/widgets/surface_card.dart';
 import '../../../../core/presentation/widgets/tag_pill.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../l10n/app_localizations_extensions.dart';
 
 class ProductCard extends StatelessWidget {
   const ProductCard({super.key, required this.product, required this.onTap});
@@ -17,6 +19,7 @@ class ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return SurfaceCard(
       padding: const EdgeInsets.all(10),
       radius: 20,
@@ -46,7 +49,7 @@ class ProductCard extends StatelessWidget {
                 top: 7,
                 end: 7,
                 child: TagPill(
-                  label: product.category.label,
+                  label: l10n.categoryName(product.category),
                   icon: product.category.icon,
                   background: Colors.white.withValues(alpha: 0.92),
                   foreground: AppColors.inkSoft,
@@ -106,7 +109,7 @@ class ProductCard extends StatelessWidget {
           ),
           const SizedBox(height: 2),
           Text(
-            product.tagline,
+            l10n.localizedProductTagline(product.tagline),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(
@@ -134,8 +137,8 @@ class ProductCard extends StatelessWidget {
               const SizedBox(width: 3),
               Expanded(
                 child: Text(
-                  '${product.stores} متاجر'
-                  '${product.offers.isEmpty ? '' : ' · ${product.offers.length} عروض'}',
+                  '${l10n.storesCount(product.stores.toString())}'
+                  '${product.offers.isEmpty ? '' : ' · ${l10n.offersCount(product.offers.length.toString())}'}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(

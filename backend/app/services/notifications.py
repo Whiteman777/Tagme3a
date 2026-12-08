@@ -58,7 +58,7 @@ class FirebasePushSender:
 
     @staticmethod
     def _send_sync(tokens: list[str], message: PushMessage) -> PushResult:
-        from firebase_admin import messaging
+        from firebase_admin import messaging  # type: ignore[import-untyped]
 
         from app.core.security import get_firebase_app
 

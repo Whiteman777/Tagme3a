@@ -8,6 +8,8 @@ import '../../../../core/presentation/widgets/tag_pill.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/currency.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../l10n/app_localizations_extensions.dart';
 import '../../domain/entities/finder_request.dart';
 import '../bloc/finder_bloc.dart';
 import '../bloc/finder_event.dart';
@@ -18,18 +20,19 @@ import 'requirements_page.dart';
 class DeviceSelectionPage extends StatelessWidget {
   const DeviceSelectionPage({super.key});
 
-  static const _budgetRanges = <({String label, int value, bool special})>[
-    (label: '5 – 15 ألف', value: 10000, special: false),
-    (label: '15 – 30 ألف', value: 22500, special: false),
-    (label: '30 – 50 ألف', value: 40000, special: false),
-    (label: '50 – 75 ألف', value: 62500, special: false),
-    (label: '75 – 100 ألف', value: 87500, special: false),
-    (label: '100 – 150 ألف', value: 125000, special: false),
-    (label: 'أكثر من 150 ألف', value: 175000, special: true),
+  static const _budgetRanges = <({int value, bool special})>[
+    (value: 10000, special: false),
+    (value: 22500, special: false),
+    (value: 40000, special: false),
+    (value: 62500, special: false),
+    (value: 87500, special: false),
+    (value: 125000, special: false),
+    (value: 175000, special: true),
   ];
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return BlocBuilder<FinderBloc, FinderState>(
       builder: (context, state) {
         final request = state.request;
@@ -40,11 +43,11 @@ class DeviceSelectionPage extends StatelessWidget {
             child: Column(
               children: [
                 PageTopBar(
-                  title: 'مساعد الاختيار',
-                  subtitle: 'خطوتين ونجهّز لك أنسب ترشيحات',
+                  title: l10n.finderTitle,
+                  subtitle: l10n.finderSubtitle,
                   leading: CircleIconButton(
                     icon: Icons.arrow_forward_rounded,
-                    tooltip: 'رجوع',
+                    tooltip: l10n.back,
                     onTap: () => Navigator.of(context).maybePop(),
                   ),
                 ),
@@ -52,14 +55,14 @@ class DeviceSelectionPage extends StatelessWidget {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
                     children: [
-                      const FinderProgress(
+                      FinderProgress(
                         step: 1,
                         total: 2,
-                        label: 'الميزانية والجهاز',
+                        label: l10n.budgetAndDevice,
                       ),
                       const SizedBox(height: 22),
-                      const Text(
-                        'اختار جهازك المناسب',
+                      Text(
+                        l10n.chooseDeviceTitle,
                         style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 24,
@@ -69,8 +72,8 @@ class DeviceSelectionPage extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(height: 6),
-                      const Text(
-                        'ابدأ بميزانيتك، بعدها اختار نوع الجهاز والاستخدام.',
+                      Text(
+                        l10n.chooseDeviceDescription,
                         style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 12,
@@ -98,10 +101,11 @@ class DeviceSelectionPage extends StatelessWidget {
   }
 
   void _goToRequirements(BuildContext context, FinderRequest request) {
+    final l10n = AppLocalizations.of(context)!;
     if (request.device == null) {
       AppSnack.show(
         context,
-        'اختار لابتوب أو كمبيوتر مكتبي الأول.',
+        l10n.chooseLaptopOrDesktop,
         icon: Icons.devices_rounded,
       );
       return;
@@ -109,7 +113,7 @@ class DeviceSelectionPage extends StatelessWidget {
     if (request.usages.isEmpty) {
       AppSnack.show(
         context,
-        'اختار استخدام واحد على الأقل.',
+        l10n.chooseAtLeastOneUse,
         icon: Icons.grid_view_rounded,
       );
       return;
@@ -127,14 +131,15 @@ class _BudgetCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return FinderSectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const FinderSectionHeading(
+          FinderSectionHeading(
             icon: Icons.account_balance_wallet_outlined,
-            title: 'ميزانيتك',
-            badge: 'مطلوب',
+            title: l10n.yourBudget,
+            badge: l10n.required,
           ),
           const SizedBox(height: 14),
           Container(
@@ -149,7 +154,7 @@ class _BudgetCard extends StatelessWidget {
                 FittedBox(
                   fit: BoxFit.scaleDown,
                   child: Text(
-                    '${formatNumber(request.budget)} ج.م',
+                    '${formatNumber(request.budget)} EGP',
                     style: const TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 30,
@@ -161,7 +166,7 @@ class _BudgetCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 6),
                 TagPill(
-                  label: budgetTierLabel(request.budget),
+                  label: l10n.budgetTierName(request.budget),
                   background: AppColors.accent,
                   foreground: AppColors.ink,
                   fontSize: 10.5,
@@ -196,10 +201,10 @@ class _BudgetCard extends StatelessWidget {
               ),
             ),
           ),
-          const Row(
+          Row(
             children: [
               Text(
-                '5,000 ج.م',
+                '5,000 EGP',
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 9.5,
@@ -209,7 +214,7 @@ class _BudgetCard extends StatelessWidget {
               ),
               Spacer(),
               Text(
-                '200,000 ج.م',
+                '200,000 EGP',
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 9.5,
@@ -227,15 +232,15 @@ class _BudgetCard extends StatelessWidget {
                 spacing: 9,
                 runSpacing: 9,
                 children: [
-                  for (final range in DeviceSelectionPage._budgetRanges)
+                  for (final entry in DeviceSelectionPage._budgetRanges.indexed)
                     SizedBox(
-                      width: range.special ? constraints.maxWidth : half,
+                      width: entry.$2.special ? constraints.maxWidth : half,
                       child: _BudgetChip(
-                        label: range.label,
-                        selected: request.budget == range.value,
-                        special: range.special,
+                        label: l10n.finderBudgetRange(entry.$1),
+                        selected: request.budget == entry.$2.value,
+                        special: entry.$2.special,
                         onTap: () => context.read<FinderBloc>().add(
-                          FinderBudgetChanged(range.value),
+                          FinderBudgetChanged(entry.$2.value),
                         ),
                       ),
                     ),
@@ -310,14 +315,15 @@ class _DeviceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return FinderSectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const FinderSectionHeading(
+          FinderSectionHeading(
             icon: Icons.devices_rounded,
-            title: 'نوع الجهاز',
-            badge: 'اختر واحد',
+            title: l10n.deviceType,
+            badge: l10n.required,
           ),
           const SizedBox(height: 14),
           Row(
@@ -358,6 +364,15 @@ class _DeviceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final label = switch (device) {
+      FinderDevice.laptop => l10n.laptopDevice,
+      FinderDevice.desktop => l10n.desktopDevice,
+    };
+    final description = switch (device) {
+      FinderDevice.laptop => l10n.laptopDeviceDescription,
+      FinderDevice.desktop => l10n.desktopDeviceDescription,
+    };
     return GestureDetector(
       onTap: () => context.read<FinderBloc>().add(FinderDeviceChanged(device)),
       child: AnimatedContainer(
@@ -391,7 +406,7 @@ class _DeviceTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    device.label,
+                    label,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       fontFamily: AppTheme.fontFamily,
@@ -402,7 +417,7 @@ class _DeviceTile extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    device.description,
+                    description,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
@@ -448,18 +463,19 @@ class _UsageCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return FinderSectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const FinderSectionHeading(
+          FinderSectionHeading(
             icon: Icons.grid_view_rounded,
-            title: 'الاستخدام',
-            badge: 'اختار كل المناسب',
+            title: l10n.usage,
+            badge: l10n.required,
           ),
           const SizedBox(height: 5),
-          const Text(
-            'هتستخدم الجهاز في إيه؟ اختار كل اللي ينطبق عليك.',
+          Text(
+            l10n.chooseApplicableUses,
             style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 10,
@@ -528,7 +544,7 @@ class _UsageTile extends StatelessWidget {
             const SizedBox(width: 7),
             Expanded(
               child: Text(
-                usage.label,
+                AppLocalizations.of(context)!.finderUsageName(usage),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
@@ -569,7 +585,7 @@ class _BottomBar extends StatelessWidget {
         top: false,
         minimum: const EdgeInsets.fromLTRB(20, 12, 20, 14),
         child: LimeButton(
-          label: 'التالي',
+          label: AppLocalizations.of(context)!.next,
           icon: Icons.arrow_back_rounded,
           expand: true,
           height: 52,
@@ -578,14 +594,6 @@ class _BottomBar extends StatelessWidget {
       ),
     );
   }
-}
-
-String budgetTierLabel(int budget) {
-  if (budget <= 15000) return 'اقتصادي';
-  if (budget <= 30000) return 'متوسط';
-  if (budget <= 50000) return 'متوسط – عالي';
-  if (budget <= 75000) return 'عالي';
-  return 'بريميوم';
 }
 
 IconData usageIcon(FinderUsage usage) => switch (usage) {

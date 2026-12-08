@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:equatable/equatable.dart';
 
 abstract class HomeEvent extends Equatable {
@@ -12,5 +14,10 @@ class HomeStarted extends HomeEvent {
 }
 
 class HomeRefreshRequested extends HomeEvent {
-  const HomeRefreshRequested();
+  const HomeRefreshRequested({this.completer});
+
+  final Completer<void>? completer;
+
+  @override
+  List<Object?> get props => [completer];
 }

@@ -36,6 +36,14 @@ class FinderApiClient {
         'use_case': request.primaryUseCase.wireValue,
         'budget': '${request.budget}',
         'limit': '3',
+        'priority': request.priorityWireValue,
+        if (request.ramGb case final ramGb?) 'ram_gb': '$ramGb',
+        if (request.storageGb case final storageGb?) 'storage_gb': '$storageGb',
+        if (request.gpuPreferenceWireValue case final gpu?)
+          'gpu_preference': gpu,
+        if (request.screenSizeWireValue case final screen?)
+          'screen_size': screen,
+        if (request.brand case final brand?) 'brand': brand,
       },
     );
     final response = await _client
@@ -48,7 +56,14 @@ class FinderApiClient {
       throw const FormatException('Unexpected laptop response.');
     }
     final laptops = _parseLaptops(payload);
-    return FinderResult(request: request, laptops: laptops, fromBackend: true);
+    return FinderResult(
+      request: request,
+      laptops: laptops,
+      fromBackend: true,
+      lowerBudgetEgp: _toInt(payload['lower_budget_egp']),
+      upperBudgetEgp: _toInt(payload['upper_budget_egp']),
+      minimumBudgetEgp: _toInt(payload['minimum_budget_egp']),
+    );
   }
 
   Future<FinderResult> _optimizeDesktop(FinderRequest request) async {
@@ -63,6 +78,12 @@ class FinderApiClient {
           body: jsonEncode({
             'budget_egp': request.budget,
             'use_case': request.primaryUseCase.wireValue,
+            'priority': request.priorityWireValue,
+            if (request.ramGb case final ramGb?) 'ram_gb': ramGb,
+            if (request.storageGb case final storageGb?)
+              'storage_gb': storageGb,
+            if (request.gpuPreferenceWireValue case final gpu?)
+              'gpu_preference': gpu,
             'max_results': 3,
           }),
         )
@@ -74,7 +95,26 @@ class FinderApiClient {
       throw const FormatException('Unexpected builder response.');
     }
     final builds = _parseBuilds(payload, request);
-    return FinderResult(request: request, builds: builds, fromBackend: true);
+    final lower =
+        _toInt(payload['lower_budget_egp']) ??
+        _closestBuildPrice(builds, request.budget, lower: true);
+    final upper =
+        _toInt(payload['upper_budget_egp']) ??
+        _closestBuildPrice(builds, request.budget, lower: false);
+    return FinderResult(
+      request: request,
+      builds: builds,
+      fromBackend: true,
+      lowerBudgetEgp: lower,
+      upperBudgetEgp: upper,
+      minimumBudgetEgp:
+          _toInt(payload['minimum_budget_egp']) ??
+          (builds.isEmpty
+              ? null
+              : builds
+                    .map((build) => build.totalEgp)
+                    .reduce((a, b) => a < b ? a : b)),
+    );
   }
 
   void _ensureOk(http.Response response) {
@@ -133,11 +173,66 @@ class FinderApiClient {
   ) {
     final rows = payload['builds'];
     if (rows is! List) return const [];
-    return rows
-        .whereType<Map<String, dynamic>>()
-        .map((json) => _buildFromJson(json, request))
-        .whereType<FinderBuild>()
-        .toList(growable: false);
+    final caseBuilds = <FinderBuild>[];
+    final caseBuildIndexes = <String, int>{};
+    for (final json in rows.whereType<Map<String, dynamic>>()) {
+      final build = _buildFromJson(json, request);
+      if (build == null) continue;
+
+      final identity = _buildIdentity(build);
+      final existingIndex = caseBuildIndexes[identity];
+      if (existingIndex == null) {
+        caseBuildIndexes[identity] = caseBuilds.length;
+        caseBuilds.add(build);
+        continue;
+      }
+
+      final existing = caseBuilds[existingIndex];
+      final currentCase = _caseComponent(existing.components);
+      final alternativeCase = _caseComponent(build.components);
+      if (currentCase == null || alternativeCase == null) continue;
+
+      final knownCases = {
+        _componentIdentity(currentCase),
+        ...existing.caseAlternatives.map(_componentIdentity),
+      };
+      if (knownCases.add(_componentIdentity(alternativeCase))) {
+        caseBuilds[existingIndex] = existing.copyWith(
+          caseAlternatives: [...existing.caseAlternatives, alternativeCase],
+        );
+      }
+    }
+
+    final builds = <FinderBuild>[];
+    final gpuBuildIndexes = <String, int>{};
+    for (final build in caseBuilds) {
+      final identity = _gpuBuildIdentity(build);
+      final existingIndex = gpuBuildIndexes[identity];
+      if (existingIndex == null) {
+        gpuBuildIndexes[identity] = builds.length;
+        builds.add(build);
+        continue;
+      }
+
+      final existing = builds[existingIndex];
+      final currentGpu = _gpuComponent(existing.components);
+      final alternativeGpu = _gpuComponent(build.components);
+      if (currentGpu == null || alternativeGpu == null) continue;
+
+      final knownGpus = {
+        _componentIdentity(currentGpu),
+        ...existing.gpuAlternatives
+            .map((alternative) => _gpuComponent(alternative.components))
+            .whereType<FinderComponent>()
+            .map(_componentIdentity),
+      };
+      if (knownGpus.add(_componentIdentity(alternativeGpu))) {
+        builds[existingIndex] = existing.copyWith(
+          gpuAlternatives: [...existing.gpuAlternatives, build],
+        );
+      }
+    }
+    return List<FinderBuild>.unmodifiable(builds);
   }
 
   FinderBuild? _buildFromJson(
@@ -160,6 +255,8 @@ class FinderApiClient {
             priceEgp: _toInt(row['price_egp']),
             merchantKey: _string(row['merchant_key']),
             offerUrl: _string(row['offer_url']),
+            imageUrl: _string(row['image_url'] ?? row['imageUrl']),
+            specs: _stringMap(row['specs']),
           ),
         );
       }
@@ -171,6 +268,15 @@ class FinderApiClient {
     final rawIssues = json['issues'];
     if (rawIssues is List) {
       for (final row in rawIssues.whereType<Map<String, dynamic>>()) {
+        final code = _string(row['code']);
+        if (code != null && code.isNotEmpty) {
+          final components = row['components'];
+          final component = components is List && components.isNotEmpty
+              ? _string(components.first)
+              : null;
+          issues.add(component == null ? code : '$code|$component');
+          continue;
+        }
         final message = _string(row['message']);
         if (message != null && message.isNotEmpty) issues.add(message);
       }
@@ -188,6 +294,74 @@ class FinderApiClient {
       overBudgetBy: total > request.budget ? total - request.budget : 0,
     );
   }
+}
+
+String _buildIdentity(FinderBuild build) {
+  final hasCase = build.components.any((component) => _isCase(component.slot));
+  final components = build.components
+      .where((component) => hasCase ? !_isCase(component.slot) : true)
+      .map(_componentIdentity)
+      .toList();
+  if (!hasCase) components.add(jsonEncode(['case', 'missing']));
+  components.sort();
+  return jsonEncode(components);
+}
+
+String _gpuBuildIdentity(FinderBuild build) {
+  final hasGpu = build.components.any((component) => _isGpu(component.slot));
+  final components = build.components
+      .where((component) => hasGpu ? !_isGpu(component.slot) : true)
+      .map(_componentIdentity)
+      .toList();
+  if (!hasGpu) components.add(jsonEncode(['gpu', 'missing']));
+  components.sort();
+  return jsonEncode(components);
+}
+
+FinderComponent? _caseComponent(List<FinderComponent> components) {
+  for (final component in components) {
+    if (_isCase(component.slot)) return component;
+  }
+  return null;
+}
+
+FinderComponent? _gpuComponent(List<FinderComponent> components) {
+  for (final component in components) {
+    if (_isGpu(component.slot)) return component;
+  }
+  return null;
+}
+
+bool _isCase(String slot) => slot == 'case' || slot == 'pc_case';
+
+bool _isGpu(String slot) => slot == 'gpu';
+
+String _componentIdentity(FinderComponent component) {
+  final productId = component.productId;
+  if (productId != null) return jsonEncode([component.slot, productId]);
+  return jsonEncode([
+    component.slot,
+    component.brand,
+    component.name,
+    component.model,
+    component.priceEgp,
+    component.merchantKey,
+    component.offerUrl,
+  ]);
+}
+
+int? _closestBuildPrice(
+  List<FinderBuild> builds,
+  int budget, {
+  required bool lower,
+}) {
+  final prices = builds
+      .map((build) => build.totalEgp)
+      .where((price) => lower ? price < budget : price > budget);
+  if (!prices.isNotEmpty) return null;
+  return lower
+      ? prices.reduce((a, b) => a > b ? a : b)
+      : prices.reduce((a, b) => a < b ? a : b);
 }
 
 class FinderApiException implements Exception {
@@ -209,6 +383,14 @@ String? _string(Object? value) {
 List<String> _stringList(Object? value) {
   if (value is! List) return const [];
   return value.whereType<String>().toList(growable: false);
+}
+
+Map<String, String> _stringMap(Object? value) {
+  if (value is! Map) return const {};
+  return Map.unmodifiable({
+    for (final entry in value.entries)
+      if (entry.value != null) entry.key.toString(): entry.value.toString(),
+  });
 }
 
 int? _toInt(Object? value) {

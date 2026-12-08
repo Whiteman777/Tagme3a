@@ -1,8 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../core/di/app_dependencies.dart';
+import '../core/notifications/push_notification_service.dart';
+import '../core/presentation/app_locale_controller.dart';
 import '../core/presentation/app_scroll_behavior.dart';
 import '../core/storage/app_preferences.dart';
 import '../core/theme/app_theme.dart';
@@ -34,43 +38,73 @@ import '../features/laptops/presentation/bloc/laptops_bloc.dart';
 import '../features/laptops/presentation/bloc/laptops_event.dart';
 import '../features/navigation/presentation/cubit/navigation_cubit.dart';
 import '../features/product/domain/repositories/product_repository.dart';
+import '../l10n/app_localizations.dart';
 import 'app_gate.dart';
 
-class Tagme3aApp extends StatelessWidget {
+class Tagme3aApp extends StatefulWidget {
   const Tagme3aApp({super.key, required this.dependencies});
 
   final AppDependencies dependencies;
+
+  @override
+  State<Tagme3aApp> createState() => _Tagme3aAppState();
+}
+
+class _Tagme3aAppState extends State<Tagme3aApp> {
+  final _navigatorKey = GlobalKey<NavigatorState>();
+  final _messengerKey = GlobalKey<ScaffoldMessengerState>();
+  late final PushNotificationService _pushNotifications =
+      PushNotificationService(
+        alertsRepository: widget.dependencies.alertsRepository,
+        productRepository: widget.dependencies.productRepository,
+        navigatorKey: _navigatorKey,
+        messengerKey: _messengerKey,
+      );
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_pushNotifications.start());
+    });
+  }
+
+  @override
+  void dispose() {
+    _pushNotifications.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return MultiRepositoryProvider(
       providers: [
         RepositoryProvider<HomeRepository>.value(
-          value: dependencies.homeRepository,
+          value: widget.dependencies.homeRepository,
         ),
         RepositoryProvider<CatalogRepository>.value(
-          value: dependencies.catalogRepository,
+          value: widget.dependencies.catalogRepository,
         ),
         RepositoryProvider<ProductRepository>.value(
-          value: dependencies.productRepository,
+          value: widget.dependencies.productRepository,
         ),
         RepositoryProvider<BuilderRepository>.value(
-          value: dependencies.builderRepository,
+          value: widget.dependencies.builderRepository,
         ),
         RepositoryProvider<LaptopsRepository>.value(
-          value: dependencies.laptopsRepository,
+          value: widget.dependencies.laptopsRepository,
         ),
         RepositoryProvider<AlertsRepository>.value(
-          value: dependencies.alertsRepository,
+          value: widget.dependencies.alertsRepository,
         ),
         RepositoryProvider<FinderRepository>.value(
-          value: dependencies.finderRepository,
+          value: widget.dependencies.finderRepository,
         ),
         RepositoryProvider<AuthRepository>.value(
-          value: dependencies.authRepository,
+          value: widget.dependencies.authRepository,
         ),
         RepositoryProvider<AppPreferences>.value(
-          value: dependencies.preferences,
+          value: widget.dependencies.preferences,
         ),
       ],
       child: MultiBlocProvider(
@@ -107,6 +141,7 @@ class Tagme3aApp extends StatelessWidget {
           BlocProvider(
             create: (context) => AlertsBloc(
               getPriceAlerts: GetPriceAlerts(context.read<AlertsRepository>()),
+              repository: context.read<AlertsRepository>(),
             )..add(const AlertsStarted()),
           ),
           BlocProvider(
@@ -119,32 +154,66 @@ class Tagme3aApp extends StatelessWidget {
                   ..add(const AuthStarted()),
           ),
         ],
-        child: _Tagme3aView(preferences: dependencies.preferences),
+        child: _Tagme3aView(
+          preferences: widget.dependencies.preferences,
+          navigatorKey: _navigatorKey,
+          messengerKey: _messengerKey,
+        ),
       ),
     );
   }
 }
 
-class _Tagme3aView extends StatelessWidget {
-  const _Tagme3aView({required this.preferences});
+class _Tagme3aView extends StatefulWidget {
+  const _Tagme3aView({
+    required this.preferences,
+    required this.navigatorKey,
+    required this.messengerKey,
+  });
 
   final AppPreferences preferences;
+  final GlobalKey<NavigatorState> navigatorKey;
+  final GlobalKey<ScaffoldMessengerState> messengerKey;
+
+  @override
+  State<_Tagme3aView> createState() => _Tagme3aViewState();
+}
+
+class _Tagme3aViewState extends State<_Tagme3aView> {
+  late final AppLocaleController _localeController = AppLocaleController(
+    widget.preferences,
+  );
+
+  @override
+  void dispose() {
+    _localeController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'تجميعة',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      scrollBehavior: const AppScrollBehavior(),
-      locale: const Locale('ar', 'EG'),
-      supportedLocales: const [Locale('ar', 'EG')],
-      localizationsDelegates: const [
-        GlobalMaterialLocalizations.delegate,
-        GlobalWidgetsLocalizations.delegate,
-        GlobalCupertinoLocalizations.delegate,
-      ],
-      home: AppGate(preferences: preferences),
+    return ListenableBuilder(
+      listenable: _localeController,
+      builder: (context, child) => AppLocaleScope(
+        controller: _localeController,
+        child: MaterialApp(
+          navigatorKey: widget.navigatorKey,
+          scaffoldMessengerKey: widget.messengerKey,
+          title: 'Tagme3a',
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          scrollBehavior: const AppScrollBehavior(),
+          locale: _localeController.locale,
+          supportedLocales: AppLocalizations.supportedLocales,
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          home: AppGate(preferences: widget.preferences),
+        ),
+      ),
     );
   }
 }

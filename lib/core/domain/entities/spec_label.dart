@@ -5,6 +5,8 @@ String productSpecLabel(String key) {
     'sockets' => 'المقابس المدعومة',
     'cores' => 'الأنوية',
     'tdp' => 'الاستهلاك',
+    'tdp_reference_w' => 'قدرة كارت الشاشة المرجعية',
+    'minimum_psu_w' => 'الحد الأدنى لمزود الطاقة',
     'tdp_rating' => 'قدرة التبريد',
     'memory' => 'الذاكرة',
     'vram' => 'ذاكرة كارت الشاشة',

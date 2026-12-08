@@ -16,6 +16,7 @@ from app.scrapers.base import (
     BaseScraper,
     ScrapedListing,
     Selectors,
+    image_url_from_card,
     is_in_stock,
     parse_cards,
     parse_price_egp,
@@ -26,20 +27,30 @@ from app.scrapers.base import (
 class SigmaScraper(BaseScraper):
     key = "sigma"
     base_url = "https://sigma-computer.com"
+    web_bot_auth = True
     min_price_egp = Decimal("100")
     listings_url = f"{base_url}/en/category/9f5039de-5c80-46f3-9fe4-6e8f94189b8c"  # Laptops
 
     # Public, robots-allowed category/search pages. Exact product searches keep
     # high-value CPU coverage; category terms cover the rest of the component set.
     search_queries_by_category: dict[str, tuple[str, ...]] = {
-        "cpu": ("ryzen 5 7600", "core i5 14600k", "ryzen 7 7800x3d", "processor"),
-        "gpu": ("graphics card",),
-        "motherboard": ("motherboard",),
-        "ram": ("ddr5",),
-        "storage": ("ssd",),
-        "psu": ("power supply",),
-        "case": ("computer case",),
-        "cooler": ("cpu cooler",),
+        "cpu": (
+            "ryzen 5 7600",
+            "core i5 14600k",
+            "ryzen 7 7800x3d",
+            "processor",
+            "ryzen 5",
+            "ryzen 7",
+        ),
+        "gpu": ("graphics card", "geforce rtx", "radeon rx"),
+        "motherboard": ("motherboard", "am5 motherboard", "intel motherboard"),
+        "ram": ("ddr5", "ddr4", "desktop ram"),
+        "storage": ("ssd", "nvme", "hard drive"),
+        "psu": ("power supply", "650w power supply", "750w power supply"),
+        "case": ("computer case", "pc case", "mid tower case"),
+        "cooler": ("cpu cooler", "aio cooler", "air cooler"),
+        "laptop": ("laptop", "gaming laptop", "student laptop", "professional laptop"),
+        "prebuilt": ("gaming desktop", "prebuilt pc", "desktop pc"),
     }
     # Search pages report hundreds of pages; only the first few are useful for
     # catalog tracking, and each extra page is a separate robots-checked fetch.
@@ -57,16 +68,12 @@ class SigmaScraper(BaseScraper):
     )
 
     def category_seeds(self) -> dict[str, tuple[str, ...]]:
-        seeds = {"laptop": (self.listings_url,)}
-        seeds.update(
-            {
-                category: tuple(
-                    f"{self.base_url}/en/search?{urlencode({'q': query})}"
-                    for query in queries
-                )
-                for category, queries in self.search_queries_by_category.items()
-            }
-        )
+        seeds: dict[str, tuple[str, ...]] = {"laptop": (self.listings_url,)}
+        for category, queries in self.search_queries_by_category.items():
+            query_urls = tuple(
+                f"{self.base_url}/en/search?{urlencode({'q': query})}" for query in queries
+            )
+            seeds[category] = tuple(dict.fromkeys((*seeds.get(category, ()), *query_urls)))
         return seeds
 
     def listing_urls(self) -> list[str]:
@@ -102,13 +109,16 @@ class SigmaScraper(BaseScraper):
     def _card_for(anchor):
         """Walk up from a title link to the card that owns its price badge."""
         node = anchor
+        price_card = None
         for _ in range(8):
             node = node.parent
             if node is None:
                 return None
             if node.css_first("p.font-bold") is not None:
-                return node
-        return None
+                price_card = node
+                if node.css_first("img") is not None:
+                    return node
+        return price_card
 
     def _parse_product_cards(self, html: str, *, page_url: str) -> list[ScrapedListing]:
         document = LexborHTMLParser(html)
@@ -156,6 +166,7 @@ class SigmaScraper(BaseScraper):
                     in_stock=is_in_stock(badges_text),
                     brand=brand,
                     model=model,
+                    image_url=image_url_from_card(card, page_url=page_url),
                     raw=raw,
                 )
             )

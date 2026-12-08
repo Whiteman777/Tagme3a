@@ -97,6 +97,27 @@ class Product(Base):
     description: Mapped[str | None] = mapped_column(Text)
     image_url: Mapped[str | None] = mapped_column(String(1024))
     specs: Mapped[dict] = mapped_column(JSON, default=dict, server_default="{}")
+    specs_enrichment_status: Mapped[str] = mapped_column(
+        String(16), default="pending", server_default="pending", nullable=False
+    )
+    specs_enrichment_attempted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    specs_source_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    manufacturer_specs_status: Mapped[str] = mapped_column(
+        String(16), default="pending", server_default="pending", nullable=False
+    )
+    manufacturer_specs_attempted_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    manufacturer_specs_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
+    manual_spec_research_status: Mapped[str] = mapped_column(
+        String(16), default="pending", server_default="pending", nullable=False
+    )
+    manual_spec_researched_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    manual_spec_source_url: Mapped[str | None] = mapped_column(String(2048), nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -109,9 +130,7 @@ class Product(Base):
         back_populates="product", cascade="all, delete-orphan"
     )
 
-    __table_args__ = (
-        Index("ix_products_category_brand", "category", "brand"),
-    )
+    __table_args__ = (Index("ix_products_category_brand", "category", "brand"),)
 
 
 class Offer(Base):

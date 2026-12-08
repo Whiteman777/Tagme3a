@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../../core/presentation/widgets/tag_pill.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/app_localizations.dart';
 
 class BuildHeroCard extends StatelessWidget {
   const BuildHeroCard({super.key, required this.onTap});
@@ -11,6 +12,7 @@ class BuildHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
@@ -57,7 +59,7 @@ class BuildHeroCard extends StatelessWidget {
                         color: AppColors.accent,
                         borderRadius: BorderRadius.circular(100),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
@@ -67,7 +69,7 @@ class BuildHeroCard extends StatelessWidget {
                           ),
                           SizedBox(width: 4),
                           Text(
-                            'ذكاء تجميعة',
+                            l10n.smartBuildAssistant,
                             style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 9.5,
@@ -79,19 +81,25 @@ class BuildHeroCard extends StatelessWidget {
                       ),
                     ),
                     const Spacer(),
-                    TagPill(
-                      label: 'وفّر حتى 4,600 ج.م',
-                      icon: Icons.savings_outlined,
-                      background: Colors.white.withValues(alpha: 0.13),
-                      foreground: Colors.white,
-                      borderColor: Colors.white.withValues(alpha: 0.16),
-                      fontSize: 9.5,
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: TagPill(
+                          label: l10n.saveUpToAmount('4,600 EGP'),
+                          icon: Icons.savings_outlined,
+                          background: Colors.white.withValues(alpha: 0.13),
+                          foreground: Colors.white,
+                          borderColor: Colors.white.withValues(alpha: 0.16),
+                          fontSize: 9.5,
+                        ),
+                      ),
                     ),
                   ],
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'جمّع جهازك\nبميزانيتك',
+                Text(
+                  l10n.buildWithinBudget,
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 27,
@@ -103,8 +111,7 @@ class BuildHeroCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 7),
                 Text(
-                  'حدد ميزانيتك واستخدامك، وإحنا نختار القطع المتوافقة '
-                  'بأفضل سعر في مصر.',
+                  l10n.buildHeroDescription,
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 11.5,
@@ -130,20 +137,20 @@ class BuildHeroCard extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: const Row(
+                    child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
-                          'ابدأ التجميعة الآن',
-                          style: TextStyle(
+                          l10n.startBuildingNow,
+                          style: const TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 12.5,
                             fontWeight: FontWeight.w800,
                             color: AppColors.ink,
                           ),
                         ),
-                        SizedBox(width: 7),
-                        Icon(
+                        const SizedBox(width: 7),
+                        const Icon(
                           Icons.arrow_back_rounded,
                           size: 17,
                           color: AppColors.ink,

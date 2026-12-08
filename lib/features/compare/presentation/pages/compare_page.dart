@@ -9,6 +9,8 @@ import '../../../../core/presentation/widgets/tag_pill.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/currency.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../l10n/app_localizations_extensions.dart';
 import '../../domain/entities/compare_item.dart';
 import '../bloc/compare_bloc.dart';
 import '../bloc/compare_event.dart';
@@ -19,6 +21,7 @@ class ComparePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return BlocBuilder<CompareBloc, CompareState>(
       builder: (context, state) {
         return Scaffold(
@@ -26,20 +29,23 @@ class ComparePage extends StatelessWidget {
           body: Column(
             children: [
               PageTopBar(
-                title: 'المقارنة',
+                title: l10n.comparisonTitle,
                 subtitle: state.isEmpty
-                    ? 'اختَر منتجين أو أكثر للمقارنة'
-                    : '${state.items.length} من ${state.maxItems} منتجات',
+                    ? l10n.selectProductsToCompare
+                    : l10n.compareSelectedCount(
+                        '${state.items.length}',
+                        '${state.maxItems}',
+                      ),
                 leading: CircleIconButton(
                   icon: Icons.arrow_forward_rounded,
-                  tooltip: 'رجوع',
+                  tooltip: l10n.back,
                   onTap: () => Navigator.of(context).pop(),
                 ),
                 actions: [
                   if (!state.isEmpty)
                     CircleIconButton(
                       icon: Icons.delete_sweep_outlined,
-                      tooltip: 'مسح المقارنة',
+                      tooltip: l10n.clearComparison,
                       onTap: () => context.read<CompareBloc>().add(
                         const CompareCleared(),
                       ),
@@ -50,11 +56,9 @@ class ComparePage extends StatelessWidget {
                 child: state.isEmpty
                     ? EmptyState(
                         icon: Icons.compare_arrows_rounded,
-                        title: 'ما فيش منتجات للمقارنة',
-                        message:
-                            'افتح تفاصيل أي منتج أو لابتوب واضغط "أضف للمقارنة"، '
-                            'وبتقدر تقارن لحد 4 منتجات جنب بعض.',
-                        actionLabel: 'رجوع',
+                        title: l10n.noComparisonItems,
+                        message: l10n.compareEmptyMessage,
+                        actionLabel: l10n.back,
                         onAction: () => Navigator.of(context).pop(),
                       )
                     : _CompareBody(items: state.items),
@@ -74,10 +78,11 @@ class _CompareBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final bestPrice = items
         .map((item) => item.price)
         .reduce((a, b) => a < b ? a : b);
-    final specRows = _specRows(items);
+    final specRows = _specRows(items, l10n);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
@@ -98,9 +103,9 @@ class _CompareBody extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'الأسعار والمواصفات محدثة من الكتالوج. أضف حتى '
-                  '${context.read<CompareBloc>().state.maxItems} منتجات '
-                  'وشوف الفروق قبل الشراء.',
+                  l10n.compareInstructions(
+                    '${context.read<CompareBloc>().state.maxItems}',
+                  ),
                   style: const TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 9.5,
@@ -127,9 +132,9 @@ class _CompareBody extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 22),
-        const Text(
-          'المواصفات جنب بعض',
-          style: TextStyle(
+        Text(
+          l10n.specsSideBySide,
+          style: const TextStyle(
             fontFamily: AppTheme.fontFamily,
             fontSize: 17,
             fontWeight: FontWeight.w800,
@@ -152,7 +157,7 @@ class _CompareBody extends StatelessWidget {
                 _HeaderRow(items: items),
                 for (var row = 0; row < specRows.length; row++)
                   _SpecRow(
-                    label: specRows[row].label,
+                    label: l10n.localizedSpecLabel(specRows[row].label),
                     values: specRows[row].values,
                     shaded: row.isOdd,
                   ),
@@ -173,6 +178,7 @@ class _CompareCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       width: 172,
       padding: const EdgeInsets.all(11),
@@ -192,8 +198,8 @@ class _CompareCard extends StatelessWidget {
           Row(
             children: [
               if (isBestPrice)
-                const TagPill(
-                  label: 'الأفضل سعراً',
+                TagPill(
+                  label: l10n.bestPrice,
                   background: AppColors.successSoft,
                   foreground: AppColors.success,
                   fontSize: 8,
@@ -266,7 +272,9 @@ class _CompareCard extends StatelessWidget {
               const SizedBox(width: 3),
               Expanded(
                 child: Text(
-                  item.inStock ? '${item.stores} متاجر' : 'غير متوفر',
+                  item.inStock
+                      ? l10n.storesCount('${item.stores}')
+                      : l10n.unavailable,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -292,14 +300,15 @@ class _HeaderRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       color: const Color(0xFFF8F9FC),
       child: Row(
         children: [
-          const _Cell(
+          _Cell(
             width: 108,
             child: Text(
-              'المنتج',
+              l10n.product,
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 9,
@@ -447,7 +456,7 @@ class _SpecLine {
   final List<String> values;
 }
 
-List<_SpecLine> _specRows(List<CompareItem> items) {
+List<_SpecLine> _specRows(List<CompareItem> items, AppLocalizations l10n) {
   final labels = <String>[];
   for (final item in items) {
     for (final label in item.specs.keys) {
@@ -458,7 +467,10 @@ List<_SpecLine> _specRows(List<CompareItem> items) {
     for (final label in labels)
       _SpecLine(
         label: label,
-        values: [for (final item in items) item.specs[label] ?? ''],
+        values: [
+          for (final item in items)
+            l10n.localizedSpecValue(item.specs[label] ?? ''),
+        ],
       ),
   ];
 }

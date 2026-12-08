@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../../core/domain/entities/product.dart';
+import '../../../../core/presentation/widgets/merchant_logo.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/utils/currency.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../l10n/app_localizations_extensions.dart';
 
 class OffersCard extends StatelessWidget {
   const OffersCard({super.key, required this.offers, required this.onOfferTap});
@@ -13,6 +15,7 @@ class OffersCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -36,27 +39,9 @@ class OffersCard extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    Container(
-                      width: 40,
-                      height: 40,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: offers[index].isBest
-                            ? AppColors.primary
-                            : AppColors.softBlue,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        offers[index].initials,
-                        style: TextStyle(
-                          fontFamily: AppTheme.fontFamily,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: offers[index].isBest
-                              ? Colors.white
-                              : AppColors.primary,
-                        ),
-                      ),
+                    MerchantLogo(
+                      offer: offers[index],
+                      isBest: offers[index].isBest,
                     ),
                     const SizedBox(width: 10),
                     Expanded(
@@ -67,7 +52,9 @@ class OffersCard extends StatelessWidget {
                             children: [
                               Flexible(
                                 child: Text(
-                                  offers[index].merchant,
+                                  l10n.localizedMerchantName(
+                                    offers[index].merchant,
+                                  ),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
@@ -89,8 +76,8 @@ class OffersCard extends StatelessWidget {
                                     color: AppColors.accentSoft,
                                     borderRadius: BorderRadius.circular(100),
                                   ),
-                                  child: const Text(
-                                    'الأفضل',
+                                  child: Text(
+                                    l10n.bestPrice,
                                     style: TextStyle(
                                       fontFamily: AppTheme.fontFamily,
                                       fontSize: 7.5,
@@ -105,8 +92,12 @@ class OffersCard extends StatelessWidget {
                           const SizedBox(height: 2),
                           Text(
                             offers[index].inStock
-                                ? 'متوفر · آخر تحقق ${offers[index].lastSeen}'
-                                : 'غير متوفر حالياً · ${offers[index].lastSeen}',
+                                ? '${l10n.inStock} · ${l10n.lastChecked(l10n.localizedRelativeTime(offers[index].lastSeen))}'
+                                : l10n.unavailableLastChecked(
+                                    l10n.localizedRelativeTime(
+                                      offers[index].lastSeen,
+                                    ),
+                                  ),
                             style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 8.5,
@@ -124,7 +115,7 @@ class OffersCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
                         Text(
-                          formatEgp(offers[index].price),
+                          l10n.formatEgp(offers[index].price),
                           style: TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 12.5,

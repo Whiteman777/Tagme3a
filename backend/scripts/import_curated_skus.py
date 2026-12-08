@@ -125,14 +125,16 @@ async def _import(skus: list[CuratedSku]) -> None:
     created: list[str] = []
     skipped: list[str] = []
     aliases_added = 0
+    images_added = 0
 
     async with AsyncSessionLocal() as session:
         for sku in skus:
-            existing = await session.scalar(
-                select(Product.id).where(Product.slug == sku.product.slug)
-            )
+            existing = await session.scalar(select(Product).where(Product.slug == sku.product.slug))
             if existing is not None:
                 skipped.append(sku.product.slug)
+                if existing.image_url is None and sku.product.image_url:
+                    existing.image_url = sku.product.image_url
+                    images_added += 1
                 continue
 
             product = await catalog_service.create_product(session, sku.product)
@@ -157,10 +159,16 @@ async def _import(skus: list[CuratedSku]) -> None:
         created=len(created),
         skipped=len(skipped),
         aliases_added=aliases_added,
+        images_added=images_added,
     )
     print(
         json.dumps(
-            {"created": created, "skipped": skipped, "aliases_added": aliases_added},
+            {
+                "created": created,
+                "skipped": skipped,
+                "aliases_added": aliases_added,
+                "images_added": images_added,
+            },
             indent=2,
         )
     )

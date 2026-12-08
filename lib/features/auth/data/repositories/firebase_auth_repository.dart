@@ -83,7 +83,7 @@ class FirebaseAuthRepository implements AuthRepository {
       if (idToken == null) {
         throw const AuthFailure(
           'google-token',
-          'تعذّر تسجيل الدخول بجوجل. جرّب تاني.',
+          'Google sign-in did not return an ID token.',
         );
       }
       final credential = GoogleAuthProvider.credential(idToken: idToken);
@@ -93,10 +93,7 @@ class FirebaseAuthRepository implements AuthRepository {
       if (error.code == GoogleSignInExceptionCode.canceled) {
         throw const AuthFailure('google-canceled', '');
       }
-      throw const AuthFailure(
-        'google-failed',
-        'تعذّر تسجيل الدخول بجوجل. جرّب تاني.',
-      );
+      throw const AuthFailure('google-failed', 'Google sign-in failed.');
     } on FirebaseAuthException catch (error) {
       throw AuthFailure.fromFirebase(error);
     }
@@ -123,7 +120,7 @@ class FirebaseAuthRepository implements AuthRepository {
 
   AppUser _requireUser(User? user) {
     if (user == null) {
-      throw const AuthFailure('missing-user', 'حصلت مشكلة. جرّب تاني.');
+      throw const AuthFailure('missing-user', 'The signed-in user is missing.');
     }
     return AppUser.fromFirebase(user);
   }

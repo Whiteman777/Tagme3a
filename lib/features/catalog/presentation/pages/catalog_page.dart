@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -8,6 +10,8 @@ import '../../../../core/presentation/widgets/empty_state.dart';
 import '../../../../core/presentation/widgets/page_top_bar.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../navigation/presentation/cubit/navigation_cubit.dart';
 import '../bloc/catalog_bloc.dart';
 import '../bloc/catalog_event.dart';
 import '../bloc/catalog_state.dart';
@@ -23,6 +27,8 @@ class CatalogPage extends StatefulWidget {
 
 class _CatalogPageState extends State<CatalogPage> {
   late final TextEditingController _searchController;
+  final _productsScrollController = ScrollController();
+  StreamSubscription<int>? _reselectionSubscription;
 
   @override
   void initState() {
@@ -30,16 +36,40 @@ class _CatalogPageState extends State<CatalogPage> {
     _searchController = TextEditingController(
       text: context.read<CatalogBloc>().state.query,
     );
+    _reselectionSubscription = context
+        .read<NavigationCubit>()
+        .reselectedTabs
+        .listen(_onTabReselected);
   }
 
   @override
   void dispose() {
+    _reselectionSubscription?.cancel();
+    _productsScrollController.dispose();
     _searchController.dispose();
     super.dispose();
   }
 
+  Future<void> _onTabReselected(int index) async {
+    if (index != NavigationCubit.storeTab) return;
+    await _refreshFromTop();
+  }
+
+  Future<void> _refreshFromTop() async {
+    if (_productsScrollController.hasClients) {
+      await _productsScrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    }
+    if (!mounted) return;
+    context.read<CatalogBloc>().add(const CatalogStarted());
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return BlocListener<CatalogBloc, CatalogState>(
       listenWhen: (previous, current) => previous.query != current.query,
       listener: (context, state) {
@@ -55,13 +85,18 @@ class _CatalogPageState extends State<CatalogPage> {
         body: Column(
           children: [
             PageTopBar(
-              title: 'المتجر',
-              subtitle: 'أسعار حية من أفضل متاجر مصر',
+              title: l10n.catalogTitle,
+              subtitle: l10n.catalogSubtitle,
               actions: [
                 CircleIconButton(
                   icon: Icons.notifications_none_rounded,
                   badge: '3',
                   onTap: () => Navigator.of(context).push(AppRoutes.alerts()),
+                ),
+                CircleIconButton(
+                  icon: Icons.refresh_rounded,
+                  tooltip: l10n.refresh,
+                  onTap: _refreshFromTop,
                 ),
               ],
             ),
@@ -87,7 +122,7 @@ class _CatalogPageState extends State<CatalogPage> {
                             color: AppColors.ink,
                           ),
                           decoration: InputDecoration(
-                            hintText: 'ابحث بالاسم أو البراند أو القسم...',
+                            hintText: l10n.catalogSearchHint,
                             prefixIcon: const Icon(
                               Icons.search_rounded,
                               size: 21,
@@ -137,9 +172,9 @@ class _CatalogPageState extends State<CatalogPage> {
                   if (state.status == LoadStatus.failure) {
                     return EmptyState(
                       icon: Icons.inventory_2_outlined,
-                      title: 'تعذر تحميل المتجر',
-                      message: state.errorMessage ?? 'حاول مرة أخرى.',
-                      actionLabel: 'إعادة المحاولة',
+                      title: l10n.catalogLoadError,
+                      message: l10n.catalogLoadFailed,
+                      actionLabel: l10n.retry,
                       onAction: () => context.read<CatalogBloc>().add(
                         const CatalogStarted(),
                       ),
@@ -152,7 +187,9 @@ class _CatalogPageState extends State<CatalogPage> {
                         child: Row(
                           children: [
                             Text(
-                              '${state.visibleProducts.length} منتج',
+                              l10n.productsCount(
+                                '${state.visibleProducts.length}',
+                              ),
                               style: const TextStyle(
                                 fontFamily: AppTheme.fontFamily,
                                 fontSize: 12,
@@ -166,8 +203,8 @@ class _CatalogPageState extends State<CatalogPage> {
                                 onTap: () => context.read<CatalogBloc>().add(
                                   const CatalogFiltersCleared(),
                                 ),
-                                child: const Text(
-                                  'مسح الفلاتر',
+                                child: Text(
+                                  l10n.clearFilters,
                                   style: TextStyle(
                                     fontFamily: AppTheme.fontFamily,
                                     fontSize: 10,
@@ -189,9 +226,9 @@ class _CatalogPageState extends State<CatalogPage> {
                         child: state.visibleProducts.isEmpty
                             ? EmptyState(
                                 icon: Icons.search_off_rounded,
-                                title: 'ما لقيناش نتائج',
-                                message: 'جرّب اسمًا مختلفًا أو امسح الفلاتر وابدأ من كل المنتجات.',
-                                actionLabel: 'مسح الفلاتر',
+                                title: l10n.noProductsFound,
+                                message: l10n.tryDifferentSearch,
+                                actionLabel: l10n.clearFilters,
                                 onAction: () => context.read<CatalogBloc>().add(
                                   const CatalogFiltersCleared(),
                                 ),
@@ -204,6 +241,7 @@ class _CatalogPageState extends State<CatalogPage> {
                                       ? 3
                                       : 2;
                                   return GridView.builder(
+                                    controller: _productsScrollController,
                                     padding: const EdgeInsets.fromLTRB(
                                       20,
                                       0,
@@ -270,8 +308,8 @@ class _CatalogPageState extends State<CatalogPage> {
                   ),
                 ),
                 const SizedBox(height: 18),
-                const Text(
-                  'ترتيب النتائج',
+                Text(
+                  AppLocalizations.of(context)!.sortResults,
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 18,
@@ -306,6 +344,7 @@ class _SortButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Material(
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(10),
@@ -318,13 +357,13 @@ class _SortButton extends StatelessWidget {
             border: Border.all(color: AppColors.line),
             borderRadius: BorderRadius.circular(10),
           ),
-          child: const Row(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(Icons.swap_vert_rounded, size: 16, color: AppColors.inkSoft),
               SizedBox(width: 4),
               Text(
-                'ترتيب',
+                l10n.sort,
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 10,
@@ -353,11 +392,15 @@ class _SortOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final (label, icon) = switch (sort) {
-      CatalogSort.recommended => ('الأنسب لك', Icons.auto_awesome_rounded),
-      CatalogSort.priceLow => ('الأقل سعراً', Icons.south_rounded),
-      CatalogSort.priceHigh => ('الأعلى سعراً', Icons.north_rounded),
-      CatalogSort.discount => ('أكبر خصم', Icons.percent_rounded),
+      CatalogSort.recommended => (
+        l10n.sortRecommended,
+        Icons.auto_awesome_rounded,
+      ),
+      CatalogSort.priceLow => (l10n.sortPriceLow, Icons.south_rounded),
+      CatalogSort.priceHigh => (l10n.sortPriceHigh, Icons.north_rounded),
+      CatalogSort.discount => (l10n.sortDiscount, Icons.percent_rounded),
     };
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),

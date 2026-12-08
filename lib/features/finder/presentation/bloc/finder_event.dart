@@ -81,15 +81,6 @@ class FinderScreenChanged extends FinderEvent {
   List<Object?> get props => [value];
 }
 
-class FinderMarketToggled extends FinderEvent {
-  const FinderMarketToggled(this.preference);
-
-  final FinderMarketPreference preference;
-
-  @override
-  List<Object?> get props => [preference];
-}
-
 class FinderBrandChanged extends FinderEvent {
   const FinderBrandChanged(this.brand);
 

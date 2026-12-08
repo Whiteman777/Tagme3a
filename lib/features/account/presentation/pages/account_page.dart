@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -5,6 +7,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/app_routes.dart';
 import '../../../../core/network/backend_auth_client.dart';
 import '../../../../core/notifications/fcm_token_service.dart';
+import '../../../../core/presentation/app_locale_controller.dart';
 import '../../../../core/presentation/widgets/app_buttons.dart';
 import '../../../../core/presentation/widgets/app_snack.dart';
 import '../../../../core/presentation/widgets/brand_wordmark.dart';
@@ -14,17 +17,61 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/currency.dart';
 import '../../../alerts/presentation/bloc/alerts_bloc.dart';
+import '../../../alerts/presentation/bloc/alerts_event.dart';
+import '../../../alerts/domain/repositories/alerts_repository.dart';
 import '../../../auth/domain/entities/app_user.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../compare/presentation/bloc/compare_bloc.dart';
 import '../../../navigation/presentation/cubit/navigation_cubit.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../l10n/app_localizations_extensions.dart';
 
-class AccountPage extends StatelessWidget {
+class AccountPage extends StatefulWidget {
   const AccountPage({super.key});
 
   @override
+  State<AccountPage> createState() => _AccountPageState();
+}
+
+class _AccountPageState extends State<AccountPage> {
+  final _scrollController = ScrollController();
+  StreamSubscription<int>? _reselectionSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _reselectionSubscription = context
+        .read<NavigationCubit>()
+        .reselectedTabs
+        .listen(_onTabReselected);
+  }
+
+  @override
+  void dispose() {
+    _reselectionSubscription?.cancel();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _onTabReselected(int index) async {
+    if (index != NavigationCubit.accountTab) return;
+    if (_scrollController.hasClients) {
+      await _scrollController.animateTo(
+        0,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    }
+    if (!mounted) return;
+    context.read<AlertsBloc>().add(const AlertsStarted());
+    context.read<AuthBloc>().add(const AuthStarted());
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final localeController = AppLocaleScope.of(context);
     final alertsState = context.watch<AlertsBloc>().state;
     final compareState = context.watch<CompareBloc>().state;
     final user = context.watch<AuthBloc>().state.user;
@@ -33,9 +80,14 @@ class AccountPage extends StatelessWidget {
       body: SafeArea(
         bottom: false,
         child: ListView(
+          controller: _scrollController,
           padding: const EdgeInsets.fromLTRB(16, 10, 16, 26),
           children: [
-            _ProfileHeader(alertsCount: alertsState.enabledCount, user: user),
+            _ProfileHeader(
+              alertsCount: alertsState.enabledCount,
+              user: user,
+              onRefresh: () => _onTabReselected(NavigationCubit.accountTab),
+            ),
             if (user == null) ...[
               const SizedBox(height: 12),
               _GuestSignInCard(
@@ -49,8 +101,8 @@ class AccountPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 20),
-            const Text(
-              'وصول سريع',
+            Text(
+              l10n.quickAccess,
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 17,
@@ -69,51 +121,55 @@ class AccountPage extends StatelessWidget {
               children: [
                 _QuickCard(
                   icon: Icons.notifications_active_outlined,
-                  title: 'تنبيهات الأسعار',
-                  subtitle: '${alertsState.alerts.length} منتجات مرصودة',
+                  title: l10n.priceAlerts,
+                  subtitle: l10n.trackedProducts(
+                    '${alertsState.alerts.length}',
+                  ),
                   color: AppColors.primary,
                   background: AppColors.softBlue,
                   onTap: () => Navigator.of(context).push(AppRoutes.alerts()),
                 ),
                 _QuickCard(
                   icon: Icons.favorite_border_rounded,
-                  title: 'المفضلة',
-                  subtitle: '7 قطع محفوظة',
+                  title: l10n.favorites,
+                  subtitle: l10n.savedItemsCount('7'),
                   color: AppColors.danger,
                   background: AppColors.dangerSoft,
                   onTap: () => AppSnack.show(
                     context,
-                    'المفضلة هتتوفر في النسخة الكاملة',
+                    l10n.favoritesUnavailable,
                     icon: Icons.favorite_rounded,
                   ),
                 ),
                 _QuickCard(
                   icon: Icons.compare_arrows_rounded,
-                  title: 'المقارنات',
+                  title: l10n.comparisons,
                   subtitle: compareState.isEmpty
-                      ? 'ابدأ مقارنة منتجين'
-                      : '${compareState.items.length} منتجات مختارة',
+                      ? l10n.startComparingProducts
+                      : l10n.selectedProductsCount(
+                          '${compareState.items.length}',
+                        ),
                   color: AppColors.success,
                   background: AppColors.successSoft,
                   onTap: () => Navigator.of(context).push(AppRoutes.compare()),
                 ),
                 _QuickCard(
                   icon: Icons.show_chart_rounded,
-                  title: 'سجل الأسعار',
-                  subtitle: 'تتبع آخر 30 يوم',
+                  title: l10n.priceHistory,
+                  subtitle: l10n.trackLast30Days,
                   color: AppColors.warning,
                   background: AppColors.warningSoft,
                   onTap: () => AppSnack.show(
                     context,
-                    'سجل الأسعار متاح من صفحة أي منتج',
+                    l10n.priceHistoryOnProduct,
                     icon: Icons.show_chart_rounded,
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 20),
-            const Text(
-              'الإعدادات',
+            Text(
+              l10n.settings,
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 17,
@@ -132,8 +188,8 @@ class AccountPage extends StatelessWidget {
                 children: [
                   _MenuTile(
                     icon: Icons.person_outline_rounded,
-                    title: 'بيانات الحساب',
-                    subtitle: user?.email ?? 'الاسم، البريد، رقم الموبايل',
+                    title: l10n.accountDetails,
+                    subtitle: user?.email ?? l10n.accountDetailsHint,
                     onTap: () {
                       if (user == null) {
                         Navigator.of(context).push(AppRoutes.auth());
@@ -141,7 +197,7 @@ class AccountPage extends StatelessWidget {
                       }
                       AppSnack.show(
                         context,
-                        'تعديل البيانات متاح في النسخة الكاملة',
+                        l10n.accountEditUnavailable,
                         icon: Icons.person_rounded,
                       );
                     },
@@ -149,21 +205,20 @@ class AccountPage extends StatelessWidget {
                   const Divider(height: 1, indent: 52, endIndent: 14),
                   _MenuTile(
                     icon: Icons.language_rounded,
-                    title: 'اللغة',
-                    subtitle: 'العربية (مصر)',
-                    onTap: () => AppSnack.show(
-                      context,
-                      'الواجهة عربية بالكامل — RTL',
-                      icon: Icons.language_rounded,
-                    ),
+                    title: l10n.language,
+                    subtitle: localeController.isArabic
+                        ? l10n.arabicEgypt
+                        : l10n.english,
+                    onTap: () =>
+                        _showLanguageSelector(context, localeController, l10n),
                   ),
                   const Divider(height: 1, indent: 52, endIndent: 14),
                   _MenuTile(
                     icon: Icons.notifications_none_rounded,
-                    title: 'الإشعارات',
-                    subtitle: 'تنبيهات الأسعار والعروض',
+                    title: l10n.notifications,
+                    subtitle: l10n.priceAndOfferNotifications,
                     trailing: TagPill(
-                      label: 'مفعّلة',
+                      label: l10n.enabled,
                       background: AppColors.successSoft,
                       foreground: AppColors.success,
                       fontSize: 8.5,
@@ -176,9 +231,17 @@ class AccountPage extends StatelessWidget {
                   ),
                   const Divider(height: 1, indent: 52, endIndent: 14),
                   _MenuTile(
+                    icon: Icons.fact_check_outlined,
+                    title: l10n.reviewListings,
+                    subtitle: l10n.reviewerTools,
+                    onTap: () =>
+                        Navigator.of(context).push(AppRoutes.reviewQueue()),
+                  ),
+                  const Divider(height: 1, indent: 52, endIndent: 14),
+                  _MenuTile(
                     icon: Icons.help_outline_rounded,
-                    title: 'المساعدة والدعم',
-                    subtitle: 'أسئلة شائعة وتواصل معنا',
+                    title: l10n.helpAndSupport,
+                    subtitle: l10n.faqContact,
                     onTap: () => showModalBottomSheet<void>(
                       context: context,
                       backgroundColor: Colors.transparent,
@@ -210,8 +273,8 @@ class AccountPage extends StatelessWidget {
                                 color: AppColors.primary,
                               ),
                               const SizedBox(height: 10),
-                              const Text(
-                                'إزاي نساعدك؟',
+                              Text(
+                                l10n.helpPrompt,
                                 style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 18,
@@ -220,9 +283,8 @@ class AccountPage extends StatelessWidget {
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              const Text(
-                                'إشعارات الأسعار والمساعدة المبنية على بيانات '
-                                'المنتجات والأسعار المتاحة في تجميعة.',
+                              Text(
+                                l10n.helpDescription,
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
@@ -234,7 +296,7 @@ class AccountPage extends StatelessWidget {
                               ),
                               const SizedBox(height: 16),
                               LimeButton(
-                                label: 'تمام',
+                                label: l10n.done,
                                 icon: null,
                                 expand: true,
                                 onPressed: () =>
@@ -249,14 +311,13 @@ class AccountPage extends StatelessWidget {
                   const Divider(height: 1, indent: 52, endIndent: 14),
                   _MenuTile(
                     icon: Icons.info_outline_rounded,
-                    title: 'عن تجميعة',
-                    subtitle: 'إصدار MVP 1.0.0',
+                    title: l10n.aboutTagme3a,
+                    subtitle: l10n.appVersion,
                     onTap: () => showAboutDialog(
                       context: context,
-                      applicationName: 'تجميعة',
+                      applicationName: l10n.appTitle,
                       applicationVersion: '1.0.0',
-                      applicationLegalese:
-                          'تجميعة · سوق قطع ومقارنة أسعار في مصر',
+                      applicationLegalese: l10n.appLegalese,
                     ),
                   ),
                 ],
@@ -270,7 +331,7 @@ class AccountPage extends StatelessWidget {
                 key: const Key('account-sign-out'),
                 onPressed: () => _confirmSignOut(context),
                 icon: const Icon(Icons.logout_rounded, size: 18),
-                label: const Text('تسجيل الخروج'),
+                label: Text(l10n.signOut),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.danger,
                   side: BorderSide(
@@ -289,10 +350,10 @@ class AccountPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 5),
-            const Center(
+            Center(
               child: Text(
-                'تطبيق MVP · بيانات ومتاجر مباشرة عند التوفر',
-                style: TextStyle(
+                l10n.appDisclaimer,
+                style: const TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 8.5,
                   fontWeight: FontWeight.w500,
@@ -306,14 +367,88 @@ class AccountPage extends StatelessWidget {
     );
   }
 
+  Future<void> _showLanguageSelector(
+    BuildContext context,
+    AppLocaleController controller,
+    AppLocalizations l10n,
+  ) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.language),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.english),
+              trailing: controller.locale.languageCode == 'en'
+                  ? const Icon(Icons.check_circle, color: AppColors.primary)
+                  : null,
+              onTap: () => _selectLocale(
+                context,
+                dialogContext,
+                controller,
+                l10n,
+                const Locale('en'),
+              ),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(l10n.arabicEgypt),
+              trailing: controller.isArabic
+                  ? const Icon(Icons.check_circle, color: AppColors.primary)
+                  : null,
+              onTap: () => _selectLocale(
+                context,
+                dialogContext,
+                controller,
+                l10n,
+                const Locale('ar', 'EG'),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.cancel),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _selectLocale(
+    BuildContext context,
+    BuildContext dialogContext,
+    AppLocaleController controller,
+    AppLocalizations l10n,
+    Locale locale,
+  ) async {
+    try {
+      await controller.setLocale(locale);
+    } catch (error) {
+      if (!context.mounted) return;
+      AppSnack.show(
+        context,
+        l10n.languageSaveError,
+        icon: Icons.error_outline_rounded,
+      );
+      return;
+    }
+    if (dialogContext.mounted) Navigator.of(dialogContext).pop();
+  }
+
   Future<void> _confirmSignOut(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Text(
-          'تسجيل الخروج؟',
+        title: Text(
+          '${l10n.signOut}?',
           style: TextStyle(
             fontFamily: AppTheme.fontFamily,
             fontSize: 17,
@@ -321,8 +456,8 @@ class AccountPage extends StatelessWidget {
             color: AppColors.ink,
           ),
         ),
-        content: const Text(
-          'هتقدر تسجل دخولك تاني في أي وقت.',
+        content: Text(
+          l10n.signInAgain,
           style: TextStyle(
             fontFamily: AppTheme.fontFamily,
             fontSize: 12.5,
@@ -334,7 +469,7 @@ class AccountPage extends StatelessWidget {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('إلغاء'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -343,7 +478,7 @@ class AccountPage extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 16),
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('خروج'),
+            child: Text(l10n.signOut),
           ),
         ],
       ),
@@ -355,19 +490,26 @@ class AccountPage extends StatelessWidget {
 }
 
 class _ProfileHeader extends StatelessWidget {
-  const _ProfileHeader({required this.alertsCount, required this.user});
+  const _ProfileHeader({
+    required this.alertsCount,
+    required this.user,
+    required this.onRefresh,
+  });
 
   final int alertsCount;
   final AppUser? user;
+  final VoidCallback onRefresh;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final photoUrl = user?.photoUrl;
+    final currentUserName = user?.name;
     final providerLabel = user == null
-        ? 'وضع الزائر'
+        ? l10n.guestMode
         : user!.isGoogle
-        ? 'حساب Google'
-        : 'حساب بالبريد';
+        ? l10n.googleAccount
+        : l10n.emailAccount;
     final providerIcon = user == null
         ? Icons.person_outline_rounded
         : user!.isGoogle
@@ -391,9 +533,9 @@ class _ProfileHeader extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Text(
-                'حسابي',
-                style: TextStyle(
+              Text(
+                l10n.accountTitle,
+                style: const TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 19,
                   fontWeight: FontWeight.w800,
@@ -402,16 +544,27 @@ class _ProfileHeader extends StatelessWidget {
               ),
               const Spacer(),
               CircleIconButton(
+                icon: Icons.refresh_rounded,
+                size: 38,
+                iconSize: 18,
+                background: Colors.white.withValues(alpha: 0.14),
+                foreground: Colors.white,
+                border: false,
+                tooltip: l10n.refresh,
+                onTap: onRefresh,
+              ),
+              const SizedBox(width: 8),
+              CircleIconButton(
                 icon: Icons.settings_outlined,
                 size: 38,
                 iconSize: 18,
                 background: Colors.white.withValues(alpha: 0.14),
                 foreground: Colors.white,
                 border: false,
-                tooltip: 'الإعدادات',
+                tooltip: l10n.settings,
                 onTap: () => AppSnack.show(
                   context,
-                  'الإعدادات متاحة في النسخة الكاملة',
+                  l10n.settingsUnavailable,
                   icon: Icons.settings_rounded,
                 ),
               ),
@@ -480,7 +633,9 @@ class _ProfileHeader extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      user?.name ?? 'زائر',
+                      currentUserName == null
+                          ? l10n.guest
+                          : l10n.localizedUserName(currentUserName),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -492,7 +647,7 @@ class _ProfileHeader extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      user?.email ?? 'سجّل دخولك عشان تحفظ شغلك',
+                      user?.email ?? l10n.signInToSaveWork,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -522,11 +677,11 @@ class _ProfileHeader extends StatelessWidget {
           const SizedBox(height: 16),
           Row(
             children: [
-              _HeaderStat(value: '2', label: 'تجميعاتي'),
+              _HeaderStat(value: '2', label: l10n.myBuildsLabel),
               _HeaderDivider(),
-              _HeaderStat(value: '$alertsCount', label: 'تنبيهات نشطة'),
+              _HeaderStat(value: '$alertsCount', label: l10n.activeAlertsLabel),
               _HeaderDivider(),
-              const _HeaderStat(value: '7', label: 'مفضلة'),
+              _HeaderStat(value: '7', label: l10n.savedFavoritesLabel),
             ],
           ),
         ],
@@ -542,6 +697,7 @@ class _GuestSignInCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -569,13 +725,13 @@ class _GuestSignInCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 10),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'احفظ شغلك على حسابك',
-                      style: TextStyle(
+                      l10n.saveWorkTitle,
+                      style: const TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 12.5,
                         fontWeight: FontWeight.w800,
@@ -584,8 +740,8 @@ class _GuestSignInCard extends StatelessWidget {
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'سجّل دخولك عشان تجميعاتك وتنبيهاتك تفضل معاك.',
-                      style: TextStyle(
+                      l10n.saveWorkDescription,
+                      style: const TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 9,
                         height: 1.6,
@@ -600,7 +756,7 @@ class _GuestSignInCard extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           SoftButton(
-            label: 'تسجيل الدخول',
+            label: l10n.signInAction,
             icon: Icons.login_rounded,
             onPressed: onSignIn,
           ),
@@ -666,6 +822,7 @@ class _SavedBuildCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -692,12 +849,12 @@ class _SavedBuildCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 9),
-              const Expanded(
+              Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'تجميعة الجيمنج المحفوظة',
+                      l10n.savedBuildSampleTitle,
                       style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 12.5,
@@ -707,7 +864,7 @@ class _SavedBuildCard extends StatelessWidget {
                     ),
                     SizedBox(height: 1),
                     Text(
-                      'آخر تعديل أمس · 6 من 8 قطع',
+                      l10n.savedBuildSampleDetails,
                       style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 8.5,
@@ -765,8 +922,8 @@ class _SavedBuildCard extends StatelessWidget {
                 onTap: onOpen,
                 child: Row(
                   children: [
-                    const Text(
-                      'فتح التجميعة',
+                    Text(
+                      l10n.openSavedBuild,
                       style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 9.5,
@@ -882,7 +1039,7 @@ class _BackendDebugCard extends StatefulWidget {
 
 class _BackendDebugCardState extends State<_BackendDebugCard> {
   final _baseUrl = TextEditingController(text: 'http://10.0.2.2:8000');
-  String _status = 'جاهز لاختبار الاتصال بالباك إند.';
+  String _status = 'backendDebugReady';
   bool _busy = false;
 
   @override
@@ -911,12 +1068,12 @@ class _BackendDebugCardState extends State<_BackendDebugCard> {
     if (user == null) return;
     final baseUrl = _baseUrl.text.trim();
     if (baseUrl.isEmpty) {
-      setState(() => _status = 'اكتب عنوان الباك إند الأول.');
+      setState(() => _status = 'backendUrlRequired');
       return;
     }
     setState(() {
       _busy = true;
-      _status = 'جاري التنفيذ...';
+      _status = 'backendDebugRunning';
     });
     try {
       final prefs = context.read<AppPreferences>();
@@ -927,7 +1084,7 @@ class _BackendDebugCardState extends State<_BackendDebugCard> {
       setState(() => _status = message);
     } catch (e) {
       if (!mounted) return;
-      setState(() => _status = 'فشل: $e');
+      setState(() => _status = 'backendDebugFailed|$e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -935,13 +1092,13 @@ class _BackendDebugCardState extends State<_BackendDebugCard> {
 
   Future<void> _copyToken() => _run((token, _) async {
     await Clipboard.setData(ClipboardData(text: token));
-    return 'تم نسخ Firebase ID token إلى الحافظة.';
+    return 'firebaseIdTokenCopied';
   });
 
   Future<void> _copyFcmToken() async {
     setState(() {
       _busy = true;
-      _status = 'جاري طلب صلاحية الإشعارات وجلب FCM token...';
+      _status = 'requestFcmTokenInProgress';
     });
     try {
       final service = FcmTokenService();
@@ -949,22 +1106,37 @@ class _BackendDebugCardState extends State<_BackendDebugCard> {
       final status = result.permission?.authorizationStatus.name ?? 'unknown';
       final token = result.token;
       if (token == null || token.isEmpty) {
-        final err = result.error ?? 'لم يتم إرجاع token.';
+        final err =
+            result.error ?? AppLocalizations.of(context)!.fcmTokenNotReturned;
         if (!mounted) return;
         setState(
-          () => _status = 'FCM token غير متاح\npermission=$status\n$err',
+          () =>
+              _status = AppLocalizations.of(context)!
+                  .fcmTokenUnavailable(status, err),
         );
         return;
+      }
+      if (result.authorized) {
+        await context.read<AlertsRepository>().registerDeviceToken(
+          token,
+          fcmPlatformLabel(),
+        );
       }
       await Clipboard.setData(ClipboardData(text: token));
       if (!mounted) return;
       setState(() {
-        _status =
-            'تم نسخ FCM token\npermission=$status\napns=${result.apnsToken ?? '-'}\n$token';
+        final l10n = AppLocalizations.of(context)!;
+        _status = result.authorized
+            ? l10n.fcmTokenCopiedAndRegistered(
+                status,
+                result.apnsToken ?? '-',
+                token,
+              )
+            : l10n.fcmTokenCopied(status, result.apnsToken ?? '-', token);
       });
     } catch (e) {
       if (!mounted) return;
-      setState(() => _status = 'فشل جلب FCM token: $e');
+      setState(() => _status = 'fcmTokenFailed|$e');
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -992,6 +1164,22 @@ class _BackendDebugCardState extends State<_BackendDebugCard> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final status = switch (_status) {
+      'backendDebugReady' => l10n.backendDebugReady,
+      'backendUrlRequired' => l10n.backendUrlRequired,
+      'backendDebugRunning' => l10n.backendDebugRunning,
+      'firebaseIdTokenCopied' => l10n.firebaseIdTokenCopied,
+      'requestFcmTokenInProgress' => l10n.requestFcmTokenInProgress,
+      _ when _status.startsWith('backendDebugFailed|') =>
+        l10n.backendDebugFailed(
+          _status.substring('backendDebugFailed|'.length),
+        ),
+      _ when _status.startsWith('fcmTokenFailed|') => l10n.fcmTokenFailed(
+        _status.substring('fcmTokenFailed|'.length),
+      ),
+      _ => _status,
+    };
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -1002,8 +1190,8 @@ class _BackendDebugCardState extends State<_BackendDebugCard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
-            'اختبار ربط الباك إند',
+          Text(
+            l10n.backendDebugTitle,
             style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 14,
@@ -1012,8 +1200,8 @@ class _BackendDebugCardState extends State<_BackendDebugCard> {
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
-            'للمحاكي استخدم 10.0.2.2، ولجهاز حقيقي استخدم IP جهازك على نفس الشبكة.',
+          Text(
+            l10n.backendDebugHelp,
             style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 11,
@@ -1025,8 +1213,8 @@ class _BackendDebugCardState extends State<_BackendDebugCard> {
           const SizedBox(height: 10),
           TextField(
             controller: _baseUrl,
-            decoration: const InputDecoration(
-              labelText: 'Backend base URL',
+            decoration: InputDecoration(
+              labelText: l10n.backendBaseUrl,
               hintText: 'http://10.0.2.2:8000',
             ),
           ),
@@ -1037,25 +1225,25 @@ class _BackendDebugCardState extends State<_BackendDebugCard> {
             children: [
               OutlinedButton(
                 onPressed: _busy ? null : _copyToken,
-                child: const Text('نسخ ID token'),
+                child: Text(l10n.copyIdToken),
               ),
               OutlinedButton(
                 onPressed: _busy ? null : _copyFcmToken,
-                child: const Text('نسخ FCM token'),
+                child: Text(l10n.copyFcmToken),
               ),
               OutlinedButton(
                 onPressed: _busy ? null : _callMe,
-                child: const Text('اختبار /auth/me'),
+                child: Text(l10n.testAuthMe),
               ),
               FilledButton(
                 onPressed: _busy ? null : _callSync,
-                child: const Text('اختبار /auth/sync'),
+                child: Text(l10n.testAuthSync),
               ),
             ],
           ),
           const SizedBox(height: 10),
           SelectableText(
-            _status,
+            status,
             style: const TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 11,

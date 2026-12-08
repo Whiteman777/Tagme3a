@@ -14,6 +14,7 @@ from app.scrapers.base import (
     BaseScraper,
     ScrapedListing,
     Selectors,
+    image_url_from_card,
     is_in_stock,
     parse_cards,
     parse_price_egp,
@@ -29,15 +30,16 @@ class CompumartsScraper(BaseScraper):
     # Signed Web Bot Auth headers are added only when the operator supplies keys.
     web_bot_auth = True
 
-    collection_handles: dict[str, str] = {
-        "cpu": "pc-parts-proccesor",
-        "gpu": "pc-parts-graphic-card",
-        "motherboard": "pc-parts-mother-board",
-        "ram": "pc-parts-ram-1",
-        "storage": "storage-ssd",
-        "psu": "pc-parts-power-supply",
-        "case": "pc-parts-computer-cases",
-        "prebuilt": "prebuilt-desktop-pcs",
+    collection_handles: dict[str, tuple[str, ...]] = {
+        "cpu": ("pc-parts-proccesor",),
+        "gpu": ("pc-parts-graphic-card",),
+        "motherboard": ("pc-parts-mother-board",),
+        "ram": ("pc-parts-ram-1",),
+        "storage": ("storage-ssd",),
+        "psu": ("pc-parts-power-supply",),
+        "case": ("pc-parts-computer-cases",),
+        "prebuilt": ("prebuilt-desktop-pcs", "bundle-2026"),
+        "laptop": ("laptop",),
     }
     # Shopify publishes the last page in the collection's pagination links.
     max_pages: int = 14
@@ -56,8 +58,10 @@ class CompumartsScraper(BaseScraper):
 
     def category_seeds(self) -> dict[str, tuple[str, ...]]:
         return {
-            category: (f"{self.base_url}/collections/{handle}?page=1",)
-            for category, handle in self.collection_handles.items()
+            category: tuple(
+                f"{self.base_url}/collections/{handle}?page=1" for handle in handles
+            )
+            for category, handles in self.collection_handles.items()
         }
 
     def listing_urls(self) -> list[str]:
@@ -146,6 +150,7 @@ class CompumartsScraper(BaseScraper):
                     in_stock=is_in_stock(stock_text),
                     brand=brand,
                     model=title,
+                    image_url=image_url_from_card(card, page_url=page_url),
                     raw=raw,
                 )
             )

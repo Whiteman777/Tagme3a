@@ -14,6 +14,8 @@ import '../../../../core/presentation/widgets/surface_card.dart';
 import '../../../../core/presentation/widgets/tag_pill.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../l10n/app_localizations_extensions.dart';
 import '../bloc/catalog_bloc.dart';
 import '../bloc/catalog_event.dart';
 import '../bloc/catalog_state.dart';
@@ -33,7 +35,7 @@ class _SearchPageState extends State<SearchPage> {
     'RTX 4070',
     'Intel Core i7',
     'DDR5',
-    'لابتوب ألعاب',
+    'Gaming laptop',
     'ASUS TUF',
   ];
 
@@ -65,6 +67,7 @@ class _SearchPageState extends State<SearchPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return BlocListener<CatalogBloc, CatalogState>(
       listenWhen: (previous, current) => previous.query != current.query,
       listener: (context, state) {
@@ -89,7 +92,7 @@ class _SearchPageState extends State<SearchPage> {
                     children: [
                       CircleIconButton(
                         icon: Icons.arrow_forward_rounded,
-                        tooltip: 'رجوع',
+                        tooltip: l10n.back,
                         onTap: () => Navigator.of(context).pop(),
                       ),
                       const SizedBox(width: 10),
@@ -107,8 +110,8 @@ class _SearchPageState extends State<SearchPage> {
                             fontWeight: FontWeight.w600,
                             color: AppColors.ink,
                           ),
-                          decoration: const InputDecoration(
-                            hintText: 'ابحث عن قطعة أو لابتوب...',
+                          decoration: InputDecoration(
+                            hintText: l10n.searchItemHint,
                             prefixIcon: Icon(Icons.search_rounded, size: 20),
                             contentPadding: EdgeInsets.symmetric(
                               horizontal: 14,
@@ -141,7 +144,8 @@ class _SearchPageState extends State<SearchPage> {
                           .take(4)
                           .toList(),
                       onSearch: _search,
-                      onCategory: (category) => _search(category.label),
+                      onCategory: (category) =>
+                          _search(l10n.categoryName(category)),
                       onOpenProduct: (product) =>
                           Navigator.of(context)
                               .push(AppRoutes.product(product)),
@@ -150,9 +154,9 @@ class _SearchPageState extends State<SearchPage> {
                   if (state.visibleProducts.isEmpty) {
                     return EmptyState(
                       icon: Icons.search_off_rounded,
-                      title: 'ما لقيناش نتائج لـ "$query"',
-                      message: 'جرّب اسم موديل مختلف، أو ابحث باسم البراند أو القسم.',
-                      actionLabel: 'مسح البحث',
+                      title: l10n.noResultsForQuery(query),
+                      message: l10n.searchNoResultsMessage,
+                      actionLabel: l10n.clearSearch,
                       onAction: () => _search(''),
                     );
                   }
@@ -166,7 +170,7 @@ class _SearchPageState extends State<SearchPage> {
                         return Row(
                           children: [
                             Text(
-                              'نتائج البحث',
+                              l10n.searchResults,
                               style: const TextStyle(
                                 fontFamily: AppTheme.fontFamily,
                                 fontSize: 17,
@@ -224,11 +228,12 @@ class _SearchSuggestions extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 24),
       children: [
-        const Text(
-          'الأكثر بحثاً هذا الأسبوع',
+        Text(
+          l10n.popularSearchesThisWeek,
           style: TextStyle(
             fontFamily: AppTheme.fontFamily,
             fontSize: 15,
@@ -250,8 +255,8 @@ class _SearchSuggestions extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 24),
-        const Text(
-          'تصفح حسب القسم',
+        Text(
+          l10n.browseByCategory,
           style: TextStyle(
             fontFamily: AppTheme.fontFamily,
             fontSize: 15,
@@ -273,7 +278,7 @@ class _SearchSuggestions extends StatelessWidget {
               ProductCategory.laptop,
             ])
               _SuggestionChip(
-                label: category.label,
+                label: l10n.categoryName(category),
                 icon: category.icon,
                 onTap: () => onCategory(category),
               ),
@@ -281,8 +286,8 @@ class _SearchSuggestions extends StatelessWidget {
         ),
         if (trending.isNotEmpty) ...[
           const SizedBox(height: 26),
-          const Text(
-            'الأكثر رواجاً الآن',
+          Text(
+            l10n.trendingNow,
             style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 15,

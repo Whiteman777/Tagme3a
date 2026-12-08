@@ -20,8 +20,7 @@ from app.core.logging import logger
 from app.scrapers.web_bot_auth import WebBotAuthSigner, request_headers
 
 DEFAULT_USER_AGENTS: tuple[str, ...] = (
-    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/125.0 Safari/537.36",
-    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0 Safari/537.36",
+    "Tagme3aPriceBot/1.0 (+https://github.com/Whiteman777/Tagme3a)",
 )
 
 _ARABIC_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")
@@ -76,6 +75,7 @@ class ScrapedListing:
     in_stock: bool = True
     brand: str | None = None
     model: str | None = None
+    image_url: str | None = None
     currency: str = "EGP"
     raw: dict[str, str] = field(default_factory=dict)
 
@@ -122,6 +122,28 @@ class Selectors:
     external_id_attr: str = "data-product-id"
 
 
+def image_url_from_card(card, *, page_url: str) -> str | None:
+    """Return a safe HTTP(S) product-card image URL, including lazy-loaded images."""
+    for image in card.css("img"):
+        for attribute in ("data-src", "data-lazy-src", "data-original", "src"):
+            candidate = image.attributes.get(attribute, "").strip()
+            if candidate:
+                url = urljoin(page_url, candidate)
+                if urlparse(url).scheme in {"http", "https"}:
+                    return url
+
+        for attribute in ("data-srcset", "srcset"):
+            srcset = image.attributes.get(attribute, "")
+            for entry in srcset.split(","):
+                candidate = entry.strip().split()
+                if not candidate:
+                    continue
+                url = urljoin(page_url, candidate[0])
+                if urlparse(url).scheme in {"http", "https"}:
+                    return url
+    return None
+
+
 def parse_cards(
     html: str,
     selectors: Selectors,
@@ -162,6 +184,7 @@ def parse_cards(
                 in_stock=is_in_stock(stock_node.text(strip=True) if stock_node else None),
                 brand=brand,
                 model=model,
+                image_url=image_url_from_card(card, page_url=page_url),
                 raw={"title": title, "price": price_node.text(strip=True)},
             )
         )
@@ -279,6 +302,7 @@ class BaseScraper(ABC):
             parser = RobotFileParser()
             parser.set_url(f"{origin}/robots.txt")
             try:
+                await self._throttle(parsed.netloc)
                 response = await client.get(
                     f"{origin}/robots.txt",
                     headers=self._headers(f"{origin}/robots.txt", client),
@@ -296,9 +320,14 @@ class BaseScraper(ABC):
         parser = self._robots[origin]
         return True if parser is None else parser.can_fetch(next(self._agents), url)
 
-    async def fetch(self, url: str, client: httpx.AsyncClient) -> FetchResult:
+    async def fetch(
+        self,
+        url: str,
+        client: httpx.AsyncClient,
+        *,
+        follow_redirects: bool | None = None,
+    ) -> FetchResult:
         host = urlparse(url).netloc
-        await self._throttle(host)
         if not await self._robots_allowed(url, client):
             raise PermissionError(f"robots.txt disallows {url}")
 
@@ -306,7 +335,18 @@ class BaseScraper(ABC):
         throttled = 0
         for attempt in range(self.max_retries + 1):
             try:
-                response = await client.get(url, headers=self._headers(url, client))
+                await self._throttle(host)
+                headers = self._headers(url, client)
+                if follow_redirects is None:
+                    response = await client.get(url, headers=headers)
+                else:
+                    response = await client.get(
+                        url,
+                        headers=headers,
+                        follow_redirects=follow_redirects,
+                    )
+                if follow_redirects is False and response.is_redirect:
+                    raise PermissionError(f"Refusing to follow product-page redirect: {url}")
                 # Honor Retry-After. If the requested wait exceeds this adapter's
                 # retry budget, stop this merchant rather than retrying early.
                 if response.status_code in (429, 503):

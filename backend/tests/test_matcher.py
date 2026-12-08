@@ -12,6 +12,7 @@ from app.models.scraping import MatchStatus
 from app.services.matcher import (
     canonical_text,
     embedding,
+    infer_category,
     learn_alias,
     match_listing,
     model_codes,
@@ -36,6 +37,34 @@ def test_embedding_is_deterministic_and_normalized() -> None:
     assert len(first) == 32
     assert abs(sum(value * value for value in first) - 1.0) < 0.001
     assert vector_literal(first).startswith("[")
+
+
+@pytest.mark.parametrize(
+    ("title", "expected"),
+    [
+        ("AMD Ryzen 5 3400G with Radeon RX Vega 11 Graphics", "cpu"),
+        ("AMD Ryzen 5 7600 AM5 Processor with Wraith Cooler", "cpu"),
+        ("2B Gaming Laptop Fan 5 Fans with Led Metal Fan", None),
+        (
+            "ASUS TUF Gaming A15 Laptop Ryzen 7 7445HS RTX 3050 8GB",
+            "laptop",
+        ),
+        (
+            "Acer Aspire 5 A515-45G-R23H AMD Ryzen 7-5700U Radeon RX640 Laptop",
+            "laptop",
+        ),
+        ("NVIDIA GeForce RTX 4070 Graphics Card", "gpu"),
+        ("Asus TUF T500 Mini Gaming Desktop Core i5 RTX 3050", "prebuilt"),
+        ("Glorious Keyboard GMMK PRebuilt Mechanical Gaming RGB Brown Switch", "peripheral"),
+        ("Maono USB/XLR Dynamic Microphone Gaming Desktop Stand", "peripheral"),
+        ("Bundle AMD Ryzen 5 5600 ASUS B550 Motherboard GeForce RTX 5050", None),
+    ],
+)
+def test_category_inference_avoids_common_listing_misclassification(
+    title: str, expected: str | None
+) -> None:
+    category = infer_category(title)
+    assert (category.value if category is not None else None) == expected
 
 
 async def test_fuzzy_variant_auto_matches_seeded_product(

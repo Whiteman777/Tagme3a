@@ -15,6 +15,7 @@ class CircleIconButton extends StatelessWidget {
     this.border = true,
     this.badge,
     this.tooltip,
+    this.isLoading = false,
   });
 
   final IconData icon;
@@ -26,6 +27,7 @@ class CircleIconButton extends StatelessWidget {
   final bool border;
   final String? badge;
   final String? tooltip;
+  final bool isLoading;
 
   @override
   Widget build(BuildContext context) {
@@ -44,10 +46,18 @@ class CircleIconButton extends StatelessWidget {
                   : BorderSide.none,
             ),
             child: InkWell(
-              onTap: onTap,
+              onTap: isLoading ? null : onTap,
               borderRadius: BorderRadius.circular(15),
               child: Center(
-                child: Icon(icon, size: iconSize, color: foreground),
+                child: isLoading
+                    ? SizedBox.square(
+                        dimension: iconSize,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: foreground,
+                        ),
+                      )
+                    : Icon(icon, size: iconSize, color: foreground),
               ),
             ),
           ),

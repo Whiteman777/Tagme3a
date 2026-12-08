@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/presentation/load_status.dart';
@@ -10,10 +12,25 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
     : _getHomeFeed = getHomeFeed,
       super(const HomeState()) {
     on<HomeStarted>((event, emit) => _load(emit));
-    on<HomeRefreshRequested>((event, emit) => _load(emit, refresh: true));
+    on<HomeRefreshRequested>((event, emit) async {
+      try {
+        await _load(emit, refresh: true);
+      } finally {
+        if (event.completer case final completer?) {
+          if (!completer.isCompleted) completer.complete();
+        }
+      }
+    });
   }
 
   final GetHomeFeed _getHomeFeed;
+
+  Future<void> refresh() {
+    if (state.isRefreshing) return Future<void>.value();
+    final completer = Completer<void>();
+    add(HomeRefreshRequested(completer: completer));
+    return completer.future;
+  }
 
   Future<void> _load(Emitter<HomeState> emit, {bool refresh = false}) async {
     if (refresh && state.feed != null) {
@@ -32,7 +49,7 @@ class HomeBloc extends Bloc<HomeEvent, HomeState> {
         state.copyWith(
           status: state.feed == null ? LoadStatus.failure : LoadStatus.success,
           isRefreshing: false,
-          errorMessage: 'تعذر تحميل الصفحة الرئيسية. حاول مرة أخرى.',
+          errorMessage: 'homeLoadFailed',
         ),
       );
     }

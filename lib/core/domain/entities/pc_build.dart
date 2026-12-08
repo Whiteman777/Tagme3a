@@ -17,6 +17,7 @@ ComponentSlot? componentSlotForCategory(ProductCategory category) =>
       ProductCategory.cooler => ComponentSlot.cooler,
       ProductCategory.storage => ComponentSlot.storage,
       ProductCategory.laptop => null,
+      ProductCategory.prebuilt => null,
     };
 
 extension ComponentSlotX on ComponentSlot {
@@ -54,8 +55,11 @@ class BuildPart extends Equatable {
     required this.stores,
     required this.powerDraw,
     this.imageAsset,
+    this.imageUrl,
+    this.specs = const {},
     this.compatible = true,
     this.wattage,
+    this.minimumPsuW,
     this.recommended = false,
     this.note,
   });
@@ -66,10 +70,13 @@ class BuildPart extends Equatable {
   final String brand;
   final String specLine;
   final String? imageAsset;
+  final String? imageUrl;
+  final Map<String, String> specs;
   final int price;
   final int stores;
   final int powerDraw;
   final int? wattage;
+  final int? minimumPsuW;
   final bool compatible;
   final bool recommended;
   final String? note;
@@ -82,10 +89,13 @@ class BuildPart extends Equatable {
     brand,
     specLine,
     imageAsset,
+    imageUrl,
+    specs,
     price,
     stores,
     powerDraw,
     wattage,
+    minimumPsuW,
     compatible,
     recommended,
     note,

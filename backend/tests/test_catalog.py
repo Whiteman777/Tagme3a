@@ -6,7 +6,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 
 from app.core.db import AsyncSession
-from app.models.catalog import Offer, Product
+from app.models.catalog import Merchant, Offer, Product, ProductCategory
 from app.models.user import User, UserRole
 
 
@@ -47,6 +47,38 @@ async def test_detail_has_ranked_offers_and_history(client: AsyncClient, seeded:
     assert len(body["price_history"]) > 0
 
 
+async def test_2b_component_offers_are_hidden_but_laptop_offers_remain(
+    client: AsyncClient, db: AsyncSession, seeded: None
+) -> None:
+    product = await db.scalar(select(Product).where(Product.slug == "rtx-4060-windforce"))
+    merchant = await db.scalar(select(Merchant).where(Merchant.key == "2b"))
+    assert product is not None and merchant is not None
+    db.add(
+        Offer(
+            product_id=product.id,
+            merchant_id=merchant.id,
+            url="https://2b.com.eg/products/rtx-4060",
+            price_egp=Decimal("17000"),
+            in_stock=True,
+            match_confidence=Decimal("0.99"),
+            last_seen_at=datetime.now(UTC),
+        )
+    )
+    await db.commit()
+
+    detail = await client.get(f"/api/v1/products/{product.slug}")
+    assert detail.status_code == 200
+    assert all(offer["merchant"]["key"] != "2b" for offer in detail.json()["offers"])
+
+    two_b_products = await client.get("/api/v1/products", params={"merchant": "2b"})
+    assert two_b_products.status_code == 200
+    assert two_b_products.json()["items"]
+    assert all(
+        item["category"] == ProductCategory.LAPTOP.value
+        for item in two_b_products.json()["items"]
+    )
+
+
 async def test_price_history_endpoint(client: AsyncClient, seeded: None) -> None:
     response = await client.get("/api/v1/products/1/price-history")
     assert response.status_code == 200
@@ -65,7 +97,7 @@ async def test_spec_facet_filters(client: AsyncClient, seeded: None) -> None:
     ddr5 = await client.get("/api/v1/products", params={"ram_type": "DDR5"})
     assert ddr5.status_code == 200
     ddr5_slugs = {item["slug"] for item in ddr5.json()["items"]}
-    assert {"ddr5-16g-6000", "ddr5-32g-6000", "b650m-k"} <= ddr5_slugs
+    assert {"ddr5-8g-5600", "ddr5-16g-6000", "ddr5-32g-6000", "b650m-k"} <= ddr5_slugs
     assert "psu-750w-gold" not in ddr5_slugs
 
     vram = await client.get("/api/v1/products", params={"min_vram_gb": 12})
@@ -101,7 +133,7 @@ async def test_in_stock_filter(
 
     available = await client.get("/api/v1/products", params={"in_stock": "true"})
     assert available.status_code == 200
-    assert available.json()["total"] == 17
+    assert available.json()["total"] == 18
     assert "rtx-4060-windforce" not in {
         row["slug"] for row in available.json()["items"]
     }
@@ -120,7 +152,7 @@ async def test_price_spread_fields(client: AsyncClient, seeded: None) -> None:
         spread = Decimal(str(item["price_spread_egp"]))
         assert highest > lowest
         assert spread == highest - lowest
-        assert item["merchant_count"] == 4
+        assert item["merchant_count"] == 3
 
 
 async def test_popularity_and_best_offer_sorts(

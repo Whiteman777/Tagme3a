@@ -5,6 +5,7 @@ import '../../../../core/presentation/widgets/app_snack.dart';
 import '../../../../core/presentation/widgets/brand_wordmark.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../bloc/auth_bloc.dart';
 import '../bloc/auth_event.dart';
 import '../bloc/auth_state.dart';
@@ -81,11 +82,12 @@ class _AuthPageState extends State<AuthPage> {
   }
 
   Future<void> _forgotPassword() async {
+    final l10n = AppLocalizations.of(context)!;
     final email = _emailController.text.trim();
     if (!_emailPattern.hasMatch(email)) {
       AppSnack.show(
         context,
-        'اكتب بريدك الإلكتروني الأول.',
+        l10n.enterEmailFirst,
         icon: Icons.mail_outline_rounded,
       );
       return;
@@ -95,8 +97,8 @@ class _AuthPageState extends State<AuthPage> {
       builder: (dialogContext) => AlertDialog(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-        title: const Text(
-          'استعادة كلمة السر',
+        title: Text(
+          l10n.resetPassword,
           style: TextStyle(
             fontFamily: AppTheme.fontFamily,
             fontSize: 17,
@@ -105,7 +107,7 @@ class _AuthPageState extends State<AuthPage> {
           ),
         ),
         content: Text(
-          'هنبعت لينك إعادة التعيين على $email',
+          l10n.resetPasswordLink(email),
           style: const TextStyle(
             fontFamily: AppTheme.fontFamily,
             fontSize: 12.5,
@@ -117,7 +119,7 @@ class _AuthPageState extends State<AuthPage> {
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('إلغاء'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(
@@ -125,7 +127,7 @@ class _AuthPageState extends State<AuthPage> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
             ),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('ابعت اللينك'),
+            child: Text(l10n.sendLink),
           ),
         ],
       ),
@@ -136,27 +138,33 @@ class _AuthPageState extends State<AuthPage> {
   }
 
   String? _validateName(String? value) {
-    if ((value ?? '').trim().isEmpty) return 'اكتب اسمك.';
+    if ((value ?? '').trim().isEmpty) {
+      return AppLocalizations.of(context)!.enterName;
+    }
     return null;
   }
 
   String? _validateEmail(String? value) {
     final email = (value ?? '').trim();
-    if (email.isEmpty) return 'اكتب البريد الإلكتروني.';
-    if (!_emailPattern.hasMatch(email)) return 'البريد الإلكتروني مش صحيح.';
+    if (email.isEmpty) return AppLocalizations.of(context)!.enterEmail;
+    if (!_emailPattern.hasMatch(email)) {
+      return AppLocalizations.of(context)!.invalidEmail;
+    }
     return null;
   }
 
   String? _validatePassword(String? value) {
-    if ((value ?? '').isEmpty) return 'اكتب كلمة السر.';
+    if ((value ?? '').isEmpty)
+      return AppLocalizations.of(context)!.enterPassword;
     if ((value ?? '').length < 6) {
-      return 'كلمة السر لازم تكون ٦ حروف على الأقل.';
+      return AppLocalizations.of(context)!.passwordTooShort;
     }
     return null;
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final state = context.watch<AuthBloc>().state;
     final busy = state.isBusy;
     final primaryLoading =
@@ -187,7 +195,7 @@ class _AuthPageState extends State<AuthPage> {
                         alignment: AlignmentDirectional.centerStart,
                         child: IconButton(
                           onPressed: () => Navigator.of(context).maybePop(),
-                          tooltip: 'رجوع',
+                          tooltip: l10n.back,
                           icon: const Icon(Icons.arrow_forward_rounded),
                         ),
                       )
@@ -204,7 +212,7 @@ class _AuthPageState extends State<AuthPage> {
                     ),
                     const SizedBox(height: 26),
                     Text(
-                      _isSignUp ? 'اعمل حسابك في دقيقة' : 'أهلاً بيك في تجميعة',
+                      _isSignUp ? l10n.createYourAccount : l10n.welcomeTagme3a,
                       style: const TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 24,
@@ -216,9 +224,7 @@ class _AuthPageState extends State<AuthPage> {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      _isSignUp
-                          ? 'خطوة واحدة وتقدر تحفظ تجميعاتك وتنبيهاتك.'
-                          : 'سجّل دخولك عشان تحفظ تجميعاتك وتنبيهاتك.',
+                      _isSignUp ? l10n.signUpSaveBuilds : l10n.saveBuildsAlerts,
                       style: const TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 12.5,
@@ -237,8 +243,8 @@ class _AuthPageState extends State<AuthPage> {
                     if (_isSignUp) ...[
                       AuthTextField(
                         controller: _nameController,
-                        label: 'الاسم',
-                        hint: 'اسمك الكامل',
+                        label: l10n.name,
+                        hint: l10n.fullName,
                         icon: Icons.person_outline_rounded,
                         keyboardType: TextInputType.name,
                         textInputAction: TextInputAction.next,
@@ -251,7 +257,7 @@ class _AuthPageState extends State<AuthPage> {
                     ],
                     AuthTextField(
                       controller: _emailController,
-                      label: 'البريد الإلكتروني',
+                      label: l10n.email,
                       hint: 'name@example.com',
                       icon: Icons.mail_outline_rounded,
                       keyboardType: TextInputType.emailAddress,
@@ -264,8 +270,8 @@ class _AuthPageState extends State<AuthPage> {
                     const SizedBox(height: 12),
                     AuthTextField(
                       controller: _passwordController,
-                      label: 'كلمة السر',
-                      hint: '٦ حروف على الأقل',
+                      label: l10n.password,
+                      hint: l10n.passwordHint,
                       icon: Icons.lock_outline_rounded,
                       obscure: _obscurePassword,
                       keyboardType: TextInputType.visiblePassword,
@@ -281,8 +287,8 @@ class _AuthPageState extends State<AuthPage> {
                       enabled: !busy,
                       suffix: IconButton(
                         tooltip: _obscurePassword
-                            ? 'إظهار كلمة السر'
-                            : 'إخفاء كلمة السر',
+                            ? l10n.showPassword
+                            : l10n.hidePassword,
                         onPressed: () => setState(
                           () => _obscurePassword = !_obscurePassword,
                         ),
@@ -299,17 +305,21 @@ class _AuthPageState extends State<AuthPage> {
                         alignment: AlignmentDirectional.centerEnd,
                         child: TextButton(
                           onPressed: busy ? null : _forgotPassword,
-                          child: const Text('نسيت كلمة السر؟'),
+                          child: Text(l10n.forgotPassword),
                         ),
                       ),
                     if (state.errorMessage != null) ...[
                       const SizedBox(height: 12),
-                      AuthErrorBanner(message: state.errorMessage!),
+                      AuthErrorBanner(
+                        message: _localizedAuthMessage(l10n, state.errorCode),
+                      ),
                     ],
                     if (state.noticeMessage != null) ...[
                       const SizedBox(height: 12),
                       AuthErrorBanner(
-                        message: state.noticeMessage!,
+                        message: state.noticeMessage == 'resetPasswordEmailSent'
+                            ? l10n.resetPasswordEmailSent
+                            : state.noticeMessage!,
                         isNotice: true,
                       ),
                     ],
@@ -332,7 +342,9 @@ class _AuthPageState extends State<AuthPage> {
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
-                                    _isSignUp ? 'إنشاء الحساب' : 'تسجيل الدخول',
+                                    _isSignUp
+                                        ? l10n.createAccountAction
+                                        : l10n.signInAction,
                                   ),
                                   const SizedBox(width: 8),
                                   const Icon(
@@ -357,13 +369,13 @@ class _AuthPageState extends State<AuthPage> {
                       const SizedBox(height: 10),
                       TextButton(
                         onPressed: busy ? null : widget.onContinueAsGuest,
-                        child: const Text('متابعة كزائر'),
+                        child: Text(l10n.continueAsGuest),
                       ),
                     ],
                     if (_isSignUp) ...[
                       const SizedBox(height: 12),
-                      const Text(
-                        'بإنشاء حسابك، أنت موافق على شروط الاستخدام وسياسة الخصوصية.',
+                      Text(
+                        l10n.termsNotice,
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
@@ -385,6 +397,25 @@ class _AuthPageState extends State<AuthPage> {
   }
 }
 
+String _localizedAuthMessage(AppLocalizations l10n, String? code) =>
+    switch (code) {
+      'auth-unavailable' => l10n.authUnavailable,
+      'invalid-email' => l10n.authInvalidEmail,
+      'user-disabled' => l10n.authUserDisabled,
+      'user-not-found' ||
+      'wrong-password' ||
+      'invalid-credential' => l10n.authInvalidCredentials,
+      'email-already-in-use' => l10n.authEmailAlreadyInUse,
+      'weak-password' => l10n.authWeakPassword,
+      'too-many-requests' => l10n.authTooManyRequests,
+      'network-request-failed' => l10n.authNetworkError,
+      'operation-not-allowed' => l10n.authMethodDisabled,
+      'account-exists-with-different-credential' =>
+        l10n.authDifferentCredential,
+      'requires-recent-login' => l10n.authRecentLoginRequired,
+      _ => l10n.genericError,
+    };
+
 class _ModeToggle extends StatelessWidget {
   const _ModeToggle({
     required this.isSignUp,
@@ -398,6 +429,7 @@ class _ModeToggle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -407,13 +439,13 @@ class _ModeToggle extends StatelessWidget {
       child: Row(
         children: [
           _ModeItem(
-            label: 'دخول',
+            label: l10n.signIn,
             selected: !isSignUp,
             enabled: enabled,
             onTap: () => onChanged(false),
           ),
           _ModeItem(
-            label: 'حساب جديد',
+            label: l10n.createAccount,
             selected: isSignUp,
             enabled: enabled,
             onTap: () => onChanged(true),
@@ -485,14 +517,14 @@ class _OrDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Row(
+    return Row(
       children: [
         Expanded(child: Divider()),
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: 10),
+          padding: const EdgeInsets.symmetric(horizontal: 10),
           child: Text(
-            'أو',
-            style: TextStyle(
+            AppLocalizations.of(context)!.or,
+            style: const TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 10.5,
               fontWeight: FontWeight.w600,
@@ -500,7 +532,7 @@ class _OrDivider extends StatelessWidget {
             ),
           ),
         ),
-        Expanded(child: Divider()),
+        const Expanded(child: Divider()),
       ],
     );
   }

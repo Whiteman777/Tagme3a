@@ -65,6 +65,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       state.copyWith(
         action: AuthAction.signIn,
         errorMessage: null,
+        errorCode: null,
         noticeMessage: null,
       ),
     );
@@ -93,6 +94,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       state.copyWith(
         action: AuthAction.signUp,
         errorMessage: null,
+        errorCode: null,
         noticeMessage: null,
       ),
     );
@@ -122,6 +124,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       state.copyWith(
         action: AuthAction.google,
         errorMessage: null,
+        errorCode: null,
         noticeMessage: null,
       ),
     );
@@ -147,6 +150,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       state.copyWith(
         action: AuthAction.reset,
         errorMessage: null,
+        errorCode: null,
         noticeMessage: null,
       ),
     );
@@ -155,7 +159,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       emit(
         state.copyWith(
           action: AuthAction.none,
-          noticeMessage: 'بعتنالك لينك إعادة تعيين كلمة السر على بريدك.',
+          noticeMessage: 'resetPasswordEmailSent',
         ),
       );
     } catch (error) {
@@ -167,7 +171,13 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     AuthSignOutRequested event,
     Emitter<AuthState> emit,
   ) async {
-    emit(state.copyWith(action: AuthAction.signOut, errorMessage: null));
+    emit(
+      state.copyWith(
+        action: AuthAction.signOut,
+        errorMessage: null,
+        errorCode: null,
+      ),
+    );
     try {
       await _repository.signOut();
       emit(const AuthState(status: AuthStatus.unauthenticated));
@@ -178,7 +188,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
   void _onErrorCleared(AuthErrorCleared event, Emitter<AuthState> emit) {
     if (state.errorMessage == null) return;
-    emit(state.copyWith(errorMessage: null));
+    emit(state.copyWith(errorMessage: null, errorCode: null));
   }
 
   void _onNoticeCleared(AuthNoticeCleared event, Emitter<AuthState> emit) {
@@ -188,13 +198,23 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
   void _emitFailure(Emitter<AuthState> emit, Object error) {
     if (error is AuthFailure && error.code == 'google-canceled') {
-      emit(state.copyWith(action: AuthAction.none, errorMessage: null));
+      emit(
+        state.copyWith(
+          action: AuthAction.none,
+          errorMessage: null,
+          errorCode: null,
+        ),
+      );
       return;
     }
-    final message = error is AuthFailure
-        ? error.message
-        : 'حصلت مشكلة. جرّب تاني.';
-    emit(state.copyWith(action: AuthAction.none, errorMessage: message));
+    final message = error is AuthFailure ? error.code : 'genericError';
+    emit(
+      state.copyWith(
+        action: AuthAction.none,
+        errorMessage: message,
+        errorCode: error is AuthFailure ? error.code : null,
+      ),
+    );
   }
 
   @override

@@ -13,7 +13,8 @@ import '../../../../core/presentation/widgets/tag_pill.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/currency.dart';
-import '../../../navigation/presentation/cubit/navigation_cubit.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../l10n/app_localizations_extensions.dart';
 import '../bloc/builder_bloc.dart';
 import '../bloc/builder_event.dart';
 import '../bloc/builder_state.dart';
@@ -25,22 +26,23 @@ class BuilderPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Column(
         children: [
           PageTopBar(
-            title: 'جمّع جهازك',
-            subtitle: 'قطع متوافقة وأفضل سعر من متاجر موثوقة',
+            title: l10n.builderTitle,
+            subtitle: l10n.builderSubtitle,
             actions: [
               CircleIconButton(
                 icon: Icons.travel_explore_rounded,
-                tooltip: 'مساعد الاختيار',
+                tooltip: l10n.choiceAssistant,
                 onTap: () => Navigator.of(context).push(AppRoutes.finder()),
               ),
               CircleIconButton(
                 icon: Icons.auto_awesome_rounded,
-                tooltip: 'تحسين تلقائي',
+                tooltip: l10n.autoOptimize,
                 background: AppColors.accent,
                 border: false,
                 onTap: () {
@@ -49,17 +51,17 @@ class BuilderPage extends StatelessWidget {
                   );
                   AppSnack.show(
                     context,
-                    'تم تحسين التجميعة تلقائياً وملء القطع الناقصة',
+                    l10n.buildOptimized,
                     icon: Icons.auto_awesome_rounded,
                   );
                 },
               ),
               CircleIconButton(
                 icon: Icons.share_outlined,
-                tooltip: 'مشاركة',
+                tooltip: l10n.shareBuild,
                 onTap: () => AppSnack.show(
                   context,
-                  'تم إنشاء رابط لمشاركة تجميعتك',
+                  l10n.buildShareReady,
                   icon: Icons.link_rounded,
                 ),
               ),
@@ -75,9 +77,9 @@ class BuilderPage extends StatelessWidget {
                 if (state.build == null || state.status == LoadStatus.failure) {
                   return EmptyState(
                     icon: Icons.memory_rounded,
-                    title: 'تعذر تحميل التجميعة',
-                    message: state.errorMessage ?? 'حاول مرة أخرى.',
-                    actionLabel: 'إعادة المحاولة',
+                    title: l10n.buildLoadError,
+                    message: l10n.buildLoadFailed,
+                    actionLabel: l10n.retry,
                     onAction: () =>
                         context.read<BuilderBloc>().add(const BuilderStarted()),
                   );
@@ -103,22 +105,20 @@ class _BuilderContent extends StatelessWidget {
   final Map<ComponentSlot, List<BuildPart>> options;
 
   Future<void> _confirmNewBuild(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('تجميعة جديدة؟'),
-        content: const Text(
-          'سنرجع التجميعة إلى الاقتراح الافتراضي المتوافق. '
-          'أي قطع اخترتها بنفسك سيتم استبدالها.',
-        ),
+        title: Text(l10n.newBuildPrompt),
+        content: Text(l10n.newBuildDescription),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('إلغاء'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('ابدأ من جديد'),
+            child: Text(l10n.startOver),
           ),
         ],
       ),
@@ -129,23 +129,21 @@ class _BuilderContent extends StatelessWidget {
   }
 
   Future<void> _confirmClearAll(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('مسح جميع القطع؟'),
-        content: const Text(
-          'سيتم إزالة كل القطع من التجميعة وتصبح جميع الخانات فارغة. '
-          'يمكنك بعد ذلك اختيار القطع يدوياً واحدة تلو الأخرى.',
-        ),
+        title: Text(l10n.clearPartsPrompt),
+        content: Text(l10n.clearPartsDescription),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('إلغاء'),
+            child: Text(l10n.cancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('مسح الكل'),
+            child: Text(l10n.clearAll),
           ),
         ],
       ),
@@ -157,6 +155,7 @@ class _BuilderContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 26),
       children: [
@@ -170,28 +169,31 @@ class _BuilderContent extends StatelessWidget {
             const _BalancedBanner()
           else
             for (final warning in pcBuild.warnings) ...[
-              _WarningCard(warning: warning),
+              _WarningCard(warning: warning, pcBuild: pcBuild),
               const SizedBox(height: 10),
             ],
         ],
         const SizedBox(height: 8),
         Row(
           children: [
-            const Text(
-              'قطع التجميعة',
-              style: TextStyle(
-                fontFamily: AppTheme.fontFamily,
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: AppColors.ink,
+            Expanded(
+              child: Text(
+                l10n.buildParts,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
+                ),
               ),
             ),
-            const Spacer(),
             PopupMenuButton<_BuildAction>(
               key: const Key('builder-actions-menu'),
               icon: const Icon(Icons.more_vert_rounded, size: 20),
               color: AppColors.surface,
-              tooltip: 'خيارات التجميعة',
+              tooltip: l10n.builderOptions,
               onSelected: (action) {
                 if (action == _BuildAction.newBuild) {
                   _confirmNewBuild(context);
@@ -200,17 +202,17 @@ class _BuilderContent extends StatelessWidget {
                 }
               },
               itemBuilder: (context) => [
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: _BuildAction.newBuild,
                   child: Row(
                     children: [
                       Icon(Icons.restart_alt_rounded, size: 18),
                       SizedBox(width: 10),
-                      Text('تجميعة جديدة (افتراضي)'),
+                      Text(l10n.newBuildPrompt),
                     ],
                   ),
                 ),
-                const PopupMenuItem(
+                PopupMenuItem(
                   value: _BuildAction.clearAll,
                   child: Row(
                     children: [
@@ -221,8 +223,8 @@ class _BuilderContent extends StatelessWidget {
                       ),
                       SizedBox(width: 10),
                       Text(
-                        'مسح الكل',
-                        style: TextStyle(color: AppColors.danger),
+                        l10n.clearAll,
+                        style: const TextStyle(color: AppColors.danger),
                       ),
                     ],
                   ),
@@ -230,7 +232,9 @@ class _BuilderContent extends StatelessWidget {
               ],
             ),
             TagPill(
-              label: '${pcBuild.completedSlots} من ${pcBuild.totalSlots}',
+              label: l10n.completedSlots(
+                '${pcBuild.completedSlots}/${pcBuild.totalSlots}',
+              ),
               background: AppColors.softBlue,
               foreground: AppColors.primary,
               fontSize: 9.5,
@@ -238,9 +242,9 @@ class _BuilderContent extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 4),
-        const Text(
-          'اضغط على أي قطعة لتغييرها أو ترقيتها',
-          style: TextStyle(
+        Text(
+          l10n.buildPartsHint,
+          style: const TextStyle(
             fontFamily: AppTheme.fontFamily,
             fontSize: 10,
             fontWeight: FontWeight.w500,
@@ -270,9 +274,7 @@ class _BuilderContent extends StatelessWidget {
           const SizedBox(height: 4),
         SurfaceHint(
           icon: Icons.info_outline_rounded,
-          text:
-              'الأسعار والاستهلاك تقديرية وقد تتغير بين المتاجر. راجع '
-              'المقبس والقدرة والمساحة والمنافذ قبل الشراء.',
+          text: l10n.buildPriceDisclaimer,
         ),
       ],
     );
@@ -283,6 +285,8 @@ class _BuilderContent extends StatelessWidget {
     ComponentSlot slot,
     BuildPart? selected,
   ) {
+    final l10n = AppLocalizations.of(context)!;
+    final slotName = _localizedSlotName(l10n, slot);
     final parts = options[slot] ?? const <BuildPart>[];
     return showModalBottomSheet<void>(
       context: context,
@@ -331,7 +335,7 @@ class _BuilderContent extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'اختر ${slot.label}',
+                              l10n.chooseBuildSlot(slotName),
                               style: const TextStyle(
                                 fontFamily: AppTheme.fontFamily,
                                 fontSize: 17,
@@ -340,8 +344,8 @@ class _BuilderContent extends StatelessWidget {
                               ),
                             ),
                             const SizedBox(height: 1),
-                            const Text(
-                              'قطع متوافقة مع تجميعتك · أسعار محدثة',
+                            Text(
+                              l10n.compatiblePartsUpdated,
                               style: TextStyle(
                                 fontFamily: AppTheme.fontFamily,
                                 fontSize: 9.5,
@@ -357,10 +361,10 @@ class _BuilderContent extends StatelessWidget {
                 ),
                 Expanded(
                   child: parts.isEmpty
-                      ? const EmptyState(
+                      ? EmptyState(
                           icon: Icons.inventory_2_outlined,
-                          title: 'لا توجد خيارات',
-                          message: 'لم نجد قطعاً متاحة لهذا القسم حالياً.',
+                          title: l10n.noCompatibleOptions,
+                          message: l10n.noAvailableParts,
                         )
                       : ListView.separated(
                           padding: const EdgeInsets.fromLTRB(20, 6, 20, 12),
@@ -394,7 +398,7 @@ class _BuilderContent extends StatelessWidget {
                         Navigator.of(sheetContext).pop();
                       },
                       icon: const Icon(Icons.delete_outline_rounded, size: 18),
-                      label: Text('إزالة ${slot.label} من التجميعة'),
+                      label: Text(l10n.removeBuildSlot(slotName)),
                       style: TextButton.styleFrom(
                         foregroundColor: AppColors.danger,
                       ),
@@ -414,6 +418,7 @@ class _EmptyBuildCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       key: const Key('builder-empty-state'),
       padding: const EdgeInsets.all(20),
@@ -424,7 +429,7 @@ class _EmptyBuildCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Row(
+          Row(
             children: [
               Icon(
                 Icons.desktop_windows_rounded,
@@ -434,8 +439,8 @@ class _EmptyBuildCard extends StatelessWidget {
               SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'لا توجد تجميعة حالياً',
-                  style: TextStyle(
+                  l10n.noBuildYet,
+                  style: const TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 17,
                     fontWeight: FontWeight.w800,
@@ -447,7 +452,7 @@ class _EmptyBuildCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            'اختر القطعة الأولى من الخانات بالأسفل، أو ابدأ بتجميعة متوافقة مقترحة.',
+            l10n.emptyBuildGuidance,
             style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 11,
@@ -458,7 +463,7 @@ class _EmptyBuildCard extends StatelessWidget {
           const SizedBox(height: 16),
           LimeButton(
             key: const Key('builder-start-empty'),
-            label: 'ابدأ تجميعة جديدة',
+            label: l10n.startNewBuild,
             icon: Icons.auto_awesome_rounded,
             expand: true,
             height: 44,
@@ -477,6 +482,7 @@ class _SummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final progress = pcBuild.completedSlots / pcBuild.totalSlots;
     return Container(
       padding: const EdgeInsets.all(20),
@@ -496,9 +502,9 @@ class _SummaryCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Text(
-                'تجميعتك الحالية',
-                style: TextStyle(
+              Text(
+                l10n.currentBuild,
+                style: const TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
@@ -507,7 +513,10 @@ class _SummaryCard extends StatelessWidget {
               ),
               const Spacer(),
               TagPill(
-                label: '${pcBuild.completedSlots}/${pcBuild.totalSlots} مكتملة',
+                label: l10n.buildCompletion(
+                  '${pcBuild.completedSlots}',
+                  '${pcBuild.totalSlots}',
+                ),
                 icon: Icons.check_circle_outline_rounded,
                 background: Colors.white.withValues(alpha: 0.14),
                 foreground: Colors.white,
@@ -540,7 +549,7 @@ class _SummaryCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 5),
                 child: Text(
-                  'إجمالي القطع',
+                  l10n.totalParts,
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 9.5,
@@ -567,7 +576,7 @@ class _SummaryCard extends StatelessWidget {
               Expanded(
                 child: _SummaryStat(
                   icon: Icons.verified_outlined,
-                  label: 'التوافق',
+                  label: l10n.compatibility,
                   value: '${pcBuild.compatibility}%',
                 ),
               ),
@@ -579,7 +588,7 @@ class _SummaryCard extends StatelessWidget {
               Expanded(
                 child: _SummaryStat(
                   icon: Icons.bolt_rounded,
-                  label: 'الاستهلاك المتوقع',
+                  label: l10n.estimatedPower,
                   value: '${pcBuild.estimatedWatts}W',
                 ),
               ),
@@ -591,7 +600,7 @@ class _SummaryCard extends StatelessWidget {
               Expanded(
                 child: _SummaryStat(
                   icon: Icons.power_rounded,
-                  label: 'مزود الطاقة',
+                  label: l10n.powerSupply,
                   value: pcBuild.psuWatts == 0 ? '—' : '${pcBuild.psuWatts}W',
                 ),
               ),
@@ -599,7 +608,9 @@ class _SummaryCard extends StatelessWidget {
           ),
           const SizedBox(height: 16),
           LimeButton(
-            label: pcBuild.isComplete ? 'راجع التجميعة' : 'أكمل القطع الناقصة',
+            label: pcBuild.isComplete
+                ? l10n.reviewBuild
+                : l10n.completeMissingParts,
             icon: Icons.auto_awesome_rounded,
             expand: true,
             height: 44,
@@ -607,7 +618,7 @@ class _SummaryCard extends StatelessWidget {
               if (pcBuild.isComplete) {
                 AppSnack.show(
                   context,
-                  'تجميعتك مكتملة ومتوافقة. جاهز للشراء!',
+                  l10n.buildReady,
                   icon: Icons.celebration_rounded,
                 );
                 return;
@@ -665,15 +676,41 @@ class _SummaryStat extends StatelessWidget {
 }
 
 class _WarningCard extends StatelessWidget {
-  const _WarningCard({required this.warning});
+  const _WarningCard({required this.warning, required this.pcBuild});
 
   final BuildWarning warning;
+  final PcBuild pcBuild;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final title = switch (warning.id) {
+      'psu-headroom' => l10n.buildPsuWarningTitle,
+      'psu-missing' => l10n.buildMissingPsuTitle,
+      _ => l10n.partsCompatibility,
+    };
+    final message = switch (warning.id) {
+      'psu-headroom' => l10n.buildPsuWarningMessage(
+        pcBuild.parts[ComponentSlot.gpu]?.name ?? '',
+        '${pcBuild.parts[ComponentSlot.gpu]?.powerDraw ?? 0}',
+      ),
+      'psu-missing' => l10n.buildMissingPsuMessage,
+      _ => l10n.localizedBuildIssue(warning.message),
+    };
+    final actionLabel =
+        warning.id == 'psu-headroom' || warning.id == 'PSU_UNDERSIZED'
+        ? l10n.buildPsuUpgrade
+        : warning.actionLabel;
+    final isError = warning.severity == BuildIssueSeverity.error;
     final isWarning = warning.severity == BuildIssueSeverity.warning;
-    final foreground = isWarning ? AppColors.warning : AppColors.primary;
-    final background = isWarning ? AppColors.warningSoft : AppColors.softBlue;
+    final foreground = isError
+        ? AppColors.danger
+        : isWarning
+        ? AppColors.warning
+        : AppColors.primary;
+    final background = isWarning || isError
+        ? AppColors.warningSoft
+        : AppColors.softBlue;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -695,7 +732,9 @@ class _WarningCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Icon(
-                  isWarning
+                  isError
+                      ? Icons.error_outline_rounded
+                      : isWarning
                       ? Icons.warning_amber_rounded
                       : Icons.info_outline_rounded,
                   size: 18,
@@ -708,7 +747,7 @@ class _WarningCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      warning.title,
+                      title,
                       style: const TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 12,
@@ -718,7 +757,7 @@ class _WarningCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      warning.message,
+                      message,
                       style: const TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 10,
@@ -732,7 +771,7 @@ class _WarningCard extends StatelessWidget {
               ),
             ],
           ),
-          if (warning.actionLabel != null) ...[
+          if (actionLabel != null) ...[
             const SizedBox(height: 6),
             Align(
               alignment: AlignmentDirectional.centerStart,
@@ -743,12 +782,12 @@ class _WarningCard extends StatelessWidget {
                   );
                   AppSnack.show(
                     context,
-                    'تمت ترقية مزود الطاقة وحل التنبيه',
+                    l10n.psuUpgraded,
                     icon: Icons.check_circle_rounded,
                   );
                 },
                 icon: const Icon(Icons.build_rounded, size: 15),
-                label: Text(warning.actionLabel!),
+                label: Text(actionLabel),
                 style: TextButton.styleFrom(
                   foregroundColor: foreground,
                   padding: const EdgeInsets.symmetric(
@@ -767,11 +806,84 @@ class _WarningCard extends StatelessWidget {
   }
 }
 
+void _showCompatibilityDetails(BuildContext context, PcBuild build) {
+  final l10n = AppLocalizations.of(context)!;
+  showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    backgroundColor: Colors.transparent,
+    builder: (sheetContext) => Container(
+      height: MediaQuery.of(sheetContext).size.height * 0.72,
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+          children: [
+            Align(
+              alignment: AlignmentDirectional.center,
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.lineStrong,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    l10n.partsCompatibility,
+                    style: const TextStyle(
+                      fontFamily: AppTheme.fontFamily,
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.of(sheetContext).pop(),
+                  icon: const Icon(Icons.close_rounded),
+                  tooltip: l10n.cancel,
+                ),
+              ],
+            ),
+            if (build.warnings.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 18),
+                child: Text(
+                  l10n.allPartsCompatible,
+                  style: const TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 12,
+                    color: AppColors.inkSoft,
+                  ),
+                ),
+              )
+            else
+              for (final warning in build.warnings) ...[
+                const SizedBox(height: 8),
+                _WarningCard(warning: warning, pcBuild: build),
+              ],
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
 class _BalancedBanner extends StatelessWidget {
   const _BalancedBanner();
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
@@ -779,14 +891,14 @@ class _BalancedBanner extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.success.withValues(alpha: 0.16)),
       ),
-      child: const Row(
+      child: Row(
         children: [
           Icon(Icons.check_circle_rounded, size: 19, color: AppColors.success),
           SizedBox(width: 8),
           Expanded(
             child: Text(
-              'تجميعة متوازنة — لا توجد تعارضات أو تنبيهات.',
-              style: TextStyle(
+              l10n.balancedBuild,
+              style: const TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 10.5,
                 fontWeight: FontWeight.w700,
@@ -815,6 +927,9 @@ class _SlotTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final selectedPart = part;
+    final slotName = _localizedSlotName(l10n, slot);
     final filled = part != null;
     return Material(
       color: AppColors.surface,
@@ -835,6 +950,7 @@ class _SlotTile extends StatelessWidget {
               if (filled)
                 PartArtwork(
                   imageAsset: part!.imageAsset,
+                  imageUrl: part!.imageUrl,
                   fallbackIcon: _slotIcon(slot),
                   size: 56,
                 )
@@ -886,7 +1002,7 @@ class _SlotTile extends StatelessWidget {
                         const SizedBox(width: 5),
                         Expanded(
                           child: Text(
-                            slot.label,
+                            slotName,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -897,7 +1013,7 @@ class _SlotTile extends StatelessWidget {
                             ),
                           ),
                         ),
-                        if (part?.recommended ?? false) ...[
+                        if (selectedPart?.recommended ?? false) ...[
                           const SizedBox(width: 5),
                           const Icon(
                             Icons.auto_awesome_rounded,
@@ -909,7 +1025,7 @@ class _SlotTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      part?.name ?? 'أضف ${slot.label}',
+                      selectedPart?.name ?? l10n.addSlotPart(slotName),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -921,7 +1037,9 @@ class _SlotTile extends StatelessWidget {
                     ),
                     const SizedBox(height: 1),
                     Text(
-                      part?.specLine ?? 'اختر من القطع المتوافقة',
+                      selectedPart == null
+                          ? l10n.chooseCompatibleParts
+                          : l10n.localizedProductTagline(selectedPart.specLine),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -1002,6 +1120,7 @@ class _PartOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Material(
       color: selected ? AppColors.softBlue : AppColors.surface,
       borderRadius: BorderRadius.circular(16),
@@ -1021,6 +1140,7 @@ class _PartOption extends StatelessWidget {
             children: [
               PartArtwork(
                 imageAsset: part.imageAsset,
+                imageUrl: part.imageUrl,
                 fallbackIcon: _slotIcon(part.slot),
                 size: 54,
               ),
@@ -1047,7 +1167,7 @@ class _PartOption extends StatelessWidget {
                         if (part.recommended) ...[
                           const SizedBox(width: 5),
                           TagPill(
-                            label: 'موصى به',
+                            label: l10n.recommended,
                             icon: Icons.auto_awesome_rounded,
                             background: AppColors.accentSoft,
                             foreground: AppColors.ink,
@@ -1086,7 +1206,7 @@ class _PartOption extends StatelessWidget {
                         ),
                         const SizedBox(width: 6),
                         Text(
-                          '· ${part.stores} متاجر',
+                          l10n.storesCount('${part.stores}'),
                           style: const TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 8,
@@ -1127,6 +1247,7 @@ class _PowerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final psu = pcBuild.psuWatts;
     final ratio = psu == 0
         ? 0.0
@@ -1151,9 +1272,9 @@ class _PowerCard extends StatelessWidget {
                 color: AppColors.primary,
               ),
               const SizedBox(width: 6),
-              const Text(
-                'الطاقة والاستهلاك',
-                style: TextStyle(
+              Text(
+                l10n.powerAndUsage,
+                style: const TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 13,
                   fontWeight: FontWeight.w800,
@@ -1162,7 +1283,7 @@ class _PowerCard extends StatelessWidget {
               ),
               const Spacer(),
               TagPill(
-                label: overloaded ? 'قريب من الحد' : 'آمن',
+                label: overloaded ? l10n.nearLimit : l10n.safe,
                 background: overloaded
                     ? AppColors.warningSoft
                     : AppColors.successSoft,
@@ -1184,23 +1305,32 @@ class _PowerCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 6),
-              const Text(
-                'استهلاك تقديري',
-                style: TextStyle(
-                  fontFamily: AppTheme.fontFamily,
-                  fontSize: 9,
-                  fontWeight: FontWeight.w500,
-                  color: AppColors.muted,
+              Flexible(
+                child: Text(
+                  l10n.estimatedConsumption,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 9,
+                    fontWeight: FontWeight.w500,
+                    color: AppColors.muted,
+                  ),
                 ),
               ),
               const Spacer(),
-              Text(
-                psu == 0 ? 'بدون مزود' : 'مزود $psu',
-                style: const TextStyle(
-                  fontFamily: AppTheme.fontFamily,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.inkSoft,
+              Flexible(
+                child: Text(
+                  psu == 0 ? l10n.withoutPsu : l10n.powerSupplyWatts('$psu'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.end,
+                  style: const TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.inkSoft,
+                  ),
                 ),
               ),
             ],
@@ -1218,9 +1348,11 @@ class _PowerCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             psu == 0
-                ? 'أضف مزود طاقة لحساب هامش الأمان.'
-                : 'هامش الأمان المتاح ${(psu - pcBuild.estimatedWatts).clamp(0, psu)}W '
-                      'من أصل $psu.',
+                ? l10n.addPsuForMargin
+                : l10n.remainingPowerMargin(
+                    '${(psu - pcBuild.estimatedWatts).clamp(0, psu)}',
+                    '$psu',
+                  ),
             style: const TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 9,
@@ -1242,6 +1374,7 @@ class _CompatibilityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -1280,9 +1413,9 @@ class _CompatibilityCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'توافق القطع',
-                  style: TextStyle(
+                Text(
+                  l10n.partsCompatibility,
+                  style: const TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
@@ -1292,8 +1425,8 @@ class _CompatibilityCard extends StatelessWidget {
                 const SizedBox(height: 3),
                 Text(
                   pcBuild.warnings.isEmpty
-                      ? 'كل القطع المختارة تعمل مع بعضها بدون تعارضات.'
-                      : 'يوجد ${pcBuild.warnings.length} تنبيه يحتاج مراجعة قبل الشراء.',
+                      ? l10n.allPartsCompatible
+                      : l10n.warningsNeedReview('${pcBuild.warnings.length}'),
                   style: const TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 9.5,
@@ -1306,12 +1439,11 @@ class _CompatibilityCard extends StatelessWidget {
             ),
           ),
           IconButton(
-            onPressed: () => context.read<NavigationCubit>().select(
-              NavigationCubit.storeTab,
-            ),
-            icon: const Icon(Icons.chevron_left_rounded),
+            key: const Key('builder-compatibility-details'),
+            onPressed: () => _showCompatibilityDetails(context, pcBuild),
+            icon: const Icon(Icons.info_outline_rounded),
             color: AppColors.primary,
-            tooltip: 'تصفح القطع',
+            tooltip: l10n.viewCompatibilityDetails,
           ),
         ],
       ),
@@ -1365,3 +1497,15 @@ IconData _slotIcon(ComponentSlot slot) => switch (slot) {
   ComponentSlot.cooler => Icons.ac_unit_rounded,
   ComponentSlot.storage => Icons.storage_rounded,
 };
+
+String _localizedSlotName(AppLocalizations l10n, ComponentSlot slot) =>
+    switch (slot) {
+      ComponentSlot.cpu => l10n.componentCpu,
+      ComponentSlot.motherboard => l10n.componentMotherboard,
+      ComponentSlot.gpu => l10n.componentGpu,
+      ComponentSlot.ram => l10n.componentRam,
+      ComponentSlot.psu => l10n.componentPsu,
+      ComponentSlot.pcCase => l10n.componentCase,
+      ComponentSlot.cooler => l10n.componentCooler,
+      ComponentSlot.storage => l10n.componentStorage,
+    };

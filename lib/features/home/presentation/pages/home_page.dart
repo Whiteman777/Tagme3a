@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -5,6 +7,7 @@ import '../../../../app/app_routes.dart';
 import '../../../../core/domain/entities/home_feed.dart';
 import '../../../../core/domain/entities/product.dart';
 import '../../../../core/domain/entities/product_category.dart';
+import '../../../../core/presentation/widgets/app_snack.dart';
 import '../../../../core/presentation/widgets/empty_state.dart';
 import '../../../../core/presentation/widgets/section_header.dart';
 import '../../../../core/presentation/widgets/surface_card.dart';
@@ -13,6 +16,7 @@ import '../../../../core/presentation/load_status.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/currency.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../../catalog/presentation/bloc/catalog_bloc.dart';
 import '../../../catalog/presentation/bloc/catalog_event.dart';
 import '../../../navigation/presentation/cubit/navigation_cubit.dart';
@@ -25,85 +29,155 @@ import '../widgets/home_deal_card.dart';
 import '../widgets/home_header.dart';
 import '../widgets/home_laptop_card.dart';
 
-class HomePage extends StatelessWidget {
+class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
   @override
+  State<HomePage> createState() => _HomePageState();
+}
+
+class _HomePageState extends State<HomePage> {
+  final _scrollController = ScrollController();
+  final _categoryScrollController = ScrollController(keepScrollOffset: false);
+  final _dealsScrollController = ScrollController(keepScrollOffset: false);
+  final _laptopsScrollController = ScrollController(keepScrollOffset: false);
+  StreamSubscription<int>? _reselectionSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _reselectionSubscription = context
+        .read<NavigationCubit>()
+        .reselectedTabs
+        .listen(_onTabReselected);
+  }
+
+  @override
+  void dispose() {
+    _reselectionSubscription?.cancel();
+    _scrollController.dispose();
+    _categoryScrollController.dispose();
+    _dealsScrollController.dispose();
+    _laptopsScrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _onTabReselected(int index) async {
+    if (index != NavigationCubit.homeTab) return;
+    await _refreshFromTop();
+  }
+
+  Future<void> _refreshFromTop() async {
+    _resetScrollPositions();
+    if (!mounted) return;
+    await context.read<HomeBloc>().refresh();
+  }
+
+  void _resetScrollPositions() {
+    final controllers = [
+      _scrollController,
+      _categoryScrollController,
+      _dealsScrollController,
+      _laptopsScrollController,
+    ];
+    for (final controller in controllers) {
+      if (controller.hasClients) controller.jumpTo(0);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.surface,
-      body: Column(
-        children: [
-          HomeHeader(
-            onSearchTap: () => Navigator.of(context).push(AppRoutes.search()),
-            onAlertsTap: () => Navigator.of(context).push(AppRoutes.alerts()),
-            onProfileTap: () => context.read<NavigationCubit>().select(
-              NavigationCubit.accountTab,
-            ),
-            onFilterTap: () => _openCatalog(context),
-          ),
-          Expanded(
-            child: ColoredBox(
-              color: AppColors.background,
-              child: BlocBuilder<HomeBloc, HomeState>(
-                builder: (context, state) {
-                  if (state.status == LoadStatus.loading ||
-                      state.status == LoadStatus.initial) {
-                    return const _HomeLoading();
-                  }
-                  if (state.status == LoadStatus.failure ||
-                      state.feed == null) {
-                    return EmptyState(
-                      icon: Icons.wifi_tethering_off_rounded,
-                      title: 'تعذر الوصول للأسعار',
-                      message:
-                          state.errorMessage ??
-                          'تأكد من الاتصال وحاول تحميل الصفحة مرة أخرى.',
-                      actionLabel: 'إعادة المحاولة',
-                      onAction: () =>
-                          context.read<HomeBloc>().add(const HomeStarted()),
-                    );
-                  }
-                  return _HomeContent(
-                    feed: state.feed!,
-                    onRefresh: () async {
-                      context.read<HomeBloc>().add(
-                        const HomeRefreshRequested(),
-                      );
-                      await Future<void>.delayed(
-                        const Duration(milliseconds: 550),
-                      );
-                    },
-                    onOpenProduct: (product) =>
-                        Navigator.of(context).push(AppRoutes.product(product)),
-                    onCategorySelected: (category) {
-                      context.read<CatalogBloc>().add(
-                        CatalogCategorySelected(category),
-                      );
-                      context.read<NavigationCubit>().select(
-                        NavigationCubit.storeTab,
-                      );
-                    },
-                    onAllCategories: () => _openCatalog(context),
-                    onViewAllDeals: () {
-                      context.read<CatalogBloc>().add(
-                        const CatalogFiltersCleared(),
-                      );
-                      context.read<NavigationCubit>().select(
-                        NavigationCubit.storeTab,
-                      );
-                    },
-                    onViewLaptops: () => context.read<NavigationCubit>().select(
-                      NavigationCubit.storeTab,
-                    ),
-                    onBuildTap: () =>
-                        Navigator.of(context).push(AppRoutes.finder()),
-                  );
-                },
+    return BlocListener<HomeBloc, HomeState>(
+      listenWhen: (previous, current) =>
+          previous.isRefreshing &&
+          !current.isRefreshing &&
+          current.errorMessage != null,
+      listener: (context, state) {
+        AppSnack.show(
+          context,
+          AppLocalizations.of(context)!.homeLoadFailed,
+          icon: Icons.error_outline_rounded,
+        );
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.surface,
+        body: Column(
+          children: [
+            BlocSelector<HomeBloc, HomeState, bool>(
+              selector: (state) => state.isRefreshing,
+              builder: (context, isRefreshing) => HomeHeader(
+                onSearchTap: () =>
+                    Navigator.of(context).push(AppRoutes.search()),
+                onAlertsTap: () =>
+                    Navigator.of(context).push(AppRoutes.alerts()),
+                onRefreshTap: _refreshFromTop,
+                onProfileTap: () => context.read<NavigationCubit>().select(
+                  NavigationCubit.accountTab,
+                ),
+                onFilterTap: () => _openCatalog(context),
+                isRefreshing: isRefreshing,
               ),
             ),
-          ),
-        ],
+            Expanded(
+              child: ColoredBox(
+                color: AppColors.background,
+                child: BlocBuilder<HomeBloc, HomeState>(
+                  builder: (context, state) {
+                    final l10n = AppLocalizations.of(context)!;
+                    if (state.status == LoadStatus.loading ||
+                        state.status == LoadStatus.initial) {
+                      return const _HomeLoading();
+                    }
+                    if (state.status == LoadStatus.failure ||
+                        state.feed == null) {
+                      return EmptyState(
+                        icon: Icons.wifi_tethering_off_rounded,
+                        title: l10n.errorLoadingPrices,
+                        message: l10n.homeLoadFailed,
+                        actionLabel: l10n.retry,
+                        onAction: () =>
+                            context.read<HomeBloc>().add(const HomeStarted()),
+                      );
+                    }
+                    return _HomeContent(
+                      feed: state.feed!,
+                      scrollController: _scrollController,
+                      categoryScrollController: _categoryScrollController,
+                      dealsScrollController: _dealsScrollController,
+                      laptopsScrollController: _laptopsScrollController,
+                      onRefresh: _refreshFromTop,
+                      onOpenProduct: (product) =>
+                          Navigator.of(context)
+                              .push(AppRoutes.product(product)),
+                      onCategorySelected: (category) {
+                        context.read<CatalogBloc>().add(
+                          CatalogCategorySelected(category),
+                        );
+                        context.read<NavigationCubit>().select(
+                          NavigationCubit.storeTab,
+                        );
+                      },
+                      onAllCategories: () => _openCatalog(context),
+                      onViewAllDeals: () {
+                        context.read<CatalogBloc>().add(
+                          const CatalogFiltersCleared(),
+                        );
+                        context.read<NavigationCubit>().select(
+                          NavigationCubit.storeTab,
+                        );
+                      },
+                      onViewLaptops: () => context
+                          .read<NavigationCubit>()
+                          .select(NavigationCubit.storeTab),
+                      onBuildTap: () =>
+                          Navigator.of(context).push(AppRoutes.finder()),
+                    );
+                  },
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -117,6 +191,10 @@ class HomePage extends StatelessWidget {
 class _HomeContent extends StatelessWidget {
   const _HomeContent({
     required this.feed,
+    required this.scrollController,
+    required this.categoryScrollController,
+    required this.dealsScrollController,
+    required this.laptopsScrollController,
     required this.onRefresh,
     required this.onOpenProduct,
     required this.onCategorySelected,
@@ -127,6 +205,10 @@ class _HomeContent extends StatelessWidget {
   });
 
   final HomeFeed feed;
+  final ScrollController scrollController;
+  final ScrollController categoryScrollController;
+  final ScrollController dealsScrollController;
+  final ScrollController laptopsScrollController;
   final Future<void> Function() onRefresh;
   final ValueChanged<Product> onOpenProduct;
   final ValueChanged<ProductCategory> onCategorySelected;
@@ -137,11 +219,14 @@ class _HomeContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return RefreshIndicator(
       onRefresh: onRefresh,
       color: AppColors.primary,
       backgroundColor: Colors.white,
       child: ListView(
+        key: const ValueKey('home-feed-scroll'),
+        controller: scrollController,
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.only(bottom: 26),
         children: [
@@ -154,8 +239,8 @@ class _HomeContent extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
-                        'صباح الخير، مصطفى',
+                      Text(
+                        l10n.goodMorning,
                         style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 19,
@@ -166,7 +251,7 @@ class _HomeContent extends StatelessWidget {
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        'جاهز تبني جهاز أحلامك بأفضل سعر؟',
+                        l10n.readyToBuild,
                         style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 11,
@@ -178,8 +263,8 @@ class _HomeContent extends StatelessWidget {
                     ],
                   ),
                 ),
-                const TagPill(
-                  label: 'الدولار اليوم 49.20 ج.م',
+                TagPill(
+                  label: l10n.todayUsdRate,
                   icon: Icons.trending_up_rounded,
                   background: AppColors.successSoft,
                   foreground: AppColors.success,
@@ -196,14 +281,15 @@ class _HomeContent extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: SectionHeader(
-              title: 'أقسام القطع والأجهزة',
-              subtitle: 'اختار القطعة وابدأ تجميعتك',
-              actionLabel: 'عرض الكل',
+              title: l10n.categoriesAndDevices,
+              subtitle: l10n.choosePartStartBuild,
+              actionLabel: l10n.viewAll,
               onAction: onAllCategories,
             ),
           ),
           const SizedBox(height: 12),
           HomeCategoryRow(
+            controller: categoryScrollController,
             onCategorySelected: onCategorySelected,
             onAllTap: onAllCategories,
           ),
@@ -211,9 +297,9 @@ class _HomeContent extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: SectionHeader(
-              title: 'أفضل العروض الحصرية اليوم',
-              subtitle: 'أسعار محدثة من 6 متاجر موثوقة',
-              actionLabel: 'عرض الكل',
+              title: l10n.todaysTopDeals,
+              subtitle: l10n.updatedPricesFromStores('6'),
+              actionLabel: l10n.viewAll,
               onAction: onViewAllDeals,
             ),
           ),
@@ -221,6 +307,8 @@ class _HomeContent extends StatelessWidget {
           SizedBox(
             height: 304,
             child: ListView.separated(
+              key: const ValueKey('home-deals-scroll'),
+              controller: dealsScrollController,
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 20),
               itemCount: feed.deals.length,
@@ -243,9 +331,9 @@ class _HomeContent extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: SectionHeader(
-              title: 'لابتوبات مختارة لك',
-              subtitle: 'بميزانية 65,000 ج.م واهتمامك بالألعاب',
-              actionLabel: 'كل اللابتوبات',
+              title: l10n.selectedLaptops,
+              subtitle: l10n.laptopsForGamingBudget,
+              actionLabel: l10n.allLaptops,
               onAction: onViewLaptops,
             ),
           ),
@@ -253,6 +341,8 @@ class _HomeContent extends StatelessWidget {
           SizedBox(
             height: 166,
             child: ListView.separated(
+              key: const ValueKey('home-laptops-scroll'),
+              controller: laptopsScrollController,
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 20),
               itemCount: feed.laptops.length,
@@ -291,9 +381,9 @@ class _HomeContent extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  const Expanded(
+                  Expanded(
                     child: Text(
-                      'كل سعر له مصدر ووقت تحديث موثق. لا نعرض سعرًا قديمًا كسعر حي.',
+                      l10n.livePriceDisclaimer,
                       style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 10.5,
@@ -320,6 +410,7 @@ class _TrustStrip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return SurfaceCard(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
       radius: 20,
@@ -327,20 +418,24 @@ class _TrustStrip extends StatelessWidget {
         children: [
           _TrustItem(
             icon: Icons.storefront_rounded,
-            value: '${feed.verifiedStores} متاجر',
-            label: 'موثوقة',
+            value: l10n.storesCount(feed.verifiedStores.toString()),
+            label: l10n.verified,
           ),
           const _TrustDivider(),
           _TrustItem(
             icon: Icons.track_changes_rounded,
             value: formatNumber(feed.trackedOffers),
-            label: 'عرض متابع',
+            label: l10n.trackedOffer,
           ),
           const _TrustDivider(),
           _TrustItem(
             icon: Icons.sync_rounded,
-            value: feed.updatedAt,
-            label: 'آخر تحديث',
+            value: switch (feed.updatedAt) {
+              'منذ 12 دقيقة' => l10n.updatedMinutesAgo('12'),
+              'الآن' => l10n.justNow,
+              _ => feed.updatedAt,
+            },
+            label: l10n.lastUpdate,
           ),
         ],
       ),

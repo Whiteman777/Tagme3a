@@ -3,6 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/app_localizations.dart';
 
 class GoogleSignInButton extends StatelessWidget {
   const GoogleSignInButton({
@@ -18,6 +19,7 @@ class GoogleSignInButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final canTap = enabled && !loading && onPressed != null;
     return Material(
       color: AppColors.surface,
@@ -52,7 +54,7 @@ class GoogleSignInButton extends StatelessWidget {
                 ),
               const SizedBox(width: 10),
               Text(
-                loading ? 'جاري تسجيل الدخول...' : 'المتابعة بجوجل',
+                loading ? l10n.googleSigningIn : l10n.googleSignInContinue,
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 13,

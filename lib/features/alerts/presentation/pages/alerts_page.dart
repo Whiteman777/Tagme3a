@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/app_routes.dart';
 import '../../../../core/domain/entities/price_alert.dart';
 import '../../../../core/domain/entities/product.dart';
+import '../../../../core/notifications/fcm_token_service.dart';
 import '../../../../core/presentation/load_status.dart';
 import '../../../../core/presentation/widgets/app_buttons.dart';
 import '../../../../core/presentation/widgets/app_snack.dart';
@@ -13,62 +16,125 @@ import '../../../../core/presentation/widgets/tag_pill.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/currency.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../l10n/app_localizations_extensions.dart';
 import '../../../catalog/presentation/bloc/catalog_bloc.dart';
+import '../../domain/repositories/alerts_repository.dart';
 import '../bloc/alerts_bloc.dart';
 import '../bloc/alerts_event.dart';
 import '../bloc/alerts_state.dart';
 
+typedef RequestNotificationToken = Future<FcmTokenStatus> Function();
+
 class AlertsPage extends StatelessWidget {
-  const AlertsPage({super.key});
+  const AlertsPage({super.key, this.requestNotificationToken});
+
+  final RequestNotificationToken? requestNotificationToken;
+
+  Future<void> _enableNotifications(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    try {
+      final result =
+          await (requestNotificationToken?.call() ??
+              FcmTokenService().getToken(requestPermission: true));
+      if (!context.mounted) return;
+      final token = result.token;
+      if (result.error != null ||
+          !result.authorized ||
+          token == null ||
+          token.isEmpty) {
+        AppSnack.show(
+          context,
+          result.error != null || result.authorized
+              ? l10n.notificationsSetupFailed
+              : l10n.notificationsPermissionDenied,
+          icon: Icons.notifications_off_outlined,
+        );
+        return;
+      }
+
+      await context.read<AlertsRepository>().registerDeviceToken(
+        token,
+        fcmPlatformLabel(),
+      );
+      if (!context.mounted) return;
+      AppSnack.show(
+        context,
+        l10n.notificationsEnabled,
+        icon: Icons.notifications_active_rounded,
+      );
+    } catch (_) {
+      if (!context.mounted) return;
+      AppSnack.show(
+        context,
+        l10n.notificationsSetupFailed,
+        icon: Icons.error_outline_rounded,
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      body: Column(
-        children: [
-          PageTopBar(
-            title: 'تنبيهات الأسعار',
-            subtitle: 'هنقولك أول ما السعر ينزل لهدفك',
-            leading: CircleIconButton(
-              icon: Icons.arrow_forward_rounded,
-              tooltip: 'رجوع',
-              onTap: () => Navigator.of(context).pop(),
-            ),
-            actions: [
-              CircleIconButton(
-                icon: Icons.notifications_none_rounded,
-                tooltip: 'التنبيهات',
-                onTap: () => AppSnack.show(
-                  context,
-                  'كل التنبيهات بتوصلك على الإشعارات',
-                  icon: Icons.notifications_active_rounded,
-                ),
+    final l10n = AppLocalizations.of(context)!;
+    return BlocListener<AlertsBloc, AlertsState>(
+      listenWhen: (previous, current) =>
+          previous.actionMessage != current.actionMessage ||
+          previous.errorMessage != current.errorMessage,
+      listener: (context, state) {
+        final message = state.actionMessage ?? state.errorMessage;
+        if (message == null) return;
+        final localizedMessage = l10n.localizedAlertsMessage(message);
+        AppSnack.show(
+          context,
+          localizedMessage,
+          icon: state.errorMessage == null
+              ? Icons.check_circle_outline_rounded
+              : Icons.error_outline_rounded,
+        );
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.background,
+        body: Column(
+          children: [
+            PageTopBar(
+              title: l10n.priceAlertsTitle,
+              subtitle: l10n.priceAlertsSubtitle,
+              leading: CircleIconButton(
+                icon: Icons.arrow_forward_rounded,
+                tooltip: l10n.back,
+                onTap: () => Navigator.of(context).pop(),
               ),
-            ],
-          ),
-          Expanded(
-            child: BlocBuilder<AlertsBloc, AlertsState>(
-              builder: (context, state) {
-                if (state.status == LoadStatus.loading ||
-                    state.status == LoadStatus.initial) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-                if (state.status == LoadStatus.failure) {
-                  return EmptyState(
-                    icon: Icons.notifications_off_outlined,
-                    title: 'تعذر تحميل التنبيهات',
-                    message: state.errorMessage ?? 'حاول مرة أخرى.',
-                    actionLabel: 'إعادة المحاولة',
-                    onAction: () =>
-                        context.read<AlertsBloc>().add(const AlertsStarted()),
-                  );
-                }
-                return _AlertsContent(state: state);
-              },
+              actions: [
+                CircleIconButton(
+                  icon: Icons.notifications_none_rounded,
+                  tooltip: l10n.alerts,
+                  onTap: () => unawaited(_enableNotifications(context)),
+                ),
+              ],
             ),
-          ),
-        ],
+            Expanded(
+              child: BlocBuilder<AlertsBloc, AlertsState>(
+                builder: (context, state) {
+                  if (state.status == LoadStatus.loading ||
+                      state.status == LoadStatus.initial) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  if (state.status == LoadStatus.failure) {
+                    return EmptyState(
+                      icon: Icons.notifications_off_outlined,
+                      title: l10n.alertsLoadError,
+                      message: l10n.alertsLoadError,
+                      actionLabel: l10n.retry,
+                      onAction: () =>
+                          context.read<AlertsBloc>().add(const AlertsStarted()),
+                    );
+                  }
+                  return _AlertsContent(state: state);
+                },
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -81,14 +147,13 @@ class _AlertsContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     if (state.alerts.isEmpty) {
       return EmptyState(
         icon: Icons.notifications_none_rounded,
-        title: 'مفيش تنبيهات لسه',
-        message:
-            'افتح أي منتج واضغط على جرس التنبيه، وإحنا هنرصد السعر ونبلغك '
-            'أول ما ينزل.',
-        actionLabel: 'تصفح المنتجات',
+        title: l10n.noAlerts,
+        message: l10n.alertsEmptyMessage,
+        actionLabel: l10n.browseProducts,
         onAction: () => Navigator.of(context).pop(),
       );
     }
@@ -99,8 +164,8 @@ class _AlertsContent extends StatelessWidget {
         const SizedBox(height: 18),
         Row(
           children: [
-            const Text(
-              'تنبيهاتك',
+            Text(
+              l10n.yourAlerts,
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 18,
@@ -110,14 +175,14 @@ class _AlertsContent extends StatelessWidget {
             ),
             const SizedBox(width: 7),
             TagPill(
-              label: '${state.enabledCount} مفعّل',
+              label: l10n.activeAlertsCount('${state.enabledCount}'),
               background: AppColors.successSoft,
               foreground: AppColors.success,
               fontSize: 9,
             ),
             const Spacer(),
             Text(
-              'إجمالي ${state.alerts.length}',
+              l10n.alertsCount('${state.alerts.length}'),
               style: const TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 9,
@@ -149,8 +214,7 @@ class _AlertsContent extends StatelessWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  'بنراجع الأسعار كل 15 دقيقة من المتاجر الموثوقة. التنبيه '
-                  'بيوصلك بمجرد وصول السعر لهدفك.',
+                  l10n.reviewingPricesEvery15Minutes,
                   style: const TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 9,
@@ -175,6 +239,7 @@ class _AlertsSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final allEnabled =
         state.alerts.isNotEmpty && state.enabledCount == state.alerts.length;
     return Container(
@@ -209,9 +274,9 @@ class _AlertsSummary extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 9),
-              const Expanded(
+              Expanded(
                 child: Text(
-                  'رصد ذكي على مدار الساعة',
+                  l10n.smartMonitoringAroundClock,
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 13,
@@ -221,7 +286,9 @@ class _AlertsSummary extends StatelessWidget {
                 ),
               ),
               TagPill(
-                label: allEnabled ? 'الكل مفعّل' : 'مفعّل جزئياً',
+                label: allEnabled
+                    ? l10n.allAlertsEnabledBadge
+                    : l10n.someAlertsEnabledBadge,
                 background: Colors.white.withValues(alpha: 0.14),
                 foreground: Colors.white,
                 fontSize: 8.5,
@@ -231,14 +298,17 @@ class _AlertsSummary extends StatelessWidget {
           const SizedBox(height: 14),
           Row(
             children: [
-              _SummaryStat(value: '${state.enabledCount}', label: 'تنبيه نشط'),
+              _SummaryStat(
+                value: '${state.enabledCount}',
+                label: l10n.activeAlert,
+              ),
               const SizedBox(width: 24),
               _SummaryStat(
                 value: '${state.alerts.length}',
-                label: 'منتج مرصود',
+                label: l10n.trackedProduct,
               ),
               const SizedBox(width: 24),
-              const _SummaryStat(value: '4,600', label: 'وفر محتمل ج.م'),
+              _SummaryStat(value: '4,600', label: l10n.potentialSavings),
               const Spacer(),
             ],
           ),
@@ -248,8 +318,8 @@ class _AlertsSummary extends StatelessWidget {
               Expanded(
                 child: Text(
                   allEnabled
-                      ? 'كل التنبيهات شغالة. هنبلغك فور نزول السعر.'
-                      : 'في تنبيهات متوقفة. شغّلها عشان متفوّتش العرض.',
+                      ? l10n.allAlertsWorkingMessage
+                      : l10n.someAlertsStoppedMessage,
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 9.5,
@@ -266,8 +336,8 @@ class _AlertsSummary extends StatelessWidget {
                   AppSnack.show(
                     context,
                     !allEnabled
-                        ? 'تم تفعيل كل التنبيهات'
-                        : 'تم إيقاف كل التنبيهات مؤقتاً',
+                        ? l10n.allAlertsEnabledNotice
+                        : l10n.allAlertsPausedNotice,
                     icon: Icons.notifications_rounded,
                   );
                 },
@@ -281,7 +351,7 @@ class _AlertsSummary extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    allEnabled ? 'إيقاف الكل' : 'تفعيل الكل',
+                    allEnabled ? l10n.disableAllAlerts : l10n.enableAllAlerts,
                     style: const TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 9,
@@ -341,6 +411,7 @@ class _AlertCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final targetPrice = alert.targetPrice;
     final remaining = targetPrice == null
         ? 0
@@ -415,7 +486,9 @@ class _AlertCard extends StatelessWidget {
                       GestureDetector(
                         onTap: () => _openProduct(context, alert),
                         child: Text(
-                          alert.productName,
+                          alert.productName == 'unknownProduct'
+                              ? l10n.unknownProduct
+                              : alert.productName,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -442,8 +515,10 @@ class _AlertCard extends StatelessWidget {
                           const SizedBox(width: 5),
                           Text(
                             targetPrice == null
-                                ? 'تنبيه عند أي انخفاض'
-                                : 'هدفك ${formatEgp(targetPrice)}',
+                                ? l10n.alertAtAnyPriceDrop
+                                : l10n.targetPriceAmount(
+                                    formatEgp(targetPrice),
+                                  ),
                             style: const TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 8.5,
@@ -464,7 +539,7 @@ class _AlertCard extends StatelessWidget {
                           const SizedBox(width: 3),
                           Flexible(
                             child: Text(
-                              alert.merchant,
+                              l10n.localizedMerchantName(alert.merchant),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
@@ -486,7 +561,7 @@ class _AlertCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 6),
                           Text(
-                            alert.lastChecked,
+                            l10n.localizedRelativeTime(alert.lastChecked),
                             style: const TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 8,
@@ -521,8 +596,10 @@ class _AlertCard extends StatelessWidget {
                     children: [
                       Text(
                         remaining == 0
-                            ? 'السعر وصل لهدفك 🎉'
-                            : 'فاضل ${formatEgp(remaining)} للهدف',
+                            ? l10n.targetReached
+                            : l10n.amountRemainingToTarget(
+                                formatEgp(remaining),
+                              ),
                         style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 9,
@@ -534,7 +611,7 @@ class _AlertCard extends StatelessWidget {
                       ),
                       const Spacer(),
                       TagPill(
-                        label: 'انخفض ${alert.dropPercent}%',
+                        label: l10n.discountPercent('${alert.dropPercent}'),
                         icon: Icons.south_east_rounded,
                         background: AppColors.successSoft,
                         foreground: AppColors.success,
@@ -567,7 +644,7 @@ class _AlertCard extends StatelessWidget {
                 TextButton.icon(
                   onPressed: () => _openProduct(context, alert),
                   icon: const Icon(Icons.visibility_outlined, size: 15),
-                  label: const Text('عرض المنتج'),
+                  label: Text(l10n.viewProduct),
                   style: TextButton.styleFrom(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 6,
@@ -581,19 +658,14 @@ class _AlertCard extends StatelessWidget {
                 TextButton.icon(
                   onPressed: () {
                     context.read<AlertsBloc>().add(AlertDeleted(alert.id));
-                    AppSnack.show(
-                      context,
-                      'تم حذف تنبيه ${alert.productName}',
-                      icon: Icons.delete_outline_rounded,
-                    );
                   },
                   icon: const Icon(
                     Icons.delete_outline_rounded,
                     size: 15,
                     color: AppColors.muted,
                   ),
-                  label: const Text(
-                    'حذف',
+                  label: Text(
+                    l10n.delete,
                     style: TextStyle(color: AppColors.muted),
                   ),
                   style: TextButton.styleFrom(
@@ -625,7 +697,7 @@ class _AlertCard extends StatelessWidget {
     if (match == null) {
       AppSnack.show(
         context,
-        'تفاصيل المنتج غير متاحة حالياً',
+        AppLocalizations.of(context)!.productDetailsUnavailable,
         icon: Icons.info_outline_rounded,
       );
       return;

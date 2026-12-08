@@ -87,23 +87,6 @@ extension FinderPriorityX on FinderPriority {
   };
 }
 
-/// Optional Egyptian-market signals selected by the user.
-enum FinderMarketPreference { bestValue, pickupOrShipping, localWarranty }
-
-extension FinderMarketPreferenceX on FinderMarketPreference {
-  String get label => switch (this) {
-    FinderMarketPreference.bestValue => 'أفضل قيمة مقابل السعر',
-    FinderMarketPreference.pickupOrShipping => 'متاح للاستلام أو الشحن',
-    FinderMarketPreference.localWarranty => 'ضمان محلي رسمي',
-  };
-
-  String get description => switch (this) {
-    FinderMarketPreference.bestValue => 'نفضّل السعر الإجمالي والقيمة.',
-    FinderMarketPreference.pickupOrShipping => 'خيارات يسهل استلامها.',
-    FinderMarketPreference.localWarranty => 'منتجات بضمان محلي معتمد.',
-  };
-}
-
 /// Sentinel used by [FinderRequest.copyWith] to distinguish `null` from
 /// "leave unchanged".
 const Object finderUnset = Object();
@@ -119,7 +102,6 @@ class FinderRequest extends Equatable {
     this.storage,
     this.gpu,
     this.screen,
-    this.marketPreferences = const [],
     this.brand,
   });
 
@@ -131,18 +113,45 @@ class FinderRequest extends Equatable {
   final String? storage;
   final String? gpu;
   final String? screen;
-  final List<FinderMarketPreference> marketPreferences;
   final String? brand;
 
   bool get isValid => device != null && usages.isNotEmpty;
 
-  bool get wantsLocalStock =>
-      marketPreferences.contains(FinderMarketPreference.localWarranty);
+  String get priorityWireValue {
+    return switch (priority) {
+      FinderPriority.maximumPerformance => 'maximum_performance',
+      FinderPriority.bestValue => 'best_value',
+      FinderPriority.upgradeability => 'upgradeability',
+      FinderPriority.portability => 'portability',
+      FinderPriority.batteryLife => 'battery_life',
+      FinderPriority.quietOperation => 'quiet_operation',
+      FinderPriority.balanced => 'balanced',
+    };
+  }
 
-  bool get prioritisesValue =>
-      priority == FinderPriority.bestValue ||
-      priority == FinderPriority.balanced ||
-      marketPreferences.contains(FinderMarketPreference.bestValue);
+  String? get gpuPreferenceWireValue {
+    final value = gpu?.toLowerCase();
+    if (value == null) return null;
+    if (value.contains('integrated') || value.contains('مدمج')) {
+      return 'integrated';
+    }
+    if (value.contains('nvidia') ||
+        value.contains('geforce') ||
+        value.contains('rtx')) {
+      return 'nvidia';
+    }
+    if (value.contains('amd') || value.contains('radeon')) return 'amd';
+    return null;
+  }
+
+  String? get screenSizeWireValue {
+    final value = screen?.toLowerCase();
+    if (value == null) return null;
+    if (value.contains('17')) return '17+';
+    if (value.contains('15')) return '15-16';
+    if (value.contains('13') || value.contains('14')) return '13-14';
+    return null;
+  }
 
   /// The backend accepts one use case, so pick the most demanding one selected.
   FinderUseCase get primaryUseCase {
@@ -174,7 +183,6 @@ class FinderRequest extends Equatable {
     Object? storage = finderUnset,
     Object? gpu = finderUnset,
     Object? screen = finderUnset,
-    List<FinderMarketPreference>? marketPreferences,
     Object? brand = finderUnset,
   }) {
     return FinderRequest(
@@ -190,7 +198,6 @@ class FinderRequest extends Equatable {
           : storage as String?,
       gpu: identical(gpu, finderUnset) ? this.gpu : gpu as String?,
       screen: identical(screen, finderUnset) ? this.screen : screen as String?,
-      marketPreferences: marketPreferences ?? this.marketPreferences,
       brand: identical(brand, finderUnset) ? this.brand : brand as String?,
     );
   }
@@ -205,7 +212,6 @@ class FinderRequest extends Equatable {
     storage,
     gpu,
     screen,
-    marketPreferences,
     brand,
   ];
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../data/onboarding_slides.dart';
 import '../widgets/onboarding_dots.dart';
 import '../widgets/onboarding_slide_view.dart';
@@ -45,6 +46,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
@@ -55,7 +57,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
               child: Row(
                 children: [
                   Text(
-                    onboardingSlides[_index].stepLabel,
+                    l10n.onboardingStep(
+                      '${_index + 1}',
+                      '${onboardingSlides.length}',
+                    ),
                     style: const TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 11.5,
@@ -66,7 +71,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                   const Spacer(),
                   TextButton(
                     onPressed: widget.onSkipped,
-                    child: const Text('تخطي'),
+                    child: Text(l10n.skip),
                   ),
                 ],
               ),
@@ -77,7 +82,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
                 itemCount: onboardingSlides.length,
                 onPageChanged: (index) => setState(() => _index = index),
                 itemBuilder: (context, index) {
-                  return OnboardingSlideView(slide: onboardingSlides[index]);
+                  return OnboardingSlideView(
+                    slide: onboardingSlides[index],
+                    index: index,
+                  );
                 },
               ),
             ),
@@ -96,7 +104,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(_isLast ? 'ابدأ الآن' : 'التالي'),
+                          Text(_isLast ? l10n.startNow : l10n.next),
                           const SizedBox(width: 8),
                           const Icon(Icons.arrow_back_rounded, size: 18),
                         ],

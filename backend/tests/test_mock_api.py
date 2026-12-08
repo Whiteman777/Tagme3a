@@ -325,3 +325,23 @@ async def test_laptop_recommendations(client: AsyncClient) -> None:
         "/api/v1/laptops/recommend", params={"use_case": "mining", "budget": "60000"}
     )
     assert invalid.status_code == 422
+
+
+async def test_laptop_mock_honors_optional_preferences(client: AsyncClient) -> None:
+    response = await client.get(
+        "/api/v1/laptops/recommend",
+        params={
+            "use_case": "gaming",
+            "budget": "60000",
+            "priority": "maximum_performance",
+            "ram_gb": 16,
+            "gpu_preference": "nvidia",
+            "screen_size": "15-16",
+            "brand": "Lenovo",
+        },
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["priority"] == "maximum_performance"
+    assert [item["slug"] for item in response.json()["recommendations"]] == [
+        "laptop-legion-5"
+    ]

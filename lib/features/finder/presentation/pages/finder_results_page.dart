@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../app/app_routes.dart';
+import '../../../../core/domain/entities/pc_build.dart';
 import '../../../../core/presentation/widgets/app_buttons.dart';
 import '../../../../core/presentation/widgets/app_snack.dart';
 import '../../../../core/presentation/widgets/empty_state.dart';
@@ -9,8 +11,10 @@ import '../../../../core/presentation/widgets/page_top_bar.dart';
 import '../../../../core/presentation/widgets/tag_pill.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/utils/currency.dart';
-import '../../../navigation/presentation/cubit/navigation_cubit.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../l10n/app_localizations_extensions.dart';
+import '../../../builder/presentation/bloc/builder_bloc.dart';
+import '../../../builder/presentation/bloc/builder_event.dart';
 import '../../../saved_builds/data/saved_build_repository.dart';
 import '../../../saved_builds/domain/saved_build.dart';
 import '../../domain/entities/finder_request.dart';
@@ -24,6 +28,7 @@ class FinderResultsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return BlocBuilder<FinderBloc, FinderState>(
       builder: (context, state) {
         final result = state.result;
@@ -34,19 +39,19 @@ class FinderResultsPage extends StatelessWidget {
             child: Column(
               children: [
                 PageTopBar(
-                  title: 'ترشيحاتك',
+                  title: l10n.recommendationsTitle,
                   subtitle: result == null
-                      ? 'بنجهّز لك أفضل الخيارات'
-                      : '${result.request.device?.label ?? ''} · ${formatEgp(result.request.budget)}',
+                      ? l10n.finderPreparingRecommendations
+                      : '${result.request.device == null ? '' : '${l10n.finderDeviceName(result.request.device!)} · '}${l10n.formatEgp(result.request.budget)}',
                   leading: CircleIconButton(
                     icon: Icons.arrow_forward_rounded,
-                    tooltip: 'رجوع',
+                    tooltip: l10n.back,
                     onTap: () => Navigator.of(context).maybePop(),
                   ),
                   actions: [
                     CircleIconButton(
                       icon: Icons.tune_rounded,
-                      tooltip: 'تعديل المتطلبات',
+                      tooltip: l10n.editRequirements,
                       onTap: () => Navigator.of(context).maybePop(),
                     ),
                   ],
@@ -58,6 +63,7 @@ class FinderResultsPage extends StatelessWidget {
                       onRetry: () => context.read<FinderBloc>().add(
                         const FinderSubmitted(),
                       ),
+                      result: result,
                     ),
                     _ => _ResultsList(result: result),
                   },
@@ -80,19 +86,112 @@ class FinderResultsPage extends StatelessWidget {
   }
 }
 
+void _openInBuilder(BuildContext context, FinderBuild finderBuild) {
+  final l10n = AppLocalizations.of(context)!;
+  final parts = <ComponentSlot, BuildPart>{};
+  for (final component in finderBuild.components) {
+    final slot = switch (component.slot) {
+      'cpu' => ComponentSlot.cpu,
+      'motherboard' => ComponentSlot.motherboard,
+      'gpu' => ComponentSlot.gpu,
+      'ram' => ComponentSlot.ram,
+      'psu' => ComponentSlot.psu,
+      'case' || 'pc_case' => ComponentSlot.pcCase,
+      'cooler' => ComponentSlot.cooler,
+      'storage' => ComponentSlot.storage,
+      _ => null,
+    };
+    final productId = component.productId;
+    final price = component.priceEgp;
+    if (slot == null || productId == null || price == null) {
+      AppSnack.show(
+        context,
+        l10n.buildLoadError,
+        icon: Icons.error_outline_rounded,
+      );
+      return;
+    }
+
+    final powerDraw = switch (slot) {
+      ComponentSlot.cpu => 125,
+      ComponentSlot.motherboard => 45,
+      ComponentSlot.gpu => 250,
+      ComponentSlot.ram => 10,
+      ComponentSlot.psu => 0,
+      ComponentSlot.pcCase => 0,
+      ComponentSlot.cooler => 10,
+      ComponentSlot.storage => 8,
+    };
+    final wattageText = '${component.name} ${component.model ?? ''}';
+    final wattageMatch = slot == ComponentSlot.psu
+        ? RegExp(
+            r'\b(\d{3,4})\s?W\b',
+            caseSensitive: false,
+          ).firstMatch(wattageText)
+        : null;
+    final catalogPart = _catalogPartFor(
+      context.read<BuilderBloc>().state.options[slot],
+      productId,
+    );
+
+    parts[slot] = BuildPart(
+      id: '$productId',
+      slot: slot,
+      name: component.name,
+      brand: component.brand,
+      specLine:
+          component.model ??
+          'category|${component.slot == 'pc_case' ? 'case' : component.slot}',
+      imageAsset: catalogPart?.imageAsset,
+      imageUrl: component.imageUrl ?? catalogPart?.imageUrl,
+      specs: component.specs.isNotEmpty
+          ? component.specs
+          : catalogPart?.specs ?? const {},
+      price: price,
+      stores: catalogPart?.stores ?? (component.merchantKey == null ? 0 : 1),
+      powerDraw: catalogPart?.powerDraw ?? powerDraw,
+      wattage:
+          catalogPart?.wattage ?? int.tryParse(wattageMatch?.group(1) ?? ''),
+      minimumPsuW: catalogPart?.minimumPsuW,
+      compatible: finderBuild.compatible,
+      recommended: true,
+      note: catalogPart?.note,
+    );
+  }
+  if (parts.isEmpty) {
+    AppSnack.show(
+      context,
+      l10n.noAvailableParts,
+      icon: Icons.error_outline_rounded,
+    );
+    return;
+  }
+
+  context.read<BuilderBloc>().add(BuilderBuildLoaded(parts));
+  Navigator.of(context).push(AppRoutes.builder());
+}
+
+BuildPart? _catalogPartFor(List<BuildPart>? options, int productId) {
+  for (final part in options ?? const <BuildPart>[]) {
+    if (part.id == '$productId') return part;
+  }
+  return null;
+}
+
 class _LoadingView extends StatelessWidget {
   const _LoadingView();
 
   @override
   Widget build(BuildContext context) {
-    return const Center(
+    final l10n = AppLocalizations.of(context)!;
+    return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          CircularProgressIndicator(),
-          SizedBox(height: 14),
+          const CircularProgressIndicator(),
+          const SizedBox(height: 14),
           Text(
-            'بندوّر على أفضل ترشيحات…',
+            l10n.finderPreparingRecommendations,
             style: TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 12,
@@ -107,18 +206,29 @@ class _LoadingView extends StatelessWidget {
 }
 
 class _EmptyView extends StatelessWidget {
-  const _EmptyView({required this.onRetry});
+  const _EmptyView({required this.onRetry, this.result});
 
   final VoidCallback onRetry;
+  final FinderResult? result;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final minimum = result?.minimumBudgetEgp;
+    final priorityNeedsLaptopData =
+        result?.isEmpty == true &&
+        result?.request.device == FinderDevice.laptop &&
+        (result?.request.priority == FinderPriority.portability ||
+            result?.request.priority == FinderPriority.batteryLife);
     return EmptyState(
       icon: Icons.search_off_rounded,
-      title: 'مفيش ترشيحات مناسبة حالياً',
-      message:
-          'الأسعار الحالية لم تجتز شروط المخزون أو التحديث أو التوافق. جرّب ميزانية أعلى أو استخداماً أقل طلباً، أو عد المحاولة بعد تحديث الأسعار.',
-      actionLabel: 'إعادة المحاولة',
+      title: l10n.noRecommendations,
+      message: priorityNeedsLaptopData
+          ? l10n.finderPriorityDataUnavailable
+          : minimum != null && minimum > result!.request.budget
+          ? l10n.finderBudgetMinimum(l10n.formatEgp(minimum))
+          : l10n.noRecommendationsMessage,
+      actionLabel: l10n.retry,
       onAction: onRetry,
     );
   }
@@ -131,6 +241,7 @@ class _ResultsList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final isLaptop = result.request.device == FinderDevice.laptop;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
@@ -138,12 +249,18 @@ class _ResultsList extends StatelessWidget {
         _RequestSummary(result: result),
         const SizedBox(height: 14),
         _SourceBanner(result: result),
+        if (result.lowerBudgetEgp != null ||
+            result.upperBudgetEgp != null ||
+            result.minimumBudgetEgp != null) ...[
+          const SizedBox(height: 12),
+          _BudgetGuidance(result: result),
+        ],
         const SizedBox(height: 18),
         Row(
           children: [
             Flexible(
               child: Text(
-                isLaptop ? 'أفضل اختيارات اللابتوب' : 'تجميعات مقترحة',
+                isLaptop ? l10n.finderLaptopPicks : l10n.finderDesktopPicks,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
@@ -181,6 +298,9 @@ class _ResultsList extends StatelessWidget {
               finderBuild: result.builds[i],
               rank: i + 1,
               budget: result.request.budget,
+              isHigherPerformance:
+                  i > 0 &&
+                  _isMeaningfullyHigher(result.builds[i], result.builds.first),
             ),
             const SizedBox(height: 12),
           ],
@@ -198,6 +318,7 @@ class _RequestSummary extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final request = result.request;
     return Container(
       padding: const EdgeInsets.all(16),
@@ -217,8 +338,8 @@ class _RequestSummary extends StatelessWidget {
         children: [
           Row(
             children: [
-              const Text(
-                'ملخص طلبك',
+              Text(
+                l10n.requestSummary,
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 12,
@@ -228,7 +349,9 @@ class _RequestSummary extends StatelessWidget {
               ),
               const Spacer(),
               TagPill(
-                label: request.device?.label ?? 'جهاز',
+                label: request.device == null
+                    ? l10n.deviceType
+                    : l10n.finderDeviceName(request.device!),
                 icon: switch (request.device) {
                   FinderDevice.laptop => Icons.laptop_mac_rounded,
                   FinderDevice.desktop => Icons.desktop_windows_rounded,
@@ -242,7 +365,7 @@ class _RequestSummary extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            formatEgp(request.budget),
+            l10n.formatEgp(request.budget),
             style: const TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 28,
@@ -268,7 +391,7 @@ class _RequestSummary extends StatelessWidget {
                     borderRadius: BorderRadius.circular(100),
                   ),
                   child: Text(
-                    usage.label,
+                    l10n.finderUsageName(usage),
                     style: const TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 8.5,
@@ -289,7 +412,7 @@ class _RequestSummary extends StatelessWidget {
               ),
               const SizedBox(width: 5),
               Text(
-                request.priority.label,
+                l10n.finderPriorityName(request.priority),
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 9.5,
@@ -298,16 +421,6 @@ class _RequestSummary extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              if (request.marketPreferences.isNotEmpty)
-                Text(
-                  '${request.marketPreferences.length} تفضيل سوق',
-                  style: TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontSize: 9,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.white.withValues(alpha: 0.62),
-                  ),
-                ),
             ],
           ),
         ],
@@ -323,6 +436,7 @@ class _SourceBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final isLive = result.fromBackend;
     final foreground = isLive ? AppColors.success : AppColors.warning;
     final background = isLive ? AppColors.successSoft : AppColors.warningSoft;
@@ -344,10 +458,7 @@ class _SourceBanner extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              isLive
-                  ? 'الترشيحات جاية مباشرة من خادم تجميعة بأسعار المتاجر.'
-                  : (result.notice ??
-                        'تعذر الوصول للخادم — دي ترشيحات محلية تقريبية.'),
+              isLive ? l10n.finderLiveSource : l10n.finderFallbackSource,
               style: const TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 9.5,
@@ -357,6 +468,54 @@ class _SourceBanner extends StatelessWidget {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _BudgetGuidance extends StatelessWidget {
+  const _BudgetGuidance({required this.result});
+
+  final FinderResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final budget = result.request.budget;
+    final minimum = result.minimumBudgetEgp;
+    final lines = <String>[
+      if (result.lowerBudgetEgp case final amount? when amount < budget)
+        l10n.finderBudgetLowerOption(l10n.formatEgp(amount)),
+      if (result.upperBudgetEgp case final amount? when amount > budget)
+        l10n.finderBudgetUpperOption(l10n.formatEgp(amount)),
+      if (minimum != null && minimum > budget && result.isEmpty)
+        l10n.finderBudgetMinimum(l10n.formatEgp(minimum)),
+    ];
+    if (lines.isEmpty) return const SizedBox.shrink();
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: AppColors.softBlue,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          for (final line in lines)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 2),
+              child: Text(
+                line,
+                style: const TextStyle(
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 10,
+                  height: 1.5,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.inkSoft,
+                ),
+              ),
+            ),
         ],
       ),
     );
@@ -376,6 +535,7 @@ class _LaptopResultCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final overBudget = laptop.priceEgp > budget;
     return Container(
       decoration: BoxDecoration(
@@ -408,7 +568,7 @@ class _LaptopResultCard extends StatelessWidget {
                 Row(
                   children: [
                     TagPill(
-                      label: rank == 1 ? 'الاختيار الأول' : '#$rank',
+                      label: rank == 1 ? l10n.firstChoice : '#$rank',
                       icon: rank == 1 ? Icons.emoji_events_rounded : null,
                       background: rank == 1
                           ? AppColors.accent
@@ -422,7 +582,7 @@ class _LaptopResultCard extends StatelessWidget {
                     ),
                     const Spacer(),
                     TagPill(
-                      label: 'تطابق ${laptop.matchPercent}%',
+                      label: l10n.matchPercent('${laptop.matchPercent}'),
                       icon: Icons.auto_awesome_rounded,
                       background: AppColors.successSoft,
                       foreground: AppColors.success,
@@ -476,7 +636,7 @@ class _LaptopResultCard extends StatelessWidget {
                           ),
                           const SizedBox(height: 5),
                           Text(
-                            formatEgp(laptop.priceEgp),
+                            l10n.formatEgp(laptop.priceEgp),
                             style: const TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 16,
@@ -487,7 +647,9 @@ class _LaptopResultCard extends StatelessWidget {
                           if (overBudget) ...[
                             const SizedBox(height: 3),
                             Text(
-                              'أعلى من الميزانية بـ ${formatEgp(laptop.priceEgp - budget)}',
+                              l10n.aboveBudgetBy(
+                                l10n.formatEgp(laptop.priceEgp - budget),
+                              ),
                               style: const TextStyle(
                                 fontFamily: AppTheme.fontFamily,
                                 fontSize: 8.5,
@@ -544,7 +706,7 @@ class _LaptopResultCard extends StatelessWidget {
                       const SizedBox(width: 5),
                       Expanded(
                         child: Text(
-                          laptop.reasons.first,
+                          l10n.localizedLaptopReason(laptop.reasons.first),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -564,8 +726,8 @@ class _LaptopResultCard extends StatelessWidget {
                 const SizedBox(height: 7),
                 Row(
                   children: [
-                    const Text(
-                      'اعرف التفاصيل',
+                    Text(
+                      l10n.viewDetails,
                       style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 10,
@@ -581,7 +743,7 @@ class _LaptopResultCard extends StatelessWidget {
                     ),
                     const Spacer(),
                     Text(
-                      laptop.merchantKey ?? 'أفضل سعر متاح',
+                      laptop.merchantKey ?? l10n.bestAvailableOffer,
                       style: const TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 8.5,
@@ -600,6 +762,7 @@ class _LaptopResultCard extends StatelessWidget {
   }
 
   void _showDetails(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
@@ -642,7 +805,7 @@ class _LaptopResultCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 3),
                   Text(
-                    '${laptop.brand} · تطابق ${laptop.matchPercent}%',
+                    '${laptop.brand} · ${l10n.matchPercent('${laptop.matchPercent}')}',
                     style: const TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 11,
@@ -652,7 +815,7 @@ class _LaptopResultCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    formatEgp(laptop.priceEgp),
+                    l10n.formatEgp(laptop.priceEgp),
                     style: const TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 24,
@@ -662,9 +825,9 @@ class _LaptopResultCard extends StatelessWidget {
                   ),
                   if (laptop.specs.isNotEmpty) ...[
                     const SizedBox(height: 16),
-                    const Text(
-                      'المواصفات',
-                      style: TextStyle(
+                    Text(
+                      l10n.keySpecifications,
+                      style: const TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
@@ -702,9 +865,9 @@ class _LaptopResultCard extends StatelessWidget {
                   ],
                   if (laptop.reasons.isNotEmpty) ...[
                     const SizedBox(height: 10),
-                    const Text(
-                      'ليه الاختيار ده؟',
-                      style: TextStyle(
+                    Text(
+                      l10n.whyThisLaptop,
+                      style: const TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 13,
                         fontWeight: FontWeight.w800,
@@ -726,7 +889,7 @@ class _LaptopResultCard extends StatelessWidget {
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
-                                reason,
+                                l10n.localizedLaptopReason(reason),
                                 style: const TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 11,
@@ -760,7 +923,7 @@ class _LaptopResultCard extends StatelessWidget {
                             const SizedBox(width: 6),
                             Expanded(
                               child: Text(
-                                warning,
+                                l10n.localizedFinderWarning(warning),
                                 style: const TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 10,
@@ -777,7 +940,7 @@ class _LaptopResultCard extends StatelessWidget {
                   if (laptop.offerUrl != null) ...[
                     const SizedBox(height: 10),
                     SoftButton(
-                      label: 'انسخ رابط أفضل عرض',
+                      label: l10n.copyBestOfferLink,
                       icon: Icons.link_rounded,
                       onPressed: () {
                         Clipboard.setData(
@@ -785,7 +948,7 @@ class _LaptopResultCard extends StatelessWidget {
                         );
                         AppSnack.show(
                           sheetContext,
-                          'تم نسخ رابط العرض.',
+                          l10n.copyOfferLinkSuccess,
                           icon: Icons.check_circle_rounded,
                         );
                       },
@@ -793,7 +956,7 @@ class _LaptopResultCard extends StatelessWidget {
                   ],
                   const SizedBox(height: 8),
                   LimeButton(
-                    label: 'اعجبني واحفظ',
+                    label: l10n.saveToFavorites,
                     icon: Icons.bookmark_add_rounded,
                     expand: true,
                     onPressed: () async {
@@ -815,34 +978,14 @@ Future<void> _confirmAndSaveDesktop(
   BuildContext context,
   FinderBuild finderBuild,
 ) async {
-  final nameController = TextEditingController(text: 'تجميعة جديدة');
-  final name = await showDialog<String>(
+  final l10n = AppLocalizations.of(context)!;
+  final name = await _showSaveNameDialog(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('احفظ التجميعة'),
-      content: TextField(
-        controller: nameController,
-        autofocus: true,
-        decoration: const InputDecoration(
-          labelText: 'اسم التجميعة',
-          hintText: 'مثال: تجميعة الألعاب',
-        ),
-        textDirection: TextDirection.rtl,
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(),
-          child: const Text('إلغاء'),
-        ),
-        FilledButton(
-          onPressed: () =>
-              Navigator.of(dialogContext).pop(nameController.text.trim()),
-          child: const Text('احفظ'),
-        ),
-      ],
-    ),
+    initialName: l10n.saveNewBuild,
+    title: l10n.saveBuildTitle,
+    label: l10n.buildName,
+    hint: l10n.buildNameExample,
   );
-  nameController.dispose();
   if (name == null || name.isEmpty || !context.mounted) return;
 
   final productIds = finderBuild.components
@@ -854,7 +997,7 @@ Future<void> _confirmAndSaveDesktop(
   if (productIds.isEmpty) {
     AppSnack.show(
       context,
-      'الحفظ غير متاح لأن النتيجة لا تحتوي على معرفات منتجات صريحة.',
+      l10n.saveUnavailableNoProductIds,
       icon: Icons.info_outline_rounded,
     );
     return;
@@ -867,6 +1010,23 @@ Future<void> _confirmAndSaveDesktop(
     createdAt: DateTime.now(),
     payload: {
       'product_ids': productIds,
+      'components': finderBuild.components
+          .where(
+            (component) =>
+                component.productId != null && component.priceEgp != null,
+          )
+          .map(
+            (component) => {
+              'slot': component.slot,
+              'product_id': component.productId,
+              'name': component.name,
+              'brand': component.brand,
+              'model': component.model,
+              'price_egp': component.priceEgp,
+              'merchant_key': component.merchantKey,
+            },
+          )
+          .toList(growable: false),
       'total_egp': finderBuild.totalEgp,
       'compatible': finderBuild.compatible,
       'complete': finderBuild.complete,
@@ -875,46 +1035,36 @@ Future<void> _confirmAndSaveDesktop(
     },
   );
 
-  await SavedBuildRepository().save(item);
-  AppSnack.show(
-    context,
-    'تم حفظ "$name" في تجميعاتي',
-    icon: Icons.bookmark_added_rounded,
-  );
+  try {
+    final saved = await SavedBuildRepository().save(item);
+    if (!context.mounted) return;
+    AppSnack.show(
+      context,
+      l10n.savedToMyBuilds(saved.name),
+      icon: Icons.bookmark_added_rounded,
+    );
+  } catch (_) {
+    if (!context.mounted) return;
+    AppSnack.show(
+      context,
+      l10n.saveBuildFailed,
+      icon: Icons.error_outline_rounded,
+    );
+  }
 }
 
 Future<void> _confirmAndSaveLaptop(
   BuildContext context,
   FinderLaptop laptop,
 ) async {
-  final nameController = TextEditingController(text: laptop.name);
-  final name = await showDialog<String>(
+  final l10n = AppLocalizations.of(context)!;
+  final name = await _showSaveNameDialog(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: const Text('احفظ اللابتوب'),
-      content: TextField(
-        controller: nameController,
-        autofocus: true,
-        decoration: const InputDecoration(
-          labelText: 'اسم الاختيار',
-          hintText: 'مثال: لابتوب المونتاج',
-        ),
-        textDirection: TextDirection.rtl,
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(dialogContext).pop(),
-          child: const Text('إلغاء'),
-        ),
-        FilledButton(
-          onPressed: () =>
-              Navigator.of(dialogContext).pop(nameController.text.trim()),
-          child: const Text('احفظ'),
-        ),
-      ],
-    ),
+    initialName: laptop.name,
+    title: l10n.saveLaptopTitle,
+    label: l10n.laptopChoiceName,
+    hint: l10n.laptopNameExample,
   );
-  nameController.dispose();
   if (name == null || name.isEmpty || !context.mounted) return;
 
   final item = SavedRecommendation(
@@ -936,27 +1086,168 @@ Future<void> _confirmAndSaveLaptop(
     },
   );
 
-  await SavedBuildRepository().save(item);
-  AppSnack.show(
-    context,
-    'تم حفظ "$name" في تجميعاتي',
-    icon: Icons.bookmark_added_rounded,
+  try {
+    await SavedBuildRepository().save(item);
+    if (!context.mounted) return;
+    AppSnack.show(
+      context,
+      l10n.savedToMyBuilds(name),
+      icon: Icons.bookmark_added_rounded,
+    );
+  } catch (_) {
+    if (!context.mounted) return;
+    AppSnack.show(
+      context,
+      l10n.saveLaptopFailed,
+      icon: Icons.error_outline_rounded,
+    );
+  }
+}
+
+Future<String?> _showSaveNameDialog({
+  required BuildContext context,
+  required String initialName,
+  required String title,
+  required String label,
+  required String hint,
+}) {
+  return showDialog<String>(
+    context: context,
+    builder: (_) => _SaveNameDialog(
+      initialName: initialName,
+      title: title,
+      label: label,
+      hint: hint,
+    ),
   );
 }
 
-class _BuildResultCard extends StatelessWidget {
+class _SaveNameDialog extends StatefulWidget {
+  const _SaveNameDialog({
+    required this.initialName,
+    required this.title,
+    required this.label,
+    required this.hint,
+  });
+
+  final String initialName;
+  final String title;
+  final String label;
+  final String hint;
+
+  @override
+  State<_SaveNameDialog> createState() => _SaveNameDialogState();
+}
+
+class _SaveNameDialogState extends State<_SaveNameDialog> {
+  late final TextEditingController _nameController;
+
+  @override
+  void initState() {
+    super.initState();
+    _nameController = TextEditingController(text: widget.initialName);
+  }
+
+  @override
+  void dispose() {
+    _nameController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text(widget.title),
+      content: TextField(
+        controller: _nameController,
+        autofocus: true,
+        decoration: InputDecoration(
+          labelText: widget.label,
+          hintText: widget.hint,
+        ),
+        textDirection: Directionality.of(context),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text(AppLocalizations.of(context)!.cancelAction),
+        ),
+        FilledButton(
+          onPressed: () =>
+              Navigator.of(context).pop(_nameController.text.trim()),
+          child: Text(AppLocalizations.of(context)!.saveAction),
+        ),
+      ],
+    );
+  }
+}
+
+bool _isMeaningfullyHigher(FinderBuild build, FinderBuild baseline) {
+  final score = build.score;
+  final baselineScore = baseline.score;
+  return score != null &&
+      baselineScore != null &&
+      baselineScore > 0 &&
+      score >= baselineScore * 1.05;
+}
+
+class _BuildResultCard extends StatefulWidget {
   const _BuildResultCard({
     required this.finderBuild,
     required this.rank,
     required this.budget,
+    required this.isHigherPerformance,
   });
 
   final FinderBuild finderBuild;
   final int rank;
   final int budget;
+  final bool isHigherPerformance;
+
+  @override
+  State<_BuildResultCard> createState() => _BuildResultCardState();
+}
+
+class _BuildResultCardState extends State<_BuildResultCard> {
+  FinderBuild? _selectedGpuBuild;
+  FinderComponent? _selectedCase;
+
+  FinderBuild _activeBuild() => _selectedGpuBuild ?? widget.finderBuild;
+
+  FinderBuild _displayBuild() {
+    final original = _activeBuild();
+    final selectedCase = _selectedCase;
+    final originalCase = _caseComponent(original.components);
+    if (selectedCase == null || originalCase == null) return original;
+
+    final total = _totalWithCase(original, selectedCase);
+    return original.copyWith(
+      components: original.components
+          .map(
+            (component) =>
+                _isCaseSlot(component.slot) ? selectedCase : component,
+          )
+          .toList(growable: false),
+      overBudgetBy: total > widget.budget ? total - widget.budget : 0,
+      totalEgp: total,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final sourceBuild = widget.finderBuild;
+    final selectedBuild = _activeBuild();
+    final finderBuild = _displayBuild();
+    final originalGpu = _gpuComponent(sourceBuild.components);
+    final originalCase = _caseComponent(selectedBuild.components);
+    final rank = widget.rank;
+    final isBestValue = rank == 1;
+    final badgeLabel = isBestValue
+        ? l10n.bestValue
+        : widget.isHigherPerformance
+        ? l10n.higherPerformance
+        : l10n.alternativeBuild;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -982,18 +1273,22 @@ class _BuildResultCard extends StatelessWidget {
           Row(
             children: [
               TagPill(
-                label: rank == 1 ? 'أفضل قيمة' : 'أداء أعلى',
-                icon: rank == 1
+                label: badgeLabel,
+                icon: isBestValue
                     ? Icons.savings_rounded
-                    : Icons.rocket_launch_rounded,
-                background: rank == 1 ? AppColors.accent : AppColors.softBlue,
+                    : widget.isHigherPerformance
+                    ? Icons.rocket_launch_rounded
+                    : Icons.tune_rounded,
+                background: isBestValue ? AppColors.accent : AppColors.softBlue,
                 foreground: AppColors.ink,
                 fontSize: 8.5,
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               ),
               const Spacer(),
               TagPill(
-                label: finderBuild.compatible ? 'متوافقة' : 'تحتاج مراجعة',
+                label: finderBuild.compatible
+                    ? l10n.compatible
+                    : l10n.needsReview,
                 icon: finderBuild.compatible
                     ? Icons.verified_rounded
                     : Icons.warning_amber_rounded,
@@ -1012,7 +1307,7 @@ class _BuildResultCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
               Text(
-                formatEgp(finderBuild.totalEgp),
+                l10n.formatEgp(finderBuild.totalEgp),
                 style: const TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 22,
@@ -1025,7 +1320,7 @@ class _BuildResultCard extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(bottom: 3),
                 child: Text(
-                  '${finderBuild.components.length} قطع',
+                  l10n.partsCount('${finderBuild.components.length}'),
                   style: const TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 9,
@@ -1054,8 +1349,9 @@ class _BuildResultCard extends StatelessWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      'أقرب تجميعة أعلى من ميزانيتك بـ '
-                      '${formatEgp(finderBuild.overBudgetBy)}',
+                      l10n.closestBuildOverBudget(
+                        l10n.formatEgp(finderBuild.overBudgetBy),
+                      ),
                       style: const TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 9,
@@ -1074,21 +1370,21 @@ class _BuildResultCard extends StatelessWidget {
             children: [
               _BuildStat(
                 icon: Icons.bolt_rounded,
-                label: 'الاستهلاك',
+                label: l10n.powerConsumption,
                 value: finderBuild.estimatedLoadW == null
                     ? '—'
                     : '${finderBuild.estimatedLoadW}W',
               ),
               _BuildStat(
                 icon: Icons.power_rounded,
-                label: 'المزود المقترح',
+                label: l10n.recommendedPsu,
                 value: finderBuild.recommendedPsuW == null
                     ? '—'
                     : '${finderBuild.recommendedPsuW}W',
               ),
               _BuildStat(
                 icon: Icons.memory_rounded,
-                label: 'التوافق',
+                label: l10n.compatibility,
                 value: '${finderBuild.compatibilityPercent}%',
               ),
             ],
@@ -1112,7 +1408,7 @@ class _BuildResultCard extends StatelessWidget {
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
-                      finderBuild.issues.first,
+                      l10n.localizedBuildIssue(finderBuild.issues.first),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -1155,7 +1451,7 @@ class _BuildResultCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          component.slotLabel,
+                          l10n.finderComponentName(component.slot),
                           style: const TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 7.5,
@@ -1179,7 +1475,7 @@ class _BuildResultCard extends StatelessWidget {
                   ),
                   if (component.priceEgp != null)
                     Text(
-                      formatEgp(component.priceEgp!),
+                      l10n.formatEgp(component.priceEgp!),
                       style: const TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 10,
@@ -1190,9 +1486,101 @@ class _BuildResultCard extends StatelessWidget {
                 ],
               ),
             ),
+          if (sourceBuild.gpuAlternatives.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Material(
+              color: Colors.transparent,
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: EdgeInsets.zero,
+                leading: const Icon(
+                  Icons.videogame_asset_rounded,
+                  color: AppColors.primary,
+                  size: 18,
+                ),
+                title: Text(
+                  l10n.gpuOptionsCount('${sourceBuild.gpuAlternatives.length}'),
+                  style: const TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                ),
+                children: [
+                  if (originalGpu != null)
+                    _BuildOptionRow(
+                      name: originalGpu.name,
+                      subtitle: l10n.originalGpu,
+                      totalEgp: sourceBuild.totalEgp,
+                      selected: _selectedGpuBuild == null,
+                      onTap: () => setState(() {
+                        _selectedGpuBuild = null;
+                        _selectedCase = null;
+                      }),
+                    ),
+                  for (final alternative in sourceBuild.gpuAlternatives)
+                    _BuildOptionRow(
+                      name:
+                          _gpuComponent(alternative.components)?.name ??
+                          l10n.componentGpu,
+                      totalEgp: alternative.totalEgp,
+                      selected: _selectedGpuBuild == alternative,
+                      onTap: () => setState(() {
+                        _selectedGpuBuild = alternative;
+                        _selectedCase = null;
+                      }),
+                    ),
+                ],
+              ),
+            ),
+          ],
+          if (selectedBuild.caseAlternatives.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Material(
+              color: Colors.transparent,
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: EdgeInsets.zero,
+                leading: const Icon(
+                  Icons.computer_rounded,
+                  color: AppColors.primary,
+                  size: 18,
+                ),
+                title: Text(
+                  l10n.caseOptionsCount(
+                    '${selectedBuild.caseAlternatives.length}',
+                  ),
+                  style: const TextStyle(
+                    fontFamily: AppTheme.fontFamily,
+                    fontSize: 10,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                ),
+                children: [
+                  if (originalCase != null)
+                    _BuildOptionRow(
+                      name: originalCase.name,
+                      subtitle: l10n.originalCase,
+                      totalEgp: _totalWithCase(selectedBuild, originalCase),
+                      selected: _selectedCase == null,
+                      onTap: () => setState(() => _selectedCase = null),
+                    ),
+                  for (final alternative in selectedBuild.caseAlternatives)
+                    _BuildOptionRow(
+                      name: alternative.name,
+                      totalEgp: _totalWithCase(selectedBuild, alternative),
+                      selected: _selectedCase == alternative,
+                      onTap: () => setState(() => _selectedCase = alternative),
+                    ),
+                ],
+              ),
+            ),
+          ],
           const SizedBox(height: 8),
           LimeButton(
-            label: 'اعجبني واحفظ',
+            label: l10n.saveToFavorites,
             icon: Icons.bookmark_add_rounded,
             expand: true,
             height: 44,
@@ -1200,16 +1588,114 @@ class _BuildResultCard extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           LimeButton(
-            label: 'افتح التجميعة في المُجمّع',
+            label: l10n.openBuildInBuilder,
             icon: Icons.build_circle_rounded,
             expand: true,
             height: 44,
-            onPressed: () {
-              context.read<NavigationCubit>().select(NavigationCubit.buildsTab);
-              Navigator.of(context).popUntil((route) => route.isFirst);
-            },
+            onPressed: () => _openInBuilder(context, finderBuild),
           ),
         ],
+      ),
+    );
+  }
+}
+
+int _totalWithCase(FinderBuild build, FinderComponent selectedCase) {
+  final originalCase = _caseComponent(build.components);
+  final originalPrice = originalCase?.priceEgp;
+  final selectedPrice = selectedCase.priceEgp;
+  if (originalPrice == null || selectedPrice == null) return build.totalEgp;
+  return build.totalEgp - originalPrice + selectedPrice;
+}
+
+FinderComponent? _caseComponent(List<FinderComponent> components) {
+  for (final component in components) {
+    if (_isCaseSlot(component.slot)) return component;
+  }
+  return null;
+}
+
+FinderComponent? _gpuComponent(List<FinderComponent> components) {
+  for (final component in components) {
+    if (component.slot == 'gpu') return component;
+  }
+  return null;
+}
+
+bool _isCaseSlot(String slot) => slot == 'case' || slot == 'pc_case';
+
+class _BuildOptionRow extends StatelessWidget {
+  const _BuildOptionRow({
+    required this.name,
+    required this.totalEgp,
+    required this.selected,
+    required this.onTap,
+    this.subtitle,
+  });
+
+  final String name;
+  final String? subtitle;
+  final int totalEgp;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
+        child: Row(
+          children: [
+            Icon(
+              selected
+                  ? Icons.radio_button_checked_rounded
+                  : Icons.radio_button_off_rounded,
+              color: selected ? AppColors.primary : AppColors.muted,
+              size: 18,
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: AppTheme.fontFamily,
+                      fontSize: 9.5,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.ink,
+                    ),
+                  ),
+                  if (subtitle != null)
+                    Text(
+                      subtitle!,
+                      style: const TextStyle(
+                        fontFamily: AppTheme.fontFamily,
+                        fontSize: 8,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            Text(
+              l10n.formatEgp(totalEgp),
+              style: const TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                fontSize: 9,
+                fontWeight: FontWeight.w700,
+                color: AppColors.ink,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1263,20 +1749,24 @@ class _FinePrint extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       padding: const EdgeInsets.all(11),
       decoration: BoxDecoration(
         color: AppColors.softBlue,
         borderRadius: BorderRadius.circular(14),
       ),
-      child: const Row(
+      child: Row(
         children: [
-          Icon(Icons.info_outline_rounded, size: 15, color: AppColors.primary),
-          SizedBox(width: 8),
+          const Icon(
+            Icons.info_outline_rounded,
+            size: 15,
+            color: AppColors.primary,
+          ),
+          const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'الأسعار استرشادية وبتتغير حسب المتجر والتوفر. '
-              'أكّد السعر النهائي قبل الشراء.',
+              l10n.finderPriceDisclaimer,
               style: TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 9,
@@ -1300,6 +1790,7 @@ class _BottomBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       decoration: const BoxDecoration(
         color: AppColors.surface,
@@ -1312,7 +1803,7 @@ class _BottomBar extends StatelessWidget {
           children: [
             Expanded(
               child: SoftButton(
-                label: 'عدّل المتطلبات',
+                label: l10n.editRequirements,
                 icon: Icons.tune_rounded,
                 height: 48,
                 onPressed: onEdit,
@@ -1321,7 +1812,7 @@ class _BottomBar extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: LimeButton(
-                label: 'بحث جديد',
+                label: l10n.newSearch,
                 icon: Icons.refresh_rounded,
                 expand: true,
                 height: 48,

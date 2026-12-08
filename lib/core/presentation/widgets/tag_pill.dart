@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../theme/app_colors.dart';
 import '../../theme/app_theme.dart';
+import '../../../l10n/app_localizations.dart';
 
 class TagPill extends StatelessWidget {
   const TagPill({
@@ -65,6 +66,7 @@ class DiscountBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       padding: EdgeInsets.symmetric(
         horizontal: compact ? 7 : 9,
@@ -82,7 +84,7 @@ class DiscountBadge extends StatelessWidget {
         ],
       ),
       child: Text(
-        'خصم $percent%',
+        l10n.discountPercent('$percent'),
         style: TextStyle(
           fontFamily: AppTheme.fontFamily,
           fontSize: compact ? 9.5 : 10.5,

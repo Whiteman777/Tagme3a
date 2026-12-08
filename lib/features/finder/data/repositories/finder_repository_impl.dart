@@ -66,13 +66,23 @@ class FinderLocalFallback {
   }
 
   Future<FinderResult> _findLaptops(FinderRequest request) async {
+    if (request.priority == FinderPriority.portability ||
+        request.priority == FinderPriority.batteryLife) {
+      return FinderResult(
+        request: request,
+        fromBackend: false,
+        laptops: const [],
+        notice: 'تعذر الوصول للخادم، ولا تتوفر بيانات الوزن أو البطارية محليًا لتطبيق هذا التفضيل.',
+      );
+    }
+
     final all = await _laptopsRepository.getLaptops();
     final filtered = _applyLaptopPreferences(all, request);
     final ranked = _scorer.rank(
       laptops: filtered,
       useCase: request.primaryUseCase.toLaptopUseCase(),
       budget: request.budget,
-      localOnly: request.wantsLocalStock,
+      localOnly: false,
     );
 
     // If the strict budget left nothing, show the closest options with a
@@ -84,7 +94,7 @@ class FinderLocalFallback {
                 laptops: filtered,
                 useCase: request.primaryUseCase.toLaptopUseCase(),
                 budget: 1 << 30,
-                localOnly: request.wantsLocalStock,
+                localOnly: false,
               )
               .map(
                 (row) => LaptopRecommendation(
@@ -93,7 +103,7 @@ class FinderLocalFallback {
                   reasons: row.reasons,
                 ),
               )
-              .toList(growable: false);
+              .toList(growable: true);
 
     final laptops = effective
         .take(3)
@@ -101,8 +111,8 @@ class FinderLocalFallback {
           final laptop = row.laptop;
           final warnings = <String>[
             if (laptop.price > request.budget)
-              'أعلى من ميزانيتك بـ ${_formatNumber(laptop.price - request.budget)} ج.م',
-            if (!laptop.inStock) 'غير متوفر محلياً حالياً',
+              'overBudget|${_formatNumber(laptop.price - request.budget)}',
+            if (!laptop.inStock) 'unavailable',
           ];
           return FinderLaptop(
             id: laptop.id,
@@ -116,6 +126,30 @@ class FinderLocalFallback {
           );
         })
         .toList(growable: false);
+    final useCase = request.primaryUseCase.toLaptopUseCase();
+    if (request.priority == FinderPriority.maximumPerformance) {
+      laptops.sort((a, b) {
+        final scoreA =
+            filtered
+                .firstWhere((item) => item.id == a.id)
+                .useCaseScores[useCase] ??
+            70;
+        final scoreB =
+            filtered
+                .firstWhere((item) => item.id == b.id)
+                .useCaseScores[useCase] ??
+            70;
+        final score = scoreB.compareTo(scoreA);
+        return score != 0 ? score : a.priceEgp.compareTo(b.priceEgp);
+      });
+    } else if (request.priority == FinderPriority.bestValue) {
+      laptops.sort((a, b) {
+        final valueA = a.score / math.max(a.priceEgp, 1);
+        final valueB = b.score / math.max(b.priceEgp, 1);
+        final value = valueB.compareTo(valueA);
+        return value != 0 ? value : a.priceEgp.compareTo(b.priceEgp);
+      });
+    }
 
     return FinderResult(
       request: request,
@@ -126,26 +160,35 @@ class FinderLocalFallback {
   }
 
   Future<FinderResult> _findBuilds(FinderRequest request) async {
-    final options = await _builderRepository.getOptions();
+    final allOptions = await _builderRepository.getOptions();
+    final options = _applyDesktopPreferences(allOptions, request);
+    final integratedOnly = request.gpuPreferenceWireValue == 'integrated';
 
     final valueBuild = _composeBuild(
       options: options,
       budget: request.budget,
       performance: false,
+      priority: request.priority,
+      integratedOnly: integratedOnly,
     );
     final performanceBuild = _composeBuild(
       options: options,
       budget: request.budget,
       performance: true,
+      priority: request.priority,
+      integratedOnly: integratedOnly,
     );
 
+    final preferPerformance =
+        request.priority == FinderPriority.maximumPerformance;
+    final preferredBuild = preferPerformance ? performanceBuild : valueBuild;
+    final otherBuild = preferPerformance ? valueBuild : performanceBuild;
     final builds = <FinderBuild>[];
-    if (valueBuild != null) builds.add(valueBuild);
-    if (performanceBuild != null &&
-        !_sameParts(valueBuild, performanceBuild) &&
-        (valueBuild == null ||
-            performanceBuild.totalEgp <= request.budget * 1.2)) {
-      builds.add(performanceBuild);
+    if (preferredBuild != null) builds.add(preferredBuild);
+    if (otherBuild != null &&
+        !_sameParts(preferredBuild, otherBuild) &&
+        otherBuild.totalEgp <= request.budget * 1.2) {
+      builds.add(otherBuild);
     }
 
     return FinderResult(
@@ -156,6 +199,52 @@ class FinderLocalFallback {
     );
   }
 
+  Map<ComponentSlot, List<BuildPart>> _applyDesktopPreferences(
+    Map<ComponentSlot, List<BuildPart>> options,
+    FinderRequest request,
+  ) {
+    final filtered = <ComponentSlot, List<BuildPart>>{};
+    for (final entry in options.entries) {
+      filtered[entry.key] = entry.value
+          .where((part) {
+            if (request.ramGb case final exactCapacity?
+                when entry.key == ComponentSlot.ram) {
+              final capacity = _partCapacity(part);
+              if (capacity == null || capacity != exactCapacity) return false;
+            }
+            if (request.storageGb case final exactCapacity?
+                when entry.key == ComponentSlot.storage) {
+              final capacity = _partCapacity(part);
+              if (capacity == null || capacity != exactCapacity) return false;
+            }
+            final gpuPreference = request.gpuPreferenceWireValue;
+            if (entry.key == ComponentSlot.gpu &&
+                gpuPreference == 'integrated') {
+              return false;
+            }
+            if (entry.key == ComponentSlot.gpu && gpuPreference == 'nvidia') {
+              final identity = '${part.brand} ${part.name}'.toLowerCase();
+              if (!['nvidia', 'geforce', 'rtx', 'gtx'].any(identity.contains)) {
+                return false;
+              }
+            }
+            if (entry.key == ComponentSlot.gpu && gpuPreference == 'amd') {
+              final identity = '${part.brand} ${part.name}'.toLowerCase();
+              if (!['amd', 'radeon', ' rx '].any(identity.contains)) {
+                return false;
+              }
+            }
+            if (gpuPreference == 'integrated' &&
+                entry.key == ComponentSlot.cpu) {
+              if (!_hasIntegratedGraphics(part)) return false;
+            }
+            return true;
+          })
+          .toList(growable: false);
+    }
+    return filtered;
+  }
+
   List<Laptop> _applyLaptopPreferences(
     List<Laptop> laptops,
     FinderRequest request,
@@ -164,28 +253,59 @@ class FinderLocalFallback {
 
     if (request.brand != null) {
       final brand = request.brand!.toLowerCase();
-      final branded = result
+      result = result
           .where((laptop) => laptop.brand.toLowerCase() == brand)
           .toList();
-      if (branded.isNotEmpty) result = branded;
     }
 
     final ramGb = request.ramGb;
     if (ramGb != null) {
       final matching = result.where((laptop) {
         final laptopRam = _numericSize(laptop.ram);
-        return laptopRam == null || laptopRam >= ramGb;
+        return laptopRam == ramGb;
       }).toList();
-      if (matching.isNotEmpty) result = matching;
+      result = matching;
     }
 
     final storageGb = request.storageGb;
     if (storageGb != null) {
       final matching = result.where((laptop) {
         final laptopStorage = _numericSize(laptop.storage);
-        return laptopStorage == null || laptopStorage >= storageGb;
+        return laptopStorage == storageGb;
       }).toList();
-      if (matching.isNotEmpty) result = matching;
+      result = matching;
+    }
+
+    final gpuPreference = request.gpuPreferenceWireValue;
+    if (gpuPreference != null) {
+      result = result.where((laptop) {
+        final gpu = laptop.gpu.toLowerCase();
+        return switch (gpuPreference) {
+          'integrated' => _isIntegratedGraphicsName(gpu),
+          'nvidia' => ['nvidia', 'geforce', 'rtx', 'gtx'].any(gpu.contains),
+          'amd' => ['amd', 'radeon', ' rx '].any(gpu.contains),
+          _ => true,
+        };
+      }).toList();
+    }
+
+    final screenSize = request.screenSizeWireValue;
+    if (screenSize != null) {
+      result = result.where((laptop) {
+        final match = RegExp(
+          r'(?<!\d)(1[0-9](?:\.\d)?)(?!\d)\s*(?:inch(?:es)?|["″])?',
+          caseSensitive: false,
+        ).firstMatch(laptop.display);
+        if (match == null) return false;
+        final size = double.tryParse(match.group(1)!);
+        if (size == null) return false;
+        return switch (screenSize) {
+          '13-14' => size >= 13 && size < 15,
+          '15-16' => size >= 15 && size < 17,
+          '17+' => size >= 17,
+          _ => true,
+        };
+      }).toList();
     }
 
     return result;
@@ -197,11 +317,28 @@ class FinderLocalFallback {
     required Map<ComponentSlot, List<BuildPart>> options,
     required int budget,
     required bool performance,
+    required FinderPriority priority,
+    bool integratedOnly = false,
   }) {
     List<BuildPart> available(ComponentSlot slot) {
       final list = options[slot];
       if (list == null || list.isEmpty) return const [];
       final sorted = list.toList()..sort((a, b) => a.price.compareTo(b.price));
+      if (priority == FinderPriority.upgradeability &&
+          slot == ComponentSlot.motherboard) {
+        sorted.removeWhere((part) => _upgradeabilityScore(part) == null);
+        sorted.sort(
+          (a, b) =>
+              _upgradeabilityScore(b)!.compareTo(_upgradeabilityScore(a)!),
+        );
+        return sorted;
+      }
+      if (priority == FinderPriority.quietOperation &&
+          (slot == ComponentSlot.cpu || slot == ComponentSlot.gpu)) {
+        sorted.removeWhere((part) => _powerDrawW(part) == null);
+        sorted.sort((a, b) => _powerDrawW(a)!.compareTo(_powerDrawW(b)!));
+        return sorted;
+      }
       return sorted;
     }
 
@@ -217,19 +354,43 @@ class FinderLocalFallback {
     ]) {
       final list = available(slot);
       if (list.isEmpty) continue;
-      picks[slot] = performance ? list.last : list.first;
+      final priorityRanked =
+          (priority == FinderPriority.upgradeability &&
+              slot == ComponentSlot.motherboard) ||
+          (priority == FinderPriority.quietOperation &&
+              (slot == ComponentSlot.cpu || slot == ComponentSlot.gpu));
+      picks[slot] = priorityRanked
+          ? list.first
+          : performance
+          ? list.last
+          : list.first;
     }
 
     final gpus = available(ComponentSlot.gpu);
-    if (gpus.isEmpty) return null;
+    if (!integratedOnly && gpus.isEmpty) return null;
+    if (priority == FinderPriority.upgradeability &&
+        !picks.containsKey(ComponentSlot.motherboard)) {
+      return null;
+    }
+    if (priority == FinderPriority.quietOperation &&
+        (!picks.containsKey(ComponentSlot.cpu) ||
+            (!integratedOnly && !picks.containsKey(ComponentSlot.gpu)))) {
+      return null;
+    }
 
     final withoutGpu = picks.values.fold<int>(
       0,
       (sum, part) => sum + part.price,
     );
-    final gpuBudget = math.max(0, budget - withoutGpu);
-    final fitting = gpus.where((gpu) => gpu.price <= gpuBudget).toList();
-    picks[ComponentSlot.gpu] = fitting.isNotEmpty ? fitting.last : gpus.first;
+    if (!integratedOnly) {
+      final gpuBudget = math.max(0, budget - withoutGpu);
+      final fitting = gpus.where((gpu) => gpu.price <= gpuBudget).toList();
+      picks[ComponentSlot.gpu] = fitting.isNotEmpty
+          ? priority == FinderPriority.quietOperation
+                ? fitting.first
+                : fitting.last
+          : gpus.first;
+    }
 
     final psus = available(ComponentSlot.psu);
     if (psus.isEmpty) return null;
@@ -247,15 +408,15 @@ class FinderLocalFallback {
     final build = _calculator.recalculate(picks);
     final overBudget = math.max(0, build.total - budget);
 
-    final requiredSlots = const [
+    final requiredSlots = [
       ComponentSlot.cpu,
       ComponentSlot.motherboard,
-      ComponentSlot.gpu,
       ComponentSlot.ram,
       ComponentSlot.psu,
       ComponentSlot.storage,
       ComponentSlot.pcCase,
     ];
+    if (!integratedOnly) requiredSlots.add(ComponentSlot.gpu);
     final complete = requiredSlots.every(build.parts.containsKey);
 
     final components = build.parts.entries.toList()
@@ -281,7 +442,7 @@ class FinderLocalFallback {
       recommendedPsuW: requiredW,
       score: build.compatibility.toDouble(),
       issues: build.warnings
-          .map((warning) => warning.message)
+          .map((warning) => warning.id)
           .toList(growable: false),
       overBudgetBy: overBudget,
     );
@@ -291,7 +452,7 @@ class FinderLocalFallback {
     if (a == null || b == null) return false;
     if (a.components.length != b.components.length) return false;
     for (var i = 0; i < a.components.length; i++) {
-      if (a.components[i].name != b.components[i].name) return false;
+      if (a.components[i] != b.components[i]) return false;
     }
     return true;
   }
@@ -300,6 +461,84 @@ class FinderLocalFallback {
     ComponentSlot.pcCase => 'case',
     _ => slot.name,
   };
+}
+
+int? _partCapacity(BuildPart part) {
+  for (final key in const [
+    'capacity_gb',
+    'ram_gb',
+    'memory_gb',
+    'storage_gb',
+    'ssd_gb',
+    'capacity',
+  ]) {
+    final value = part.specs[key];
+    if (value != null) {
+      final parsed = _numericSize(value);
+      if (parsed != null) return parsed;
+    }
+  }
+  return _numericSize(part.name);
+}
+
+double? _upgradeabilityScore(BuildPart part) {
+  final specs = {
+    for (final entry in part.specs.entries)
+      entry.key.toLowerCase(): entry.value,
+  };
+  final signals = <double>[];
+  for (final keys in const [
+    ['m2_slots', 'm.2_slots'],
+    ['memory_slots', 'dimm_slots', 'ram_slots'],
+    ['max_memory_gb', 'max_ram_gb', 'memory_max_gb'],
+    ['pcie_x16_slots', 'pcie_slots'],
+  ]) {
+    final value = _numberFromSpecs(specs, keys);
+    if (value != null && value >= 0) {
+      final maximum = keys.first == 'max_memory_gb' ? 256.0 : 4.0;
+      signals.add((value / maximum).clamp(0, 1));
+    }
+  }
+  if (signals.isEmpty) return null;
+  return signals.reduce((a, b) => a + b) / signals.length;
+}
+
+double? _powerDrawW(BuildPart part) {
+  if (part.powerDraw > 0) return part.powerDraw.toDouble();
+  return _numberFromSpecs(part.specs, const [
+    'tdp',
+    'tdp_reference_w',
+    'power_draw_w',
+  ]);
+}
+
+double? _numberFromSpecs(Map<String, String> specs, List<String> keys) {
+  final normalized = {
+    for (final entry in specs.entries) entry.key.toLowerCase(): entry.value,
+  };
+  for (final key in keys) {
+    final raw = normalized[key];
+    if (raw == null) continue;
+    final match = RegExp(r'\d+(?:\.\d+)?').firstMatch(raw);
+    if (match != null) return double.tryParse(match.group(0)!);
+  }
+  return null;
+}
+
+bool _hasIntegratedGraphics(BuildPart cpu) {
+  final explicit = cpu.specs['integrated_graphics']?.toLowerCase();
+  if (explicit == 'true' || explicit == 'yes') return true;
+  if (explicit == 'false' || explicit == 'no') return false;
+  final text = '${cpu.brand} ${cpu.name} ${cpu.specLine}'.toUpperCase();
+  final intel = RegExp(r'\b(?:CORE\s*)?I[3579]\s*[- ]?(\d{4,5})([A-Z]*)\b')
+      .firstMatch(text);
+  if (intel != null) return !intel.group(2)!.contains('F');
+  final ryzen = RegExp(r'\bRYZEN\s+[3579]\s+(\d{4,5})([A-Z]*)\b')
+      .firstMatch(text);
+  if (ryzen == null) return false;
+  final suffix = ryzen.group(2)!;
+  return suffix.contains('G') ||
+      (!suffix.contains('F') && int.parse(ryzen.group(1)![0]) >= 7);
 }
 
 extension _FinderUseCaseX on FinderUseCase {
@@ -320,6 +559,15 @@ int? _numericSize(String value) {
   if (gb != null) return int.tryParse(gb.group(1)!);
   return null;
 }
+
+bool _isIntegratedGraphicsName(String value) => [
+  'integrated',
+  'radeon graphics',
+  'intel uhd',
+  'intel iris',
+  'iris xe',
+  'uhd graphics',
+].any(value.contains);
 
 String _formatNumber(int value) {
   final text = value.toString();

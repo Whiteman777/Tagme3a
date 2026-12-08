@@ -39,34 +39,34 @@ class LaptopScorer {
     final reasons = <String>[];
     switch (useCase) {
       case LaptopUseCase.gaming:
-        reasons.add('أداء ألعاب قوي مع ${laptop.gpu}');
+        reasons.add('gamingPerformance|${laptop.gpu}');
         if (laptop.display.contains('240Hz') ||
             laptop.display.contains('144Hz')) {
-          reasons.add('شاشة عالية التحديث مناسبة للألعاب');
+          reasons.add('highRefresh');
         }
         break;
       case LaptopUseCase.engineering:
-        reasons.add('معالج ${laptop.processor} للبرامج الهندسية');
-        reasons.add('${laptop.ram} لفتح المشاريع الكبيرة');
+        reasons.add('engineeringCpu|${laptop.processor}');
+        reasons.add('largeProjects|${laptop.ram}');
         break;
       case LaptopUseCase.editing:
-        reasons.add('مناسب للمونتاج مع ${laptop.gpu}');
-        reasons.add('شاشة ${laptop.display} بألوان دقيقة');
+        reasons.add('editingGpu|${laptop.gpu}');
+        reasons.add('accurateDisplay|${laptop.display}');
         break;
       case LaptopUseCase.threeD:
-        reasons.add('ذاكرة ${laptop.ram} لرندر المشاهد');
-        reasons.add('${laptop.gpu} لتسريع التصميم ثلاثي الأبعاد');
+        reasons.add('renderingMemory|${laptop.ram}');
+        reasons.add('3dGpu|${laptop.gpu}');
         break;
       case LaptopUseCase.student:
-        reasons.add('سعر مناسب للدراسة والاستخدام اليومي');
-        reasons.add('خفيف ومتوازن في الأداء');
+        reasons.add('studentValue');
+        reasons.add('lightweight');
         break;
     }
     if (laptop.inStock) {
-      reasons.add('متوفر محلياً بدون انتظار الاستيراد');
+      reasons.add('localStock');
     }
     if (laptop.price <= budget * 0.85) {
-      reasons.add('أقل من ميزانيتك وبهوامش توفير');
+      reasons.add('underBudget');
     }
     return reasons.take(3).toList();
   }

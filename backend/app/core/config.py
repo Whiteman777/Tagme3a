@@ -44,8 +44,7 @@ class Settings(BaseSettings):
     SCRAPER_MAX_RETRIES: int = 2
     SCRAPER_USER_AGENTS: list[str] = Field(
         default_factory=lambda: [
-            "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 Chrome/125.0",
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0",
+            "Tagme3aPriceBot/1.0 (+https://github.com/Whiteman777/Tagme3a)",
         ]
     )
     STALE_AFTER_HOURS: int = 24

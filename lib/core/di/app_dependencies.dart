@@ -2,6 +2,7 @@ import '../../core/data/store_api_client.dart';
 import '../../features/alerts/data/repositories/alerts_repository_impl.dart';
 import '../../features/alerts/domain/repositories/alerts_repository.dart';
 import '../../features/auth/data/repositories/fake_auth_repository.dart';
+import '../../features/auth/data/repositories/unavailable_auth_repository.dart';
 import '../../features/auth/domain/repositories/auth_repository.dart';
 import '../../features/builder/data/datasources/builder_data_source.dart';
 import '../../features/builder/data/repositories/builder_repository_impl.dart';
@@ -22,7 +23,6 @@ import '../../features/product/data/datasources/product_data_source.dart';
 import '../../features/product/data/repositories/product_repository_impl.dart';
 import '../../features/product/domain/repositories/product_repository.dart';
 import '../storage/app_preferences.dart';
-
 
 /// Composition root.
 ///
@@ -103,7 +103,7 @@ class AppDependencies {
         laptopsRepository: laptopsRepository,
         builderRepository: builderRepository,
       ),
-      authRepository: authRepository ?? FakeAuthRepository(),
+      authRepository: authRepository ?? const UnavailableAuthRepository(),
       preferences: preferences ?? SharedPreferencesAppPreferences(),
     );
   }

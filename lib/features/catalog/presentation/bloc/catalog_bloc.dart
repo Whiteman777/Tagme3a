@@ -38,7 +38,7 @@ class CatalogBloc extends Bloc<CatalogEvent, CatalogState> {
       emit(
         state.copyWith(
           status: LoadStatus.failure,
-          errorMessage: 'تعذر تحميل المنتجات. حاول مرة أخرى.',
+          errorMessage: 'catalogLoadFailed',
         ),
       );
     }

@@ -8,11 +8,13 @@ class AlertsState extends Equatable {
     this.status = LoadStatus.initial,
     this.alerts = const [],
     this.errorMessage,
+    this.actionMessage,
   });
 
   final LoadStatus status;
   final List<PriceAlert> alerts;
   final String? errorMessage;
+  final String? actionMessage;
 
   int get enabledCount => alerts.where((alert) => alert.enabled).length;
 
@@ -20,14 +22,16 @@ class AlertsState extends Equatable {
     LoadStatus? status,
     List<PriceAlert>? alerts,
     String? errorMessage,
+    String? actionMessage,
   }) {
     return AlertsState(
       status: status ?? this.status,
       alerts: alerts ?? this.alerts,
       errorMessage: errorMessage,
+      actionMessage: actionMessage,
     );
   }
 
   @override
-  List<Object?> get props => [status, alerts, errorMessage];
+  List<Object?> get props => [status, alerts, errorMessage, actionMessage];
 }

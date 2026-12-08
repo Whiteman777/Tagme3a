@@ -7,6 +7,8 @@ import '../../../../core/presentation/widgets/surface_card.dart';
 import '../../../../core/presentation/widgets/tag_pill.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../l10n/app_localizations_extensions.dart';
 
 class HomeDealCard extends StatelessWidget {
   const HomeDealCard({super.key, required this.product, required this.onTap});
@@ -16,6 +18,7 @@ class HomeDealCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return SizedBox(
       width: 252,
       height: 302,
@@ -110,7 +113,7 @@ class HomeDealCard extends StatelessWidget {
             ),
             const SizedBox(height: 3),
             Text(
-              product.tagline,
+              l10n.localizedProductTagline(product.tagline),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -155,7 +158,7 @@ class HomeDealCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 4),
                 Text(
-                  'متوفر في ${product.stores} متاجر',
+                  l10n.availableInStores(product.stores.toString()),
                   style: const TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 9,

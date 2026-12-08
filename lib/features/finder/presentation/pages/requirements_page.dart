@@ -6,6 +6,8 @@ import '../../../../core/presentation/widgets/app_snack.dart';
 import '../../../../core/presentation/widgets/page_top_bar.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../l10n/app_localizations_extensions.dart';
 import '../../domain/entities/finder_request.dart';
 import '../bloc/finder_bloc.dart';
 import '../bloc/finder_event.dart';
@@ -27,15 +29,18 @@ class RequirementsPage extends StatelessWidget {
           );
         } else if (state.status == FinderStatus.failure &&
             state.errorMessage != null) {
-          AppSnack.show(
-            context,
-            state.errorMessage!,
-            icon: Icons.error_outline_rounded,
-          );
+          final l10n = AppLocalizations.of(context)!;
+          final message = state.request.device == null
+              ? l10n.chooseLaptopOrDesktop
+              : state.request.usages.isEmpty
+              ? l10n.chooseAtLeastOneUse
+              : l10n.finderLoadError;
+          AppSnack.show(context, message, icon: Icons.error_outline_rounded);
         }
       },
       child: BlocBuilder<FinderBloc, FinderState>(
         builder: (context, state) {
+          final l10n = AppLocalizations.of(context)!;
           final request = state.request;
           final isLaptop = request.device == FinderDevice.laptop;
           return Scaffold(
@@ -45,11 +50,11 @@ class RequirementsPage extends StatelessWidget {
               child: Column(
                 children: [
                   PageTopBar(
-                    title: 'متطلباتك',
-                    subtitle: 'الخطوة 2 من 2',
+                    title: l10n.requirementsTitle,
+                    subtitle: l10n.stepTwoOfTwo,
                     leading: CircleIconButton(
                       icon: Icons.arrow_forward_rounded,
-                      tooltip: 'رجوع',
+                      tooltip: l10n.back,
                       onTap: () => Navigator.of(context).maybePop(),
                     ),
                   ),
@@ -57,17 +62,16 @@ class RequirementsPage extends StatelessWidget {
                     child: ListView(
                       padding: const EdgeInsets.fromLTRB(20, 16, 20, 22),
                       children: [
-                        const FinderProgress(
+                        FinderProgress(
                           step: 2,
                           total: 2,
-                          label: 'التفضيلات',
+                          label: l10n.preferences,
                         ),
                         const SizedBox(height: 18),
-                        const _HeroBanner(),
+                        _HeroBanner(l10n: l10n),
                         const SizedBox(height: 22),
                         _PriorityCard(request: request),
                         _PreferencesCard(request: request),
-                        _MarketCard(request: request),
                         if (isLaptop) _BrandCard(request: request),
                         const SizedBox(height: 4),
                       ],
@@ -85,7 +89,9 @@ class RequirementsPage extends StatelessWidget {
 }
 
 class _HeroBanner extends StatelessWidget {
-  const _HeroBanner();
+  const _HeroBanner({required this.l10n});
+
+  final AppLocalizations l10n;
 
   @override
   Widget build(BuildContext context) {
@@ -121,8 +127,8 @@ class _HeroBanner extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Text(
-                  'قولنا احتياجاتك',
+                Text(
+                  l10n.requirementsHeroTitle,
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 21,
@@ -133,8 +139,7 @@ class _HeroBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: 7),
                 Text(
-                  'اختار الأولوية والتفضيلات، وإحنا نرشّح الأنسب '
-                  'لميزانيتك من المتاجر المصرية.',
+                  l10n.requirementsHeroDescription,
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 11,
@@ -159,16 +164,17 @@ class _PriorityCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final device = request.device ?? FinderDevice.desktop;
     final priorities = prioritiesFor(device);
     return FinderSectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const FinderSectionHeading(
+          FinderSectionHeading(
             icon: Icons.speed_rounded,
-            title: 'أهم أولوية',
-            badge: 'اختر واحدة',
+            title: l10n.priorityHeading,
+            badge: l10n.chooseOne,
           ),
           const SizedBox(height: 14),
           Column(
@@ -211,6 +217,7 @@ class _PriorityTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return GestureDetector(
       onTap: () =>
           context.read<FinderBloc>().add(FinderPriorityChanged(priority)),
@@ -238,7 +245,7 @@ class _PriorityTile extends StatelessWidget {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                priority.label,
+                l10n.finderPriorityName(priority),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
@@ -264,10 +271,11 @@ class _PreferencesCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final isLaptop = request.device == FinderDevice.laptop;
     final ramOptions = isLaptop
         ? const ['8 GB', '16 GB', '32 GB', '64 GB']
-        : const ['16 GB', '32 GB', '64 GB', '128 GB'];
+        : const ['8 GB', '16 GB', '32 GB', '64 GB', '128 GB'];
     final storageOptions = isLaptop
         ? const ['256 GB SSD', '512 GB SSD', '1 TB SSD', '2 TB SSD']
         : const [
@@ -278,27 +286,31 @@ class _PreferencesCard extends StatelessWidget {
             '4 TB SSD',
           ];
     final gpuOptions = isLaptop
-        ? const ['جرافيك مدمج', 'NVIDIA GeForce RTX', 'AMD Radeon']
-        : const ['جرافيك مدمج', 'NVIDIA GeForce RTX', 'AMD Radeon RX'];
-    final screenOptions = const [
-      '13 – 14 بوصة',
-      '15 – 16 بوصة',
-      '17 بوصة أو أكثر',
+        ? [l10n.finderIntegratedGraphics, 'NVIDIA GeForce RTX', 'AMD Radeon']
+        : [
+            l10n.finderIntegratedGraphics,
+            'NVIDIA GeForce RTX',
+            'AMD Radeon RX',
+          ];
+    final screenOptions = [
+      l10n.finderLaptopScreen13to14,
+      l10n.finderLaptopScreen15to16,
+      l10n.finderLaptopScreen17plus,
     ];
 
     return FinderSectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const FinderSectionHeading(
+          FinderSectionHeading(
             icon: Icons.tune_rounded,
-            title: 'تفضيلات إضافية',
-            badge: 'اختياري',
+            title: l10n.preferences,
+            badge: l10n.optional,
           ),
           const SizedBox(height: 14),
           FinderPreferenceGroup(
             icon: Icons.memory_rounded,
-            title: 'الرامات',
+            title: l10n.componentRam,
             options: ramOptions,
             selectedValue: request.ram,
             onSelected: (value) =>
@@ -306,15 +318,28 @@ class _PreferencesCard extends StatelessWidget {
           ),
           FinderPreferenceGroup(
             icon: Icons.storage_rounded,
-            title: 'التخزين',
+            title: l10n.componentStorage,
             options: storageOptions,
             selectedValue: request.storage,
             onSelected: (value) =>
                 context.read<FinderBloc>().add(FinderStorageChanged(value)),
           ),
+          Padding(
+            padding: const EdgeInsets.only(left: 4, right: 4, bottom: 10),
+            child: Text(
+              l10n.finderExactStorageHint,
+              style: const TextStyle(
+                fontFamily: AppTheme.fontFamily,
+                fontSize: 9.5,
+                height: 1.5,
+                fontWeight: FontWeight.w500,
+                color: AppColors.muted,
+              ),
+            ),
+          ),
           FinderPreferenceGroup(
             icon: Icons.developer_board_rounded,
-            title: 'كارت الشاشة',
+            title: l10n.componentGpu,
             options: gpuOptions,
             selectedValue: request.gpu,
             onSelected: (value) =>
@@ -323,18 +348,17 @@ class _PreferencesCard extends StatelessWidget {
           if (isLaptop)
             FinderPreferenceGroup(
               icon: Icons.desktop_windows_rounded,
-              title: 'حجم الشاشة',
+              title: l10n.specScreen,
               options: screenOptions,
               selectedValue: request.screen,
               onSelected: (value) =>
                   context.read<FinderBloc>().add(FinderScreenChanged(value)),
             )
           else
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
               child: Text(
-                'التجميعة المكتبية بتتكوّن من قطع منفصلة، فبنختار كل قطعة '
-                'على حدة حسب الميزانية.',
+                l10n.desktopBuildExplanation,
                 style: TextStyle(
                   fontFamily: AppTheme.fontFamily,
                   fontSize: 9.5,
@@ -345,116 +369,6 @@ class _PreferencesCard extends StatelessWidget {
               ),
             ),
         ],
-      ),
-    );
-  }
-}
-
-class _MarketCard extends StatelessWidget {
-  const _MarketCard({required this.request});
-
-  final FinderRequest request;
-
-  @override
-  Widget build(BuildContext context) {
-    return FinderSectionCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const FinderSectionHeading(
-            icon: Icons.storefront_rounded,
-            title: 'تفضيلات السوق المصري',
-            badge: 'اختياري',
-          ),
-          const SizedBox(height: 5),
-          const Text(
-            'ساعدنا نختار خيارات تناسب احتياجك.',
-            style: TextStyle(
-              fontFamily: AppTheme.fontFamily,
-              fontSize: 10,
-              height: 1.6,
-              fontWeight: FontWeight.w500,
-              color: AppColors.muted,
-            ),
-          ),
-          const SizedBox(height: 12),
-          for (final preference in FinderMarketPreference.values)
-            _MarketTile(
-              preference: preference,
-              selected: request.marketPreferences.contains(preference),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class _MarketTile extends StatelessWidget {
-  const _MarketTile({required this.preference, required this.selected});
-
-  final FinderMarketPreference preference;
-  final bool selected;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      onTap: () =>
-          context.read<FinderBloc>().add(FinderMarketToggled(preference)),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 170),
-        margin: const EdgeInsets.only(bottom: 9),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.softBlue : AppColors.surface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: selected ? AppColors.primary : AppColors.line,
-            width: selected ? 1.4 : 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              preferenceIcon(preference),
-              color: AppColors.primary,
-              size: 22,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    preference.label,
-                    style: const TextStyle(
-                      fontFamily: AppTheme.fontFamily,
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    preference.description,
-                    style: const TextStyle(
-                      fontFamily: AppTheme.fontFamily,
-                      fontSize: 9.5,
-                      height: 1.5,
-                      fontWeight: FontWeight.w500,
-                      color: AppColors.muted,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            Icon(
-              selected ? Icons.check_circle_rounded : Icons.circle_outlined,
-              color: selected ? AppColors.primary : AppColors.lineStrong,
-              size: 20,
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -477,18 +391,19 @@ class _BrandCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return FinderSectionCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const FinderSectionHeading(
+          FinderSectionHeading(
             icon: Icons.laptop_rounded,
-            title: 'العلامة التجارية',
-            badge: 'اختياري',
+            title: l10n.brandPreference,
+            badge: l10n.optional,
           ),
           const SizedBox(height: 14),
           _BrandOption(
-            label: 'بدون تفضيل',
+            label: l10n.noPreference,
             selected: request.brand == null,
             onTap: () =>
                 context.read<FinderBloc>().add(const FinderBrandChanged(null)),
@@ -598,7 +513,7 @@ class _BottomBar extends StatelessWidget {
           children: [
             Expanded(
               child: SoftButton(
-                label: 'رجوع',
+                label: AppLocalizations.of(context)!.back,
                 icon: Icons.arrow_forward_rounded,
                 height: 50,
                 onPressed: state.isSubmitting
@@ -617,7 +532,7 @@ class _BottomBar extends StatelessWidget {
                         color: AppColors.accent,
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: const Row(
+                      child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           SizedBox(
@@ -630,7 +545,8 @@ class _BottomBar extends StatelessWidget {
                           ),
                           SizedBox(width: 9),
                           Text(
-                            'بنجهّز الترشيحات…',
+                            AppLocalizations.of(context)!
+                                .preparingRecommendations,
                             style: TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 12,
@@ -642,7 +558,7 @@ class _BottomBar extends StatelessWidget {
                       ),
                     )
                   : LimeButton(
-                      label: 'اعرض الترشيحات',
+                      label: AppLocalizations.of(context)!.showRecommendations,
                       icon: Icons.auto_awesome_rounded,
                       expand: true,
                       height: 50,
@@ -657,10 +573,3 @@ class _BottomBar extends StatelessWidget {
     );
   }
 }
-
-IconData preferenceIcon(FinderMarketPreference preference) =>
-    switch (preference) {
-      FinderMarketPreference.bestValue => Icons.price_check_rounded,
-      FinderMarketPreference.pickupOrShipping => Icons.local_shipping_outlined,
-      FinderMarketPreference.localWarranty => Icons.verified_user_outlined,
-    };

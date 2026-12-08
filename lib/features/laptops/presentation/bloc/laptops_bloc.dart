@@ -41,7 +41,7 @@ class LaptopsBloc extends Bloc<LaptopsEvent, LaptopsState> {
       emit(
         state.copyWith(
           status: LoadStatus.failure,
-          errorMessage: 'تعذر تحميل ترشيحات اللابتوبات.',
+          errorMessage: 'laptopLoadFailed',
         ),
       );
     }

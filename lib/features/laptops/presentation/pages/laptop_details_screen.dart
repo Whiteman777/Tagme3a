@@ -7,7 +7,8 @@ import '../../../../core/presentation/widgets/page_top_bar.dart';
 import '../../../../core/presentation/widgets/tag_pill.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/utils/currency.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../l10n/app_localizations_extensions.dart';
 import '../../../compare/domain/entities/compare_item.dart';
 import '../../../compare/presentation/compare_actions.dart';
 import '../widgets/laptop_artwork.dart';
@@ -24,26 +25,27 @@ class LaptopDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final laptop = recommendation.laptop;
     return Scaffold(
       backgroundColor: AppColors.background,
       body: Column(
         children: [
           PageTopBar(
-            title: 'اللابتوب المناسب',
-            subtitle: 'مقارنة وتفاصيل قبل الشراء',
+            title: l10n.laptopDetailsTitle,
+            subtitle: l10n.laptopDetailsSubtitle,
             leading: CircleIconButton(
               icon: Icons.arrow_forward_rounded,
-              tooltip: 'رجوع',
+              tooltip: l10n.back,
               onTap: () => Navigator.of(context).pop(),
             ),
             actions: [
               CircleIconButton(
                 icon: Icons.ios_share_rounded,
-                tooltip: 'مشاركة',
+                tooltip: l10n.share,
                 onTap: () => AppSnack.show(
                   context,
-                  'تم نسخ رابط ${laptop.name}',
+                  l10n.copiedProductLink(laptop.name),
                   icon: Icons.link_rounded,
                 ),
               ),
@@ -88,7 +90,9 @@ class LaptopDetailsScreen extends StatelessWidget {
                         top: 14,
                         start: 14,
                         child: TagPill(
-                          label: 'تطابق ${recommendation.matchPercent}%',
+                          label: l10n.matchPercent(
+                            '${recommendation.matchPercent}',
+                          ),
                           icon: Icons.auto_awesome_rounded,
                           background: AppColors.accent,
                           foreground: AppColors.ink,
@@ -130,7 +134,7 @@ class LaptopDetailsScreen extends StatelessWidget {
                       const SizedBox(width: 6),
                     ],
                     TagPill(
-                      label: laptop.inStock ? 'متوفر محلياً' : 'استيراد',
+                      label: laptop.inStock ? l10n.inStock : l10n.imported,
                       icon: laptop.inStock
                           ? Icons.check_circle_rounded
                           : Icons.schedule_rounded,
@@ -161,7 +165,7 @@ class LaptopDetailsScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
                     Text(
-                      formatEgp(laptop.price),
+                      l10n.formatEgp(laptop.price),
                       style: const TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 26,
@@ -174,7 +178,7 @@ class LaptopDetailsScreen extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.only(bottom: 3),
                         child: Text(
-                          formatEgp(laptop.oldPrice!),
+                          l10n.formatEgp(laptop.oldPrice!),
                           style: const TextStyle(
                             fontFamily: AppTheme.fontFamily,
                             fontSize: 11,
@@ -189,7 +193,7 @@ class LaptopDetailsScreen extends StatelessWidget {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 3),
                       child: Text(
-                        '${laptop.stores} متاجر',
+                        l10n.storesCount(laptop.stores.toString()),
                         style: const TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 10,
@@ -243,7 +247,7 @@ class LaptopDetailsScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'مناسب لاستخدام ${useCase.label}',
+                              l10n.suitableForUse(l10n.laptopUseName(useCase)),
                               style: const TextStyle(
                                 fontFamily: AppTheme.fontFamily,
                                 fontSize: 13,
@@ -253,8 +257,7 @@ class LaptopDetailsScreen extends StatelessWidget {
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              'محسوب على الأداء، التوفر المحلي، والقيمة مقابل '
-                              'ميزانيتك.',
+                              l10n.laptopScoringExplanation,
                               style: TextStyle(
                                 fontFamily: AppTheme.fontFamily,
                                 fontSize: 9.5,
@@ -270,8 +273,8 @@ class LaptopDetailsScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 22),
-                const Text(
-                  'المواصفات',
+                Text(
+                  l10n.keySpecifications,
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 17,
@@ -290,39 +293,39 @@ class LaptopDetailsScreen extends StatelessWidget {
                   children: [
                     _SpecTile(
                       icon: Icons.memory_rounded,
-                      label: 'المعالج',
+                      label: l10n.specCpu,
                       value: laptop.processor,
                     ),
                     _SpecTile(
                       icon: Icons.videogame_asset_rounded,
-                      label: 'كارت الشاشة',
+                      label: l10n.specGpu,
                       value: laptop.gpu,
                     ),
                     _SpecTile(
                       icon: Icons.view_module_rounded,
-                      label: 'الرامات',
+                      label: l10n.specRam,
                       value: laptop.ram,
                     ),
                     _SpecTile(
                       icon: Icons.storage_rounded,
-                      label: 'التخزين',
+                      label: l10n.specStorage,
                       value: laptop.storage,
                     ),
                     _SpecTile(
                       icon: Icons.monitor_rounded,
-                      label: 'الشاشة',
+                      label: l10n.specScreen,
                       value: laptop.display,
                     ),
                     _SpecTile(
                       icon: Icons.storefront_rounded,
-                      label: 'المتاجر',
-                      value: '${laptop.stores} متاجر',
+                      label: l10n.store,
+                      value: l10n.storesCount(laptop.stores.toString()),
                     ),
                   ],
                 ),
                 const SizedBox(height: 22),
-                const Text(
-                  'ليه الاختيار ده؟',
+                Text(
+                  l10n.whyThisLaptop,
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 17,
@@ -382,8 +385,8 @@ class LaptopDetailsScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 22),
-                const Text(
-                  'أداء الاستخدامات',
+                Text(
+                  l10n.useCasePerformance,
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 17,
@@ -403,7 +406,7 @@ class LaptopDetailsScreen extends StatelessWidget {
                     children: [
                       for (final entry in LaptopUseCase.values) ...[
                         _ScoreRow(
-                          label: entry.label,
+                          label: l10n.laptopUseName(entry),
                           score: laptop.useCaseScores[entry] ?? 0,
                           highlighted: entry == useCase,
                         ),
@@ -424,8 +427,7 @@ class LaptopDetailsScreen extends StatelessWidget {
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(
-                        'نسبة التطابق مبنية على المواصفات والاستخدام، وليست ضماناً نهائياً. '
-                        'راجع المتجر قبل الشراء.',
+                        l10n.laptopMatchDisclaimer,
                         style: TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 9.5,
@@ -469,7 +471,7 @@ class LaptopDetailsScreen extends StatelessWidget {
                     child: InkWell(
                       onTap: () => AppSnack.show(
                         context,
-                        'تمت إضافة ${laptop.name} للمفضلة',
+                        l10n.addedLaptopToFavorites(laptop.name),
                         icon: Icons.favorite_rounded,
                       ),
                       borderRadius: BorderRadius.circular(16),
@@ -484,7 +486,7 @@ class LaptopDetailsScreen extends StatelessWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: LimeButton(
-                    label: 'أضف للمقارنة',
+                    label: l10n.addToComparison,
                     icon: Icons.compare_arrows_rounded,
                     expand: true,
                     onPressed: () =>

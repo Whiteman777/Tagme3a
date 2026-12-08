@@ -4,14 +4,18 @@ import '../../../../core/domain/entities/product_category.dart';
 import '../../../../core/presentation/category_icons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../l10n/app_localizations_extensions.dart';
 
 class HomeCategoryRow extends StatelessWidget {
   const HomeCategoryRow({
     super.key,
+    required this.controller,
     required this.onCategorySelected,
     required this.onAllTap,
   });
 
+  final ScrollController controller;
   final ValueChanged<ProductCategory> onCategorySelected;
   final VoidCallback onAllTap;
 
@@ -30,6 +34,8 @@ class HomeCategoryRow extends StatelessWidget {
     return SizedBox(
       height: 92,
       child: ListView.separated(
+        key: const ValueKey('home-categories-scroll'),
+        controller: controller,
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 20),
         itemCount: _categories.length + 1,
@@ -57,6 +63,7 @@ class _CategoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return SizedBox(
       width: 76,
       child: Material(
@@ -88,7 +95,7 @@ class _CategoryCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 7),
                 Text(
-                  category.label,
+                  l10n.categoryName(category),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
@@ -114,6 +121,7 @@ class _AllCategoryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return SizedBox(
       width: 76,
       child: Material(
@@ -122,13 +130,13 @@ class _AllCategoryCard extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(20),
-          child: const Column(
+          child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(Icons.grid_view_rounded, size: 23, color: AppColors.accent),
               SizedBox(height: 8),
               Text(
-                'كل الأقسام',
+                l10n.all,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(

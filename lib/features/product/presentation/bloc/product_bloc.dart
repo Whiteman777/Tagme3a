@@ -26,7 +26,7 @@ class ProductBloc extends Bloc<ProductEvent, ProductState> {
       emit(
         const ProductState(
           status: LoadStatus.failure,
-          errorMessage: 'تعذر تحميل تفاصيل المنتج.',
+          errorMessage: 'productLoadFailed',
         ),
       );
     }

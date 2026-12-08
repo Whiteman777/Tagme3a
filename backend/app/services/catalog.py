@@ -42,6 +42,14 @@ class CatalogService:
                 func.max(Offer.last_seen_at).label("last_seen_at"),
             )
             .where(Offer.in_stock.is_(True))
+            .join(Merchant, Merchant.id == Offer.merchant_id)
+            .join(Product, Product.id == Offer.product_id)
+            .where(
+                or_(
+                    Merchant.key != "2b",
+                    Product.category == ProductCategory.LAPTOP,
+                )
+            )
             .group_by(Offer.product_id)
             .subquery()
         )
@@ -150,7 +158,14 @@ class CatalogService:
                 Product.id.in_(
                     select(Offer.product_id)
                     .join(Merchant, Merchant.id == Offer.merchant_id)
-                    .where(Merchant.key == merchant_key)
+                    .join(Product, Product.id == Offer.product_id)
+                    .where(
+                        Merchant.key == merchant_key,
+                        or_(
+                            Merchant.key != "2b",
+                            Product.category == ProductCategory.LAPTOP,
+                        ),
+                    )
                 )
             )
         if in_stock is not None:
@@ -240,21 +255,29 @@ class CatalogService:
         if product is None:
             return None
 
-        best, ranked = rank_offers(list(product.offers))
+        offers = [
+            offer
+            for offer in product.offers
+            if not (
+                getattr(getattr(offer, "merchant", None), "key", None) == "2b"
+                and product.category != ProductCategory.LAPTOP
+            )
+        ]
+        best, ranked = rank_offers(offers, product_category=product.category)
         price_rows = await db.execute(
             select(PriceHistory)
-            .where(PriceHistory.offer_id.in_([o.id for o in product.offers]))
+            .where(PriceHistory.offer_id.in_([o.id for o in offers]))
             .order_by(PriceHistory.captured_at.desc())
             .limit(50)
         )
         history = list(price_rows.scalars().all())
 
-        in_stock_prices = [o.price_egp for o in product.offers if o.in_stock]
+        in_stock_prices = [o.price_egp for o in offers if o.in_stock]
         item = self._to_item(
             product,
             best.price_egp if best else None,
             len(in_stock_prices),
-            latest_verification(list(product.offers)),
+            latest_verification(offers),
             max(in_stock_prices) if in_stock_prices else None,
         )
         detail = ProductDetail.model_validate(item)
@@ -280,7 +303,15 @@ class CatalogService:
         result = await db.execute(
             select(PriceHistory)
             .join(Offer, Offer.id == PriceHistory.offer_id)
+            .join(Merchant, Merchant.id == Offer.merchant_id)
+            .join(Product, Product.id == Offer.product_id)
             .where(Offer.product_id == product_id)
+            .where(
+                or_(
+                    Merchant.key != "2b",
+                    Product.category == ProductCategory.LAPTOP,
+                )
+            )
             .order_by(PriceHistory.captured_at.desc())
             .limit(limit)
         )

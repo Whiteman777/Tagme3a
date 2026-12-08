@@ -1,26 +1,37 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../../core/presentation/widgets/brand_wordmark.dart';
 import '../../../../core/presentation/widgets/app_buttons.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/app_localizations.dart';
 
 class HomeHeader extends StatelessWidget {
   const HomeHeader({
     super.key,
     required this.onSearchTap,
     required this.onAlertsTap,
+    required this.onRefreshTap,
     required this.onProfileTap,
     required this.onFilterTap,
+    this.isRefreshing = false,
   });
 
   final VoidCallback onSearchTap;
   final VoidCallback onAlertsTap;
+  final VoidCallback onRefreshTap;
   final VoidCallback onProfileTap;
   final VoidCallback onFilterTap;
+  final bool isRefreshing;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final photoUrl = context.select(
+      (AuthBloc bloc) => bloc.state.user?.photoUrl,
+    );
     return Container(
       color: AppColors.surface,
       child: SafeArea(
@@ -34,19 +45,24 @@ class HomeHeader extends StatelessWidget {
                   const BrandWordmark(size: 25),
                   const Spacer(),
                   CircleIconButton(
-                    icon: Icons.search_rounded,
-                    onTap: onSearchTap,
-                    tooltip: 'البحث',
+                    icon: Icons.refresh_rounded,
+                    size: 36,
+                    iconSize: 18,
+                    onTap: onRefreshTap,
+                    isLoading: isRefreshing,
+                    tooltip: l10n.refresh,
                   ),
                   const SizedBox(width: 8),
                   CircleIconButton(
                     icon: Icons.notifications_none_rounded,
+                    size: 36,
+                    iconSize: 18,
                     onTap: onAlertsTap,
                     badge: '3',
-                    tooltip: 'التنبيهات',
+                    tooltip: l10n.alerts,
                   ),
                   const SizedBox(width: 8),
-                  _ProfileAvatar(onTap: onProfileTap),
+                  _ProfileAvatar(photoUrl: photoUrl, onTap: onProfileTap),
                 ],
               ),
               const SizedBox(height: 14),
@@ -70,7 +86,7 @@ class HomeHeader extends StatelessWidget {
                       const SizedBox(width: 9),
                       Expanded(
                         child: Text(
-                          'ابحث عن معالج، كارت شاشة، لابتوب أو متجر',
+                          l10n.searchPartsPrompt,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
@@ -104,8 +120,9 @@ class HomeHeader extends StatelessWidget {
 }
 
 class _ProfileAvatar extends StatelessWidget {
-  const _ProfileAvatar({required this.onTap});
+  const _ProfileAvatar({required this.photoUrl, required this.onTap});
 
+  final String? photoUrl;
   final VoidCallback onTap;
 
   @override
@@ -134,11 +151,26 @@ class _ProfileAvatar extends StatelessWidget {
                 ),
               ],
             ),
-            child: const Icon(
-              Icons.person_rounded,
-              size: 22,
-              color: Colors.white,
-            ),
+            child: photoUrl == null || photoUrl!.trim().isEmpty
+                ? const Icon(
+                    Icons.person_rounded,
+                    size: 22,
+                    color: Colors.white,
+                  )
+                : ClipOval(
+                    child: Image.network(
+                      photoUrl!,
+                      key: ValueKey(photoUrl),
+                      width: 42,
+                      height: 42,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => const Icon(
+                        Icons.person_rounded,
+                        size: 22,
+                        color: Colors.white,
+                      ),
+                    ),
+                  ),
           ),
           PositionedDirectional(
             bottom: 0,

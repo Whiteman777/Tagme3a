@@ -14,6 +14,7 @@ Map<String, dynamic> _row({
   required String category,
   required int price,
   required int stores,
+  String? imageUrl,
   Map<String, Object?> specs = const {},
 }) => {
   'slug': slug,
@@ -23,6 +24,7 @@ Map<String, dynamic> _row({
   'lowest_price_egp': '$price.00',
   'merchant_count': stores,
   'in_stock': true,
+  if (imageUrl != null) 'image_url': imageUrl,
   'specs': specs,
 };
 
@@ -41,6 +43,7 @@ StoreApiClient _client({bool fail = false}) {
               category: 'cpu',
               price: 8300,
               stores: 4,
+              imageUrl: 'https://images.example.test/ryzen-5.jpg',
               specs: {'socket': 'AM5', 'tdp': 65},
             ),
             _row(
@@ -48,6 +51,7 @@ StoreApiClient _client({bool fail = false}) {
               category: 'cpu',
               price: 18500,
               stores: 2,
+              imageUrl: 'https://images.example.test/ryzen-7.jpg',
               specs: {'socket': 'AM5', 'tdp': 120},
             ),
             _row(
@@ -62,7 +66,11 @@ StoreApiClient _client({bool fail = false}) {
               category: 'gpu',
               price: 34000,
               stores: 4,
-              specs: {'vram': '12GB', 'tdp': 220},
+              specs: {
+                'vram': '12GB',
+                'tdp_reference_w': '220',
+                'minimum_psu_w': '650',
+              },
             ),
             _row(
               slug: 'ddr5-16g',
@@ -70,6 +78,13 @@ StoreApiClient _client({bool fail = false}) {
               price: 2600,
               stores: 5,
               specs: {'type': 'DDR5', 'capacity_gb': 16},
+            ),
+            _row(
+              slug: 'ddr5-8g',
+              category: 'ram',
+              price: 1400,
+              stores: 2,
+              specs: {'type': 'DDR5', 'capacity_gb': 8},
             ),
             _row(
               slug: 'psu-750',
@@ -87,7 +102,7 @@ StoreApiClient _client({bool fail = false}) {
             ),
             _row(slug: 'legion-5', category: 'laptop', price: 60000, stores: 3),
           ],
-          'total': 8,
+          'total': 9,
           'page': 1,
           'page_size': 100,
         }),
@@ -110,14 +125,31 @@ void main() {
         'ryzen-7-7800x3d',
       ]);
       expect(options[ComponentSlot.cpu]!.first.price, 8300);
+      expect(
+        options[ComponentSlot.cpu]!.first.imageUrl,
+        'https://images.example.test/ryzen-5.jpg',
+      );
+      expect(options[ComponentSlot.cpu]!.first.specs, {
+        'socket': 'AM5',
+        'tdp': '65 W',
+      });
+      expect(
+        options[ComponentSlot.cpu]!.last.imageUrl,
+        'https://images.example.test/ryzen-7.jpg',
+      );
       expect(options[ComponentSlot.cpu]!.first.powerDraw, 65);
       expect(options[ComponentSlot.cpu]!.first.recommended, isTrue);
       expect(options[ComponentSlot.cpu]!.last.powerDraw, 120);
 
       expect(options[ComponentSlot.gpu]!.single.powerDraw, 220);
+      expect(options[ComponentSlot.gpu]!.single.minimumPsuW, 650);
       expect(options[ComponentSlot.psu]!.single.wattage, 750);
       expect(options[ComponentSlot.psu]!.single.powerDraw, 0);
-      expect(options[ComponentSlot.ram]!.single.specLine, contains('DDR5'));
+      expect(options[ComponentSlot.ram], hasLength(2));
+      final eightGbRam = options[ComponentSlot.ram]!.singleWhere(
+        (part) => part.id == 'ddr5-8g',
+      );
+      expect(eightGbRam.specs['capacity_gb'], '8 GB');
 
       expect(options[ComponentSlot.pcCase], isEmpty);
       expect(options[ComponentSlot.cooler], isEmpty);
@@ -133,29 +165,33 @@ void main() {
       expect(ids, contains('980-1tb'));
     });
 
-    test('builds a starting build from the recommended parts', () async {
-      final build = await BuilderApiDataSource(_client()).fetchInitialBuild();
+    test(
+      'starts empty instead of combining incompatible recommendations',
+      () async {
+        final build = await BuilderApiDataSource(_client()).fetchInitialBuild();
 
-      expect(build.parts[ComponentSlot.cpu]?.id, 'ryzen-5-7600');
-      expect(build.parts[ComponentSlot.gpu]?.id, 'rtx-4070-super');
-      expect(build.parts[ComponentSlot.psu]?.wattage, 750);
-      expect(build.parts, isNot(contains(ComponentSlot.pcCase)));
-    });
+        expect(build.parts, isEmpty);
+        expect(build.warnings, isEmpty);
+      },
+    );
   });
 
   group('BuilderRepositoryImpl', () {
-    test('falls back to the bundled build when the API fails', () async {
-      final repository = BuilderRepositoryImpl(
-        BuilderApiDataSource(_client(fail: true)),
-        fallback: BuilderMockDataSource(),
-      );
+    test(
+      'uses the bundled options when the API fails without preselecting parts',
+      () async {
+        final repository = BuilderRepositoryImpl(
+          BuilderApiDataSource(_client(fail: true)),
+          fallback: BuilderMockDataSource(),
+        );
 
-      final build = await repository.getInitialBuild();
-      final options = await repository.getOptions();
+        final build = await repository.getInitialBuild();
+        final options = await repository.getOptions();
 
-      expect(build.parts[ComponentSlot.cpu]?.id, 'cpu-i7-14700k');
-      expect(options[ComponentSlot.gpu], isNotEmpty);
-    });
+        expect(build.parts, isEmpty);
+        expect(options[ComponentSlot.gpu], isNotEmpty);
+      },
+    );
 
     test('returns live options untouched when the API answers', () async {
       final repository = BuilderRepositoryImpl(
@@ -177,5 +213,6 @@ void main() {
       ComponentSlot.pcCase,
     );
     expect(componentSlotForCategory(ProductCategory.laptop), isNull);
+    expect(componentSlotForCategory(ProductCategory.prebuilt), isNull);
   });
 }

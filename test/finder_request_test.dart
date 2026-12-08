@@ -86,5 +86,20 @@ void main() {
       expect(request.ramGb, 32);
       expect(request.storageGb, 1024);
     });
+
+    test('maps Arabic graphics and screen preferences to backend values', () {
+      const request = FinderRequest(gpu: 'رسوميات مدمجة', screen: '13–14 بوصة');
+
+      expect(request.gpuPreferenceWireValue, 'integrated');
+      expect(request.screenSizeWireValue, '13-14');
+    });
+
+    test('priority wire value follows the selected priority', () {
+      const request = FinderRequest(
+        priority: FinderPriority.maximumPerformance,
+      );
+
+      expect(request.priorityWireValue, 'maximum_performance');
+    });
   });
 }

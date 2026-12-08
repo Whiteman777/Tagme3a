@@ -7,7 +7,8 @@ enum ProductCategory {
   psu(id: 'psu', label: 'مزودات الطاقة'),
   cooler(id: 'cooler', label: 'التبريد'),
   pcCase(id: 'case', label: 'الصناديق'),
-  laptop(id: 'laptop', label: 'اللابتوبات');
+  laptop(id: 'laptop', label: 'اللابتوبات'),
+  prebuilt(id: 'prebuilt', label: 'أجهزة كمبيوتر جاهزة');
 
   const ProductCategory({required this.id, required this.label});
 

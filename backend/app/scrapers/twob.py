@@ -15,6 +15,7 @@ from app.scrapers.base import (
     BaseScraper,
     ScrapedListing,
     Selectors,
+    image_url_from_card,
     is_in_stock,
     parse_cards,
     parse_price_egp,
@@ -26,6 +27,7 @@ class TwoBScraper(BaseScraper):
     key = "2b"
     base_url = "https://2b.com.eg"
     listings_url = f"{base_url}/en/computers/component.html"
+    web_bot_auth = True
     min_price_egp = Decimal("100")
     user_agents = ("Tagme3aPriceBot/1.0 (+https://github.com/Whiteman777/Tagme3a)",)
 
@@ -44,7 +46,16 @@ class TwoBScraper(BaseScraper):
         ),
         "psu": ("/en/electronics/power/power-supply.html",),
         "gaming": ("/en/gaming.html",),
-        "laptop": ("/en/computers/laptops.html",),
+        "laptop": (
+            "/en/computers/laptops.html",
+            "/en/computers/laptops/student.html",
+            "/en/computers/laptops/professional.html",
+            "/en/computers/laptops/gaming-laptop.html",
+            "/en/computers/laptops/business.html",
+            "/en/computers/laptops/macbook.html",
+            "/en/offers/nvidia-laptops.html",
+        ),
+        "prebuilt": ("/en/computers/desktops-all-in-ones.html",),
     }
     max_pages: int = 6
 
@@ -60,8 +71,9 @@ class TwoBScraper(BaseScraper):
 
     def category_seeds(self) -> dict[str, tuple[str, ...]]:
         return {
-            category: tuple(f"{self.base_url}{path}" for path in paths)
-            for category, paths in self.category_paths.items()
+            "laptop": tuple(
+                f"{self.base_url}{path}" for path in self.category_paths["laptop"]
+            )
         }
 
     def listing_urls(self) -> list[str]:
@@ -149,6 +161,7 @@ class TwoBScraper(BaseScraper):
                     in_stock=is_in_stock(stock_text),
                     brand=brand,
                     model=model,
+                    image_url=image_url_from_card(card, page_url=page_url),
                     raw=raw,
                 )
             )

@@ -100,6 +100,15 @@ PRODUCTS = [
         {"socket": "LGA1700", "memory": "DDR5", "form_factor": "ATX"},
     ),
     (
+        "ddr5-8g-5600",
+        ProductCategory.RAM,
+        "Kingston",
+        "FURY Beast 8GB 5600",
+        "Kingston FURY Beast 8GB DDR5 5600",
+        "كينغستون فيوري بيست 8 جيجا DDR5",
+        {"type": "DDR5", "capacity_gb": 8, "speed": 5600},
+    ),
+    (
         "ddr5-16g-6000",
         ProductCategory.RAM,
         "Corsair",
@@ -237,6 +246,7 @@ BASE_PRICES = {
     "rx-7800-xt": 26900,
     "b650m-k": 6100,
     "z790-a": 10500,
+    "ddr5-8g-5600": 1400,
     "ddr5-16g-6000": 2600,
     "ddr5-32g-6000": 4900,
     "psu-750w-gold": 4300,
@@ -303,6 +313,8 @@ async def seed(db: AsyncSession) -> None:
 
         base = Decimal(str(BASE_PRICES[slug]))
         for mkey, multiplier in MARKET_MULTIPLIERS:
+            if mkey == "2b" and product.category != ProductCategory.LAPTOP:
+                continue
             offer = await db.scalar(
                 select(Offer).where(
                     Offer.product_id == product.id,

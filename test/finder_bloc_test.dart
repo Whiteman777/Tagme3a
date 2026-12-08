@@ -104,7 +104,7 @@ void main() {
         (s) => s.status == FinderStatus.failure,
       );
 
-      expect(failure.errorMessage, contains('نوع الجهاز'));
+      expect(failure.errorMessage, 'finderChooseDevice');
       expect(repository.lastRequest, isNull);
     });
 

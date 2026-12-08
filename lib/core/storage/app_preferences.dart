@@ -13,6 +13,10 @@ abstract interface class AppPreferences {
   Future<String?> getBackendBaseUrl();
 
   Future<void> setBackendBaseUrl(String value);
+
+  Future<String?> getLocale();
+
+  Future<void> setLocale(String value);
 }
 
 class SharedPreferencesAppPreferences implements AppPreferences {
@@ -22,6 +26,7 @@ class SharedPreferencesAppPreferences implements AppPreferences {
   static const _onboardingKey = 'onboarding_complete';
   static const _guestKey = 'guest_mode';
   static const _backendBaseUrlKey = 'backend_base_url';
+  static const _localeKey = 'app_locale';
 
   final SharedPreferencesAsync _preferences;
 
@@ -57,6 +62,14 @@ class SharedPreferencesAppPreferences implements AppPreferences {
   Future<void> setBackendBaseUrl(String value) {
     return _preferences.setString(_backendBaseUrlKey, value.trim());
   }
+
+  @override
+  Future<String?> getLocale() async => _preferences.getString(_localeKey);
+
+  @override
+  Future<void> setLocale(String value) {
+    return _preferences.setString(_localeKey, value);
+  }
 }
 
 /// Used by tests and by the mock composition root.
@@ -65,11 +78,13 @@ class InMemoryAppPreferences implements AppPreferences {
     this.onboardingComplete = false,
     this.guest = false,
     this.backendBaseUrl = 'http://10.0.2.2:8000',
+    this.locale = 'en',
   });
 
   bool onboardingComplete;
   bool guest;
   String? backendBaseUrl;
+  String locale;
 
   @override
   Future<bool> isOnboardingComplete() async => onboardingComplete;
@@ -93,5 +108,13 @@ class InMemoryAppPreferences implements AppPreferences {
   @override
   Future<void> setBackendBaseUrl(String value) async {
     backendBaseUrl = value.trim();
+  }
+
+  @override
+  Future<String?> getLocale() async => locale;
+
+  @override
+  Future<void> setLocale(String value) async {
+    locale = value;
   }
 }

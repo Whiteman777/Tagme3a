@@ -8,6 +8,7 @@ import 'package:tagme3a/features/compare/domain/entities/compare_item.dart';
 import 'package:tagme3a/features/compare/presentation/bloc/compare_bloc.dart';
 import 'package:tagme3a/features/compare/presentation/bloc/compare_event.dart';
 import 'package:tagme3a/features/compare/presentation/pages/compare_page.dart';
+import 'package:tagme3a/l10n/app_localizations.dart';
 
 Product _product({
   String id = 'gpu-1',
@@ -210,6 +211,9 @@ void main() {
 
 Widget _wrap(Widget child) {
   return MaterialApp(
+    locale: const Locale('ar', 'EG'),
+    localizationsDelegates: AppLocalizations.localizationsDelegates,
+    supportedLocales: AppLocalizations.supportedLocales,
     home: Directionality(textDirection: TextDirection.rtl, child: child),
   );
 }

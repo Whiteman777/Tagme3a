@@ -13,6 +13,8 @@ class FinderComponent extends Equatable {
     this.priceEgp,
     this.merchantKey,
     this.offerUrl,
+    this.imageUrl,
+    this.specs = const {},
   });
 
   /// Backend category key (cpu, gpu, motherboard, ram, psu, case, cooler,
@@ -25,6 +27,8 @@ class FinderComponent extends Equatable {
   final int? priceEgp;
   final String? merchantKey;
   final String? offerUrl;
+  final String? imageUrl;
+  final Map<String, String> specs;
 
   String get slotLabel => switch (slot) {
     'cpu' => 'المعالج',
@@ -48,6 +52,8 @@ class FinderComponent extends Equatable {
     priceEgp,
     merchantKey,
     offerUrl,
+    imageUrl,
+    specs,
   ];
 }
 
@@ -63,6 +69,8 @@ class FinderBuild extends Equatable {
     this.score,
     this.issues = const [],
     this.overBudgetBy = 0,
+    this.caseAlternatives = const [],
+    this.gpuAlternatives = const [],
   });
 
   final List<FinderComponent> components;
@@ -74,10 +82,34 @@ class FinderBuild extends Equatable {
   final double? score;
   final List<String> issues;
   final int overBudgetBy;
+  final List<FinderComponent> caseAlternatives;
+  final List<FinderBuild> gpuAlternatives;
 
   bool get isOverBudget => overBudgetBy > 0;
 
   int get compatibilityPercent => compatible ? 100 : 72;
+
+  FinderBuild copyWith({
+    List<FinderComponent>? components,
+    int? totalEgp,
+    int? overBudgetBy,
+    List<FinderComponent>? caseAlternatives,
+    List<FinderBuild>? gpuAlternatives,
+  }) {
+    return FinderBuild(
+      components: components ?? this.components,
+      totalEgp: totalEgp ?? this.totalEgp,
+      compatible: compatible,
+      complete: complete,
+      estimatedLoadW: estimatedLoadW,
+      recommendedPsuW: recommendedPsuW,
+      score: score,
+      issues: issues,
+      overBudgetBy: overBudgetBy ?? this.overBudgetBy,
+      caseAlternatives: caseAlternatives ?? this.caseAlternatives,
+      gpuAlternatives: gpuAlternatives ?? this.gpuAlternatives,
+    );
+  }
 
   @override
   List<Object?> get props => [
@@ -90,6 +122,8 @@ class FinderBuild extends Equatable {
     score,
     issues,
     overBudgetBy,
+    caseAlternatives,
+    gpuAlternatives,
   ];
 }
 
@@ -147,6 +181,9 @@ class FinderResult extends Equatable {
     this.laptops = const [],
     this.fromBackend = false,
     this.notice,
+    this.lowerBudgetEgp,
+    this.upperBudgetEgp,
+    this.minimumBudgetEgp,
   });
 
   final FinderRequest request;
@@ -154,6 +191,9 @@ class FinderResult extends Equatable {
   final List<FinderLaptop> laptops;
   final bool fromBackend;
   final String? notice;
+  final int? lowerBudgetEgp;
+  final int? upperBudgetEgp;
+  final int? minimumBudgetEgp;
 
   bool get isEmpty => builds.isEmpty && laptops.isEmpty;
 
@@ -164,9 +204,21 @@ class FinderResult extends Equatable {
       laptops: laptops,
       fromBackend: fromBackend,
       notice: notice ?? this.notice,
+      lowerBudgetEgp: lowerBudgetEgp,
+      upperBudgetEgp: upperBudgetEgp,
+      minimumBudgetEgp: minimumBudgetEgp,
     );
   }
 
   @override
-  List<Object?> get props => [request, builds, laptops, fromBackend, notice];
+  List<Object?> get props => [
+    request,
+    builds,
+    laptops,
+    fromBackend,
+    notice,
+    lowerBudgetEgp,
+    upperBudgetEgp,
+    minimumBudgetEgp,
+  ];
 }

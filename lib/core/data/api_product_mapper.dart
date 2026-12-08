@@ -1,3 +1,5 @@
+import 'package:intl/intl.dart' as intl;
+
 import '../domain/entities/product.dart';
 import '../domain/entities/product_category.dart';
 import '../domain/entities/spec_label.dart';
@@ -5,9 +7,8 @@ import '../domain/entities/spec_label.dart';
 /// Maps FastAPI catalog payloads (`/api/v1/products`) onto the app's [Product]
 /// entity.
 ///
-/// Rows the app cannot represent yet (for example the `prebuilt` or
-/// `peripheral` backend categories) return `null` and are skipped by the
-/// caller instead of being mislabelled.
+/// Rows the app cannot represent yet (for example `peripheral` products)
+/// return `null` and are skipped instead of being mislabelled.
 Product? productFromListItem(Map<String, dynamic> json) {
   final slug = _text(json['slug']);
   if (slug == null || slug.isEmpty) return null;
@@ -15,7 +16,7 @@ Product? productFromListItem(Map<String, dynamic> json) {
   final category = productCategoryFromWire(json['category']);
   if (category == null) return null;
 
-  final name = _preferredName(json);
+  final name = _localizedName(json);
   if (name == null) return null;
 
   final brand = _text(json['brand']) ?? '—';
@@ -34,16 +35,16 @@ Product? productFromListItem(Map<String, dynamic> json) {
   final tagline = specs.isNotEmpty
       ? specs.take(3).map((entry) => entry.value).join(' • ')
       : merchantCount > 0
-      ? 'مقارنة أسعار من $merchantCount متاجر · ${category.label}'
-      : category.label;
+      ? 'priceCoverage|${category.id}|$merchantCount'
+      : 'category|${category.id}';
 
   final description =
       _text(json['description']) ??
-      '$name من $brand'
-          '${merchantCount > 0 ? ' متوفر لدى $merchantCount متاجر مصرية مع أسعار محدثة.' : '.'}';
+      'productDescription|$name|$brand|$merchantCount';
 
   return Product(
     id: slug,
+    backendId: _int(json['id']),
     name: name,
     brand: brand,
     category: category,
@@ -57,9 +58,9 @@ Product? productFromListItem(Map<String, dynamic> json) {
     reviews: 0,
     stores: merchantCount,
     badges: [
-      if (inStock) 'متوفر محلياً',
-      if (!isStale) 'سعر موثّق',
-      if (merchantCount >= 3) 'أفضل تغطية',
+      if (inStock) 'productBadgeInStock',
+      if (!isStale) 'productBadgeVerifiedPrice',
+      if (merchantCount >= 3) 'productBadgeBestCoverage',
     ],
     highlights: highlights,
     specs: specValues,
@@ -113,6 +114,7 @@ Product? productFromDetail(Map<String, dynamic> json) {
 
   return Product(
     id: base.id,
+    backendId: base.backendId,
     name: base.name,
     brand: base.brand,
     category: base.category,
@@ -154,6 +156,7 @@ ProductCategory? productCategoryFromWire(Object? value) {
     'cooler' => ProductCategory.cooler,
     'case' => ProductCategory.pcCase,
     'laptop' => ProductCategory.laptop,
+    'prebuilt' => ProductCategory.prebuilt,
     _ => null,
   };
 }
@@ -161,8 +164,7 @@ ProductCategory? productCategoryFromWire(Object? value) {
 MerchantOffer? _offer(Map<String, dynamic> json, int? bestOfferId) {
   final merchant = json['merchant'];
   final merchantJson = merchant is Map<String, dynamic> ? merchant : null;
-  final name =
-      _text(merchantJson?['name_ar']) ?? _text(merchantJson?['name']) ?? 'متجر';
+  final name = _localizedName(merchantJson) ?? 'unknownMerchant';
   final price = _int(json['price_egp']);
   if (price == null) return null;
   final url = _text(json['url']);
@@ -172,6 +174,7 @@ MerchantOffer? _offer(Map<String, dynamic> json, int? bestOfferId) {
     inStock: json['in_stock'] == true,
     lastSeen: _relativeTime(_date(json['last_seen_at'])),
     url: url == null || url.isEmpty ? null : url,
+    merchantKey: _text(merchantJson?['key']),
     isBest: bestOfferId != null && _int(json['id']) == bestOfferId,
   );
 }
@@ -181,12 +184,12 @@ int? _bestOfferId(Object? value) {
   return _int(value['id']);
 }
 
-String? _preferredName(Map<String, dynamic> json) {
-  final arabic = _text(json['name_ar']);
-  if (arabic != null && arabic.isNotEmpty) return arabic;
-  final name = _text(json['name']);
-  if (name != null && name.isNotEmpty) return name;
-  return null;
+String? _localizedName(Map<String, dynamic>? json) {
+  if (json == null) return null;
+  final isArabic = (intl.Intl.defaultLocale ?? 'en').startsWith('ar');
+  final preferredKey = isArabic ? 'name_ar' : 'name';
+  final fallbackKey = isArabic ? 'name' : 'name_ar';
+  return _text(json[preferredKey]) ?? _text(json[fallbackKey]);
 }
 
 class _SpecEntry {
@@ -200,6 +203,7 @@ List<_SpecEntry> _specs(Object? value) {
   if (value is! Map<String, dynamic>) return const [];
   final entries = <_SpecEntry>[];
   for (final entry in value.entries) {
+    if (entry.key == 'power_reference_source') continue;
     final formatted = _formatSpec(entry.key, entry.value);
     if (formatted == null || formatted.isEmpty) continue;
     entries.add(_SpecEntry(productSpecLabel(entry.key), formatted));
@@ -213,6 +217,7 @@ Map<String, String> _specValues(Object? value) {
   if (value is! Map<String, dynamic>) return const {};
   final values = <String, String>{};
   for (final entry in value.entries) {
+    if (entry.key == 'power_reference_source') continue;
     final formatted = _formatSpec(entry.key, entry.value);
     if (formatted == null || formatted.isEmpty) continue;
     values[entry.key] = formatted;
@@ -226,15 +231,19 @@ String? _formatSpec(String key, Object? value) {
     final parts = value.map(_text).whereType<String>().toList();
     return parts.isEmpty ? null : parts.join('، ');
   }
-  if (value is bool) return value ? 'نعم' : 'لا';
+  if (value is bool) return value ? 'specYes' : 'specNo';
   final text = _text(value);
   if (text == null || text.isEmpty) return null;
   return switch (key) {
     'capacity_gb' || 'ram_gb' || 'storage_gb' => '$text GB',
-    'weight_kg' => '$text كجم',
+    'weight_kg' => '$text kg',
     'battery_wh' => '$text Wh',
-    'length_mm' || 'height_mm' || 'max_gpu_mm' || 'max_cooler_mm' => '$text مم',
-    'wattage' || 'tdp' || 'tdp_rating' => '$text واط',
+    'length_mm' || 'height_mm' || 'max_gpu_mm' || 'max_cooler_mm' => '$text mm',
+    'wattage' ||
+    'tdp' ||
+    'tdp_rating' ||
+    'tdp_reference_w' ||
+    'minimum_psu_w' => '$text W',
     'speed' => '$text MT/s',
     _ => text,
   };

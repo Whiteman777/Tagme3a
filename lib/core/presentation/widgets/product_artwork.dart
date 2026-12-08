@@ -84,15 +84,31 @@ class PartArtwork extends StatelessWidget {
     super.key,
     required this.imageAsset,
     required this.fallbackIcon,
+    this.imageUrl,
     this.size = 54,
   });
 
   final String? imageAsset;
+  final String? imageUrl;
   final IconData fallbackIcon;
   final double size;
 
   @override
   Widget build(BuildContext context) {
+    final fallback = imageAsset == null
+        ? Icon(fallbackIcon, color: AppColors.primary, size: size * 0.45)
+        : Padding(
+            padding: const EdgeInsets.all(5),
+            child: Image.asset(
+              imageAsset!,
+              fit: BoxFit.contain,
+              errorBuilder: (context, error, stackTrace) => Icon(
+                fallbackIcon,
+                color: AppColors.primary,
+                size: size * 0.45,
+              ),
+            ),
+          );
     return Container(
       width: size,
       height: size,
@@ -102,20 +118,16 @@ class PartArtwork extends StatelessWidget {
         border: Border.all(color: AppColors.line),
       ),
       clipBehavior: Clip.antiAlias,
-      child: imageAsset == null
-          ? Icon(fallbackIcon, color: AppColors.primary, size: size * 0.45)
-          : Padding(
+      child: imageUrl != null
+          ? Padding(
               padding: const EdgeInsets.all(5),
-              child: Image.asset(
-                imageAsset!,
+              child: Image.network(
+                imageUrl!,
                 fit: BoxFit.contain,
-                errorBuilder: (context, error, stackTrace) => Icon(
-                  fallbackIcon,
-                  color: AppColors.primary,
-                  size: size * 0.45,
-                ),
+                errorBuilder: (context, error, stackTrace) => fallback,
               ),
-            ),
+            )
+          : fallback,
     );
   }
 }

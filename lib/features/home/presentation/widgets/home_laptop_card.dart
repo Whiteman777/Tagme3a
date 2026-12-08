@@ -7,6 +7,8 @@ import '../../../../core/presentation/widgets/surface_card.dart';
 import '../../../../core/presentation/widgets/tag_pill.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../l10n/app_localizations_extensions.dart';
 
 class HomeLaptopCard extends StatelessWidget {
   const HomeLaptopCard({super.key, required this.product, required this.onTap});
@@ -16,6 +18,7 @@ class HomeLaptopCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return SizedBox(
       width: 320,
       height: 164,
@@ -29,8 +32,8 @@ class HomeLaptopCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const TagPill(
-                    label: 'ترشيح ذكي',
+                  TagPill(
+                    label: l10n.smartRecommendation,
                     icon: Icons.auto_awesome_rounded,
                     background: AppColors.accentSoft,
                     foreground: AppColors.ink,
@@ -52,7 +55,7 @@ class HomeLaptopCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    product.tagline,
+                    l10n.localizedProductTagline(product.tagline),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -74,7 +77,7 @@ class HomeLaptopCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 3),
                       Text(
-                        '${product.stores} متاجر',
+                        l10n.storesCount(product.stores.toString()),
                         style: const TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 8.5,

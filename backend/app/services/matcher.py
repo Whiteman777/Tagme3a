@@ -312,6 +312,7 @@ def infer_category(text: str | None) -> ProductCategory | None:
         "all in one pc",
         "all in one desktop",
     )
+    peripheral_markers = ("keyboard", "mouse", "monitor", "headset", "webcam", "microphone")
     component_phrases = (
         "desktop ram",
         "desktop memory",
@@ -325,10 +326,10 @@ def infer_category(text: str | None) -> ProductCategory | None:
     )
     if (
         any(marker in value for marker in strong_prebuilt_markers)
+        and any(marker in value for marker in ("pc", "desktop", "computer"))
+        and not any(marker in value for marker in peripheral_markers)
         and not any(phrase in value for phrase in component_phrases)
-        and not any(
-            marker in value for marker in ("processor", "cpu", "motherboard", "cooler")
-        )
+        and not any(marker in value for marker in ("processor", "cpu", "motherboard", "cooler"))
     ):
         return ProductCategory.PREBUILT
     # "Desktop PC/Computer" also appears in component titles, so require a
@@ -350,6 +351,7 @@ def infer_category(text: str | None) -> ProductCategory | None:
                 "graphics card",
             )
         )
+        and not any(marker in value for marker in peripheral_markers)
         and any(
             marker in value
             for marker in (
@@ -366,25 +368,14 @@ def infer_category(text: str | None) -> ProductCategory | None:
         )
     ):
         return ProductCategory.PREBUILT
-    # Bundles contain several components, so they must never be mistaken for a
-    # single GPU/CPU by a word such as "geforce" or "ryzen" later in the title.
-    bundle_markers = ("bundle", "combo", "powered by")
-    component_markers = (
-        "processor",
-        "ryzen",
-        "core i",
-        "motherboard",
-        "geforce",
-        "radeon",
-        "power supply",
-    )
-    component_hits = sum(marker in value for marker in component_markers)
     if (
-        any(marker in value for marker in bundle_markers)
-        and component_hits >= 2
-        and "motherboard" not in value
+        any(marker in value for marker in ("bundle", "combo"))
+        and any(
+            marker in value
+            for marker in ("ryzen", "core i", "motherboard", "geforce", "rtx", "graphics card")
+        )
     ):
-        return ProductCategory.PREBUILT
+        return None
     laptop_markers = (
         "legion",
         "loq",
@@ -404,40 +395,43 @@ def infer_category(text: str | None) -> ProductCategory | None:
         "xps",
         "tuf gaming a",
         "tuf gaming f",
+        "tuf f16",
+        "fx610jh",
         "rog ally",
-        "windows 11",
-        "win11",
-        "15 inch",
-        "16 inch",
-        "15 6 inch",
+        "aspire",
+        "nitro",
+        "alienware",
+        "predator",
+        "aorus",
+        "rog zephyrus",
+        "rog strix g",
+        "rog strix scar",
+    )
+    laptop_cpu_markers = ("ryzen", "core i", "core ultra", "intel core", "celeron", "pentium")
+    laptop_accessory_markers = (
+        "laptop fan",
+        "laptop cooler",
+        "laptop cooling pad",
+        "laptop stand",
+        "laptop bag",
+        "laptop battery",
+        "laptop charger",
+        "laptop adapter",
+        "laptop keyboard",
+        "laptop screen",
     )
     if (
-        "laptop" in value.split()
-        or "notebook" in value.split()
-        or any(marker in value for marker in laptop_markers)
+        not any(marker in value for marker in laptop_accessory_markers)
+        and (
+            "laptop" in value.split()
+            or "notebook" in value.split()
+            or (
+                any(marker in value for marker in laptop_markers)
+                and any(marker in value for marker in laptop_cpu_markers)
+            )
+        )
     ):
         return ProductCategory.LAPTOP
-    if (
-        "graphics card" in value
-        or "geforce" in value
-        or "radeon" in value
-        or re.search(r"\b(?:rtx|rx)\b", value)
-    ):
-        return ProductCategory.GPU
-    if "motherboard" in value or re.search(
-        r"\b(?:b550|b650|b760|b850|x670|x870|z690|z790|z890)\w*\b", value
-    ):
-        return ProductCategory.MOTHERBOARD
-    if any(
-        word in value for word in ("processor", "cpu", "ryzen", "threadripper", "core i")
-    ):
-        return ProductCategory.CPU
-    if "ddr5" in value or "ddr4" in value or "memory" in value:
-        return ProductCategory.RAM
-    if "power supply" in value or re.search(r"\b\d{3,4}w\b", value):
-        return ProductCategory.PSU
-    if "nvme" in value or "ssd" in value or "m 2" in value or "hard drive" in value:
-        return ProductCategory.STORAGE
     case_word = "case" in value.split()
     if (
         ("tower" in value and "cooler" not in value)
@@ -446,9 +440,33 @@ def infer_category(text: str | None) -> ProductCategory | None:
         or (case_word and "fan" not in value.split())
     ):
         return ProductCategory.CASE
+    if re.match(r"^(?:amd\s+)?ryzen\s+[3579]\b|^intel\s+core\s+i[3579]\b", value) and (
+        "cooler" in value
+    ):
+        return ProductCategory.CPU
+    if "cooler" in value and "case" not in value.split() and "chassis" not in value:
+        return ProductCategory.COOLER
+    if (
+        "graphics card" in value
+        or "geforce" in value
+        or re.search(r"\b(?:rtx|rx)\s?\d{3,4}\b", value)
+    ):
+        return ProductCategory.GPU
+    if "motherboard" in value or re.search(
+        r"\b(?:b550|b650|b760|b850|x670|x870|z690|z790|z890)\w*\b", value
+    ):
+        return ProductCategory.MOTHERBOARD
+    if any(word in value for word in ("processor", "cpu", "ryzen", "threadripper", "core i")):
+        return ProductCategory.CPU
+    if "ddr5" in value or "ddr4" in value or "memory" in value:
+        return ProductCategory.RAM
+    if "power supply" in value or re.search(r"\b\d{3,4}w\b", value):
+        return ProductCategory.PSU
+    if "nvme" in value or "ssd" in value or "m 2" in value or "hard drive" in value:
+        return ProductCategory.STORAGE
     if "cooler" in value or "liquid cooling" in value or " aio" in value:
         return ProductCategory.COOLER
-    if any(word in value.split() for word in ("keyboard", "mouse", "monitor", "headset")):
+    if any(word in value.split() for word in peripheral_markers):
         return ProductCategory.PERIPHERAL
     return None
 
@@ -483,8 +501,10 @@ def _similarity(left: str, right: str) -> tuple[Decimal, str]:
         (fuzz.token_sort_ratio(left, right) / 100, "token_sort"),
     ]
     left_tokens, right_tokens = set(left.split()), set(right.split())
-    if left_tokens and right_tokens and (
-        left_tokens.issubset(right_tokens) or right_tokens.issubset(left_tokens)
+    if (
+        left_tokens
+        and right_tokens
+        and (left_tokens.issubset(right_tokens) or right_tokens.issubset(left_tokens))
     ):
         scores.append((0.94, "token_containment"))
     score, reason = max(scores, key=lambda item: item[0])
@@ -513,15 +533,15 @@ def _laptop_hardware_conflicts(product: Product, listing_text: str) -> bool:
     curated_ram = product.specs.get("ram_gb") or product.specs.get("ram")
     curated_ram_match = re.search(r"\d{1,3}", str(curated_ram)) if curated_ram else None
     listing_ram_match = _LAPTOP_RAM_RE.search(listing)
-    listing_ram = next(
-        (value for value in listing_ram_match.groups() if value is not None),
-        None,
-    ) if listing_ram_match else None
-    return bool(
-        curated_ram_match
-        and listing_ram
-        and curated_ram_match.group() != listing_ram
+    listing_ram = (
+        next(
+            (value for value in listing_ram_match.groups() if value is not None),
+            None,
+        )
+        if listing_ram_match
+        else None
     )
+    return bool(curated_ram_match and listing_ram and curated_ram_match.group() != listing_ram)
 
 
 def _gates_pass(
@@ -677,9 +697,7 @@ async def match_listing(
     products = (
         await db.scalars(select(Product).where(Product.is_active.is_(True)).order_by(Product.id))
     ).all()
-    alias_rows = (
-        await db.execute(select(ProductAlias.product_id, ProductAlias.normalized))
-    ).all()
+    alias_rows = (await db.execute(select(ProductAlias.product_id, ProductAlias.normalized))).all()
     aliases: dict[int, list[str]] = defaultdict(list)
     for product_id, alias in alias_rows:
         aliases[product_id].append(alias)

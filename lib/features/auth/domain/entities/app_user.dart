@@ -27,7 +27,10 @@ class AppUser extends Equatable {
       tokenProvider: ({bool forceRefresh = false}) async {
         final token = await user.getIdToken(forceRefresh);
         if (token == null || token.isEmpty) {
-          throw const AuthFailure('missing-token', 'تعذّر الحصول على رمز الدخول.');
+          throw const AuthFailure(
+            'missing-token',
+            'Unable to retrieve an authentication token.',
+          );
         }
         return token;
       },
@@ -56,7 +59,10 @@ class AppUser extends Equatable {
   Future<String> getIdToken({bool forceRefresh = false}) async {
     final provider = _tokenProvider;
     if (provider == null) {
-      throw const AuthFailure('missing-token', 'رمز الدخول غير متاح في هذا الوضع.');
+      throw const AuthFailure(
+        'missing-token',
+        'Authentication tokens are unavailable in this mode.',
+      );
     }
     return provider(forceRefresh: forceRefresh);
   }

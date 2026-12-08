@@ -3,13 +3,16 @@
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
+from types import SimpleNamespace
 
 from httpx import AsyncClient
 from sqlalchemy import select, update
 
 from app.core.db import AsyncSession
 from app.models.catalog import Offer, Product, ProductCategory
-from app.schemas.laptop import LaptopUseCase
+from app.schemas.builder import BuildGpuPreference
+from app.schemas.laptop import LaptopPriority, LaptopScreenSize, LaptopUseCase
+from app.services.pricing import rank_offers
 from app.services.recommender import (
     LaptopCandidate,
     budget_tier,
@@ -74,7 +77,7 @@ def _cpu_first() -> LaptopCandidate:
     )
 
 
-def test_gaming_prefers_graphics_and_engineering_prefers_processor() -> None:
+def test_gaming_requires_discrete_graphics_and_engineering_prefers_processor() -> None:
     candidates = [_cpu_first(), _gpu_first()]
 
     gaming = recommend_laptops_from_candidates(
@@ -83,8 +86,8 @@ def test_gaming_prefers_graphics_and_engineering_prefers_processor() -> None:
         budget_egp=Decimal("60000"),
         limit=2,
     )
-    assert [rec.product_id for rec in gaming.recommendations] == [1, 2]
-    assert gaming.recommendations[0].score > gaming.recommendations[1].score
+    assert [rec.product_id for rec in gaming.recommendations] == [1]
+    assert gaming.insufficient_data == 1
 
     engineering = recommend_laptops_from_candidates(
         candidates,
@@ -135,6 +138,211 @@ def test_budget_filter_and_tiers() -> None:
     assert budget_tier(Decimal("85001")).value == "enthusiast"
 
 
+def test_optional_laptop_preferences_are_strict_and_affect_ranking() -> None:
+    selected = _laptop(
+        31,
+        "40000",
+        cpu="Ryzen 7 8845HS",
+        gpu="Radeon 780M",
+        ram_gb=16,
+        storage_gb=1024,
+        screen="14 FHD 120Hz",
+        weight_kg=1.4,
+        battery_wh=75,
+        local_warranty=True,
+        shipping_available=True,
+    )
+    selected = LaptopCandidate(
+        product=selected.product,
+        price_egp=selected.price_egp,
+        merchant_key="sigma",
+        offer_url="https://sigma.example/laptop",
+    )
+    rejected = _laptop(
+        32,
+        "30000",
+        cpu="Ryzen 5 7530U",
+        gpu="RTX 4050",
+        ram_gb=8,
+        storage_gb=512,
+        screen="15.6 FHD 60Hz",
+        weight_kg=2.2,
+        battery_wh=45,
+    )
+
+    result = recommend_laptops_from_candidates(
+        [selected, rejected],
+        use_case=LaptopUseCase.STUDENT,
+        budget_egp=Decimal("50000"),
+        priority=LaptopPriority.PORTABILITY,
+        ram_gb=16,
+        storage_gb=1024,
+        gpu_preference=BuildGpuPreference.INTEGRATED,
+        screen_size=LaptopScreenSize.THIRTEEN_TO_FOURTEEN,
+        brand="Test",
+        local_warranty=True,
+        pickup_or_shipping=True,
+    )
+
+    assert [item.product_id for item in result.recommendations] == [31]
+
+    storage_512 = recommend_laptops_from_candidates(
+        [selected, rejected],
+        use_case=LaptopUseCase.STUDENT,
+        budget_egp=Decimal("50000"),
+        storage_gb=512,
+    )
+    assert [item.product_id for item in storage_512.recommendations] == [32]
+
+    storage_1024 = recommend_laptops_from_candidates(
+        [selected, rejected],
+        use_case=LaptopUseCase.STUDENT,
+        budget_egp=Decimal("50000"),
+        storage_gb=1024,
+    )
+    assert [item.product_id for item in storage_1024.recommendations] == [31]
+
+    exact_8gb = recommend_laptops_from_candidates(
+        [selected, rejected],
+        use_case=LaptopUseCase.STUDENT,
+        budget_egp=Decimal("50000"),
+        ram_gb=8,
+    )
+    assert [item.product_id for item in exact_8gb.recommendations] == [32]
+
+    too_much_ram = recommend_laptops_from_candidates(
+        [selected, rejected],
+        use_case=LaptopUseCase.STUDENT,
+        budget_egp=Decimal("50000"),
+        ram_gb=64,
+    )
+    assert too_much_ram.recommendations == ()
+
+    wrong_brand = recommend_laptops_from_candidates(
+        [selected],
+        use_case=LaptopUseCase.STUDENT,
+        budget_egp=Decimal("50000"),
+        brand="Other",
+    )
+    assert wrong_brand.recommendations == ()
+
+
+def test_laptop_priority_requires_and_uses_measured_signals() -> None:
+    light = _laptop(
+        71,
+        "30000",
+        cpu="Ryzen 7 8845HS",
+        gpu="Radeon 780M",
+        ram_gb=16,
+        storage_gb=512,
+        screen="14 FHD 120Hz",
+        weight_kg=1.4,
+        battery_wh=48,
+    )
+    heavy = _laptop(
+        72,
+        "30000",
+        cpu="Ryzen 7 8845HS",
+        gpu="Radeon 780M",
+        ram_gb=16,
+        storage_gb=512,
+        screen="14 FHD 120Hz",
+        weight_kg=2.8,
+        battery_wh=100,
+    )
+    missing_weight = _laptop(
+        73,
+        "30000",
+        cpu="Ryzen 7 8845HS",
+        gpu="Radeon 780M",
+        ram_gb=16,
+        storage_gb=512,
+        screen="14 FHD 120Hz",
+        battery_wh=100,
+    )
+    invalid_weight = _laptop(
+        76,
+        "30000",
+        cpu="Ryzen 7 8845HS",
+        gpu="Radeon 780M",
+        ram_gb=16,
+        storage_gb=512,
+        screen="14 FHD 120Hz",
+        weight_kg=78.51,
+        battery_wh=100,
+    )
+    missing_battery = _laptop(
+        74,
+        "30000",
+        cpu="Ryzen 7 8845HS",
+        gpu="Radeon 780M",
+        ram_gb=16,
+        storage_gb=512,
+        screen="14 FHD 120Hz",
+        weight_kg=1.3,
+    )
+
+    portability = recommend_laptops_from_candidates(
+        [heavy, missing_weight, invalid_weight, light],
+        use_case=LaptopUseCase.STUDENT,
+        budget_egp=Decimal("40000"),
+        priority=LaptopPriority.PORTABILITY,
+    )
+    assert [item.product_id for item in portability.recommendations] == [71, 72]
+    assert portability.insufficient_data == 2
+
+    battery = recommend_laptops_from_candidates(
+        [light, missing_battery, heavy],
+        use_case=LaptopUseCase.STUDENT,
+        budget_egp=Decimal("40000"),
+        priority=LaptopPriority.BATTERY_LIFE,
+    )
+    assert [item.product_id for item in battery.recommendations] == [72, 71]
+    assert battery.insufficient_data == 1
+
+    no_gpu_signal = _laptop(
+        77,
+        "30000",
+        cpu="Ryzen 7 8845HS",
+        ram_gb=16,
+        storage_gb=512,
+        screen="14 FHD 120Hz",
+        weight_kg=1.5,
+        battery_wh=75,
+    )
+    maximum_performance = recommend_laptops_from_candidates(
+        [light, no_gpu_signal],
+        use_case=LaptopUseCase.STUDENT,
+        budget_egp=Decimal("40000"),
+        priority=LaptopPriority.MAXIMUM_PERFORMANCE,
+    )
+    assert [item.product_id for item in maximum_performance.recommendations] == [71]
+    assert maximum_performance.insufficient_data == 1
+
+
+def test_screen_preference_does_not_read_cpu_model_as_screen_size() -> None:
+    laptop = _laptop(
+        75,
+        "30000",
+        cpu="Intel Core i5-13420H",
+        gpu="Intel UHD Graphics",
+        ram_gb=16,
+        storage_gb=512,
+        screen="FHD",
+        weight_kg=1.8,
+        battery_wh=60,
+    )
+    laptop.product.name = "Laptop Core i5-13420H"
+
+    result = recommend_laptops_from_candidates(
+        [laptop],
+        use_case=LaptopUseCase.STUDENT,
+        budget_egp=Decimal("40000"),
+        screen_size=LaptopScreenSize.THIRTEEN_TO_FOURTEEN,
+    )
+    assert result.recommendations == ()
+
+
 def test_near_budget_fallback_only_runs_when_nothing_eligible_fits() -> None:
     close = _gpu_first()
     over_budget = recommend_laptops_from_candidates(
@@ -173,6 +381,40 @@ def test_near_budget_fallback_only_runs_when_nothing_eligible_fits() -> None:
         limit=5,
     )
     assert [item.product_id for item in preferred.recommendations] == [3]
+    assert preferred.lower_budget_egp == Decimal("30000")
+    assert preferred.upper_budget_egp == Decimal("50000")
+    assert preferred.minimum_budget_egp == Decimal("30000")
+
+    no_nearby = recommend_laptops_from_candidates(
+        [close],
+        use_case=LaptopUseCase.GAMING,
+        budget_egp=Decimal("40000"),
+    )
+    assert no_nearby.recommendations == ()
+    assert no_nearby.upper_budget_egp == Decimal("50000")
+    assert no_nearby.minimum_budget_egp == Decimal("50000")
+
+
+def test_2b_offer_is_eligible_only_for_laptops() -> None:
+    now = datetime.now(UTC)
+
+    def offer(category: ProductCategory) -> SimpleNamespace:
+        return SimpleNamespace(
+            id=1,
+            price_egp=Decimal("1000"),
+            in_stock=True,
+            url="https://2b.com.eg/product",
+            match_confidence=Decimal("1"),
+            last_seen_at=now,
+            merchant=SimpleNamespace(key="2b"),
+            product=SimpleNamespace(category=category),
+        )
+
+    component_offer = offer(ProductCategory.RAM)
+    laptop_offer = offer(ProductCategory.LAPTOP)
+
+    assert rank_offers([component_offer])[0] is None
+    assert rank_offers([laptop_offer])[0] is laptop_offer
 
 
 def test_sparse_specs_are_excluded_and_partial_specs_warn() -> None:
@@ -252,14 +494,16 @@ async def test_recommend_api_ranks_seeded_laptops(client: AsyncClient, seeded: N
     assert body["budget_tier"] == "premium"
     assert body["scoring_version"] == "laptop-scoring-1"
     assert body["total_candidates"] == 3
-    assert body["insufficient_data"] == 0
+    assert body["insufficient_data"] == 1
     assert body["unpriced_candidates"] == 0
+    assert Decimal(body["lower_budget_egp"]) == Decimal("48900")
+    assert Decimal(body["upper_budget_egp"]) == Decimal("89900")
+    assert Decimal(body["minimum_budget_egp"]) == Decimal("37900")
 
     names = [item["name"] for item in body["recommendations"]]
     assert names == [
         "Lenovo Legion 5 (Ryzen 7 / RTX 4060)",
         "ASUS TUF Gaming A15 (Ryzen 7 / RTX 4050)",
-        "Lenovo IdeaPad Slim 3 (Ryzen 5 / 8GB)",
     ]
     scores = [item["score"] for item in body["recommendations"]]
     assert scores == sorted(scores, reverse=True)
@@ -276,6 +520,22 @@ async def test_recommend_api_ranks_seeded_laptops(client: AsyncClient, seeded: N
     assert wider.status_code == 200
     assert wider.json()["total_candidates"] == 4
     assert wider.json()["recommendations"][0]["slug"] == "laptop-zephyrus-g16"
+
+
+async def test_recommend_api_uses_a_suitable_laptop_near_a_35000_budget(
+    client: AsyncClient, seeded: None
+) -> None:
+    response = await client.get(
+        "/api/v1/laptops/recommend",
+        params={"use_case": "gaming", "budget": "35000"},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+
+    assert [item["slug"] for item in body["recommendations"]] == ["laptop-tuf-a15"]
+    assert Decimal(body["recommendations"][0]["price_egp"]) == Decimal("37900")
+    assert Decimal(body["upper_budget_egp"]) == Decimal("37900")
+    assert Decimal(body["minimum_budget_egp"]) == Decimal("37900")
 
 
 async def test_recommend_api_returns_bounded_near_budget_laptop(
@@ -309,6 +569,8 @@ async def test_recommend_api_returns_bounded_near_budget_laptop(
         "exceeds it by EGP 10,000" in reason
         for reason in body["recommendations"][0]["reasons"]
     )
+    assert Decimal(body["upper_budget_egp"]) == Decimal("110000")
+    assert Decimal(body["minimum_budget_egp"]) == Decimal("110000")
 
 
 async def test_recommend_api_rejects_bad_queries(client: AsyncClient, seeded: None) -> None:

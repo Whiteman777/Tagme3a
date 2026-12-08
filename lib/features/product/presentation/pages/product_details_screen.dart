@@ -13,17 +13,20 @@ import '../../../../core/presentation/widgets/tag_pill.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/currency.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../l10n/app_localizations_extensions.dart';
 import '../../../alerts/presentation/bloc/alerts_bloc.dart';
 import '../../../alerts/presentation/bloc/alerts_event.dart';
-import '../../../builder/presentation/bloc/builder_bloc.dart';
-import '../../../builder/presentation/bloc/builder_event.dart';
+import '../../../alerts/presentation/bloc/alerts_state.dart';
+import '../../../builder/presentation/widgets/add_to_build_sheet.dart';
 import '../../../compare/domain/entities/compare_item.dart';
 import '../../../compare/presentation/bloc/compare_bloc.dart';
 import '../../../compare/presentation/bloc/compare_state.dart';
 import '../../../compare/presentation/compare_actions.dart';
-import '../../../navigation/presentation/cubit/navigation_cubit.dart';
 import '../../../product/domain/repositories/product_repository.dart';
 import '../../../product/domain/usecases/get_product_details.dart';
+import '../../../saved_builds/data/saved_build_repository.dart';
+import '../../../saved_builds/domain/saved_build.dart';
 import '../bloc/product_bloc.dart';
 import '../bloc/product_event.dart';
 import '../bloc/product_state.dart';
@@ -31,9 +34,14 @@ import '../widgets/offers_card.dart';
 import '../widgets/price_history_chart.dart';
 
 class ProductDetailsScreen extends StatelessWidget {
-  const ProductDetailsScreen({super.key, required this.product});
+  const ProductDetailsScreen({
+    super.key,
+    required this.product,
+    this.savedBuildRepository,
+  });
 
   final Product product;
+  final SavedBuildRepository? savedBuildRepository;
 
   @override
   Widget build(BuildContext context) {
@@ -41,112 +49,143 @@ class ProductDetailsScreen extends StatelessWidget {
       create: (context) => ProductBloc(
         getProductDetails: GetProductDetails(context.read<ProductRepository>()),
       )..add(ProductRequested(product.id)),
-      child: _ProductDetailsView(preview: product),
+      child: _ProductDetailsView(
+        preview: product,
+        savedBuildRepository: savedBuildRepository,
+      ),
     );
   }
 }
 
 class _ProductDetailsView extends StatelessWidget {
-  const _ProductDetailsView({required this.preview});
+  const _ProductDetailsView({required this.preview, this.savedBuildRepository});
 
   final Product preview;
+  final SavedBuildRepository? savedBuildRepository;
 
   @override
   Widget build(BuildContext context) {
-    return BlocBuilder<ProductBloc, ProductState>(
-      builder: (context, state) {
-        final product = state.product ?? preview;
-        return Scaffold(
-          backgroundColor: AppColors.background,
-          body: CustomScrollView(
-            slivers: [
-              SliverAppBar(
-                pinned: true,
-                elevation: 0,
-                scrolledUnderElevation: 0.5,
-                backgroundColor: AppColors.surface,
-                surfaceTintColor: AppColors.surface,
-                leadingWidth: 64,
-                leading: Padding(
-                  padding: const EdgeInsetsDirectional.only(start: 16),
-                  child: Center(
-                    child: CircleIconButton(
-                      icon: Icons.arrow_forward_rounded,
-                      tooltip: 'رجوع',
-                      onTap: () => Navigator.of(context).pop(),
-                    ),
-                  ),
-                ),
-                titleSpacing: 6,
-                title: Row(
-                  children: [
-                    Text(
-                      'تفاصيل المنتج',
-                      style: const TextStyle(
-                        fontFamily: AppTheme.fontFamily,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                    if (state.status == LoadStatus.loading) ...[
-                      const SizedBox(width: 8),
-                      const SizedBox(
-                        width: 12,
-                        height: 12,
-                        child: CircularProgressIndicator(strokeWidth: 1.8),
-                      ),
-                    ],
-                  ],
-                ),
-                actions: [
-                  BlocBuilder<CompareBloc, CompareState>(
-                    builder: (context, compareState) {
-                      final selected = compareState.contains(product.id);
-                      return CircleIconButton(
-                        icon: Icons.compare_arrows_rounded,
-                        tooltip: selected
-                            ? 'إزالة من المقارنة'
-                            : 'أضف للمقارنة',
-                        background: selected
-                            ? AppColors.accent
-                            : AppColors.surface,
-                        onTap: () => toggleCompare(
-                          context,
-                          CompareItem.fromProduct(product),
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(width: 8),
-                  CircleIconButton(
-                    icon: Icons.ios_share_rounded,
-                    tooltip: 'مشاركة',
-                    onTap: () => AppSnack.show(
-                      context,
-                      'تم نسخ رابط ${product.name}',
-                      icon: Icons.link_rounded,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  CircleIconButton(
-                    icon: Icons.favorite_border_rounded,
-                    tooltip: 'المفضلة',
-                    onTap: () => AppSnack.show(
-                      context,
-                      'تمت إضافة ${product.name} للمفضلة',
-                      icon: Icons.favorite_rounded,
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                ],
-              ),
-              SliverToBoxAdapter(child: _ProductBody(product: product)),
-            ],
-          ),
-          bottomNavigationBar: _BottomCta(product: product),
+    final l10n = AppLocalizations.of(context)!;
+    return BlocListener<AlertsBloc, AlertsState>(
+      listenWhen: (previous, current) =>
+          previous.actionMessage != current.actionMessage ||
+          previous.errorMessage != current.errorMessage,
+      listener: (context, state) {
+        final rawMessage = state.actionMessage ?? state.errorMessage;
+        final message = rawMessage == null
+            ? null
+            : l10n.localizedAlertsMessage(rawMessage);
+        if (message == null) return;
+        AppSnack.show(
+          context,
+          message,
+          icon: state.errorMessage == null
+              ? Icons.notifications_active_rounded
+              : Icons.error_outline_rounded,
         );
       },
+      child: BlocBuilder<ProductBloc, ProductState>(
+        builder: (context, state) {
+          final product = state.product ?? preview;
+          return Scaffold(
+            backgroundColor: AppColors.background,
+            body: CustomScrollView(
+              slivers: [
+                SliverAppBar(
+                  pinned: true,
+                  elevation: 0,
+                  scrolledUnderElevation: 0.5,
+                  backgroundColor: AppColors.surface,
+                  surfaceTintColor: AppColors.surface,
+                  leadingWidth: 64,
+                  leading: Padding(
+                    padding: const EdgeInsetsDirectional.only(start: 16),
+                    child: Center(
+                      child: CircleIconButton(
+                        icon: Icons.arrow_forward_rounded,
+                        tooltip: l10n.back,
+                        onTap: () => Navigator.of(context).pop(),
+                      ),
+                    ),
+                  ),
+                  titleSpacing: 6,
+                  title: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          l10n.productDetailsTitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontFamily: AppTheme.fontFamily,
+                            fontSize: 16,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                      ),
+                      if (state.status == LoadStatus.loading) ...[
+                        const SizedBox(width: 8),
+                        const SizedBox(
+                          width: 12,
+                          height: 12,
+                          child: CircularProgressIndicator(strokeWidth: 1.8),
+                        ),
+                      ],
+                    ],
+                  ),
+                  actions: [
+                    BlocBuilder<CompareBloc, CompareState>(
+                      builder: (context, compareState) {
+                        final selected = compareState.contains(product.id);
+                        return CircleIconButton(
+                          icon: Icons.compare_arrows_rounded,
+                          tooltip: selected
+                              ? l10n.removeFromComparison
+                              : l10n.addToComparison,
+                          background: selected
+                              ? AppColors.accent
+                              : AppColors.surface,
+                          onTap: () => toggleCompare(
+                            context,
+                            CompareItem.fromProduct(product),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(width: 8),
+                    CircleIconButton(
+                      icon: Icons.ios_share_rounded,
+                      tooltip: l10n.shareBuild,
+                      onTap: () => AppSnack.show(
+                        context,
+                        l10n.copiedProductLink(product.name),
+                        icon: Icons.link_rounded,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    CircleIconButton(
+                      icon: Icons.favorite_border_rounded,
+                      tooltip: l10n.favorites,
+                      onTap: () => AppSnack.show(
+                        context,
+                        l10n.addedProductToFavorites(product.name),
+                        icon: Icons.favorite_rounded,
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                  ],
+                ),
+                SliverToBoxAdapter(child: _ProductBody(product: product)),
+              ],
+            ),
+            bottomNavigationBar: _BottomCta(
+              product: product,
+              savedBuildRepository: savedBuildRepository,
+            ),
+          );
+        },
+      ),
     );
   }
 }
@@ -158,6 +197,7 @@ class _ProductBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
       child: Column(
@@ -168,7 +208,7 @@ class _ProductBody extends StatelessWidget {
           Row(
             children: [
               TagPill(
-                label: product.category.label,
+                label: l10n.categoryName(product.category),
                 icon: product.category.icon,
                 background: AppColors.softBlue,
                 foreground: AppColors.primary,
@@ -222,7 +262,7 @@ class _ProductBody extends StatelessWidget {
           ),
           const SizedBox(height: 3),
           Text(
-            product.tagline,
+            l10n.localizedProductTagline(product.tagline),
             style: const TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 11.5,
@@ -239,7 +279,7 @@ class _ProductBody extends StatelessWidget {
               children: [
                 for (final badge in product.badges)
                   TagPill(
-                    label: badge,
+                    label: l10n.localizedProductBadge(badge),
                     icon: Icons.verified_rounded,
                     background: AppColors.accentSoft,
                     foreground: AppColors.ink,
@@ -256,19 +296,22 @@ class _ProductBody extends StatelessWidget {
           _PricePanel(product: product),
           const SizedBox(height: 22),
           _SectionTitle(
-            title: 'أهم المواصفات',
-            subtitle: 'الملخص السريع قبل ما تشتري',
+            title: l10n.keySpecifications,
+            subtitle: l10n.quickSummaryBeforeBuying,
           ),
           const SizedBox(height: 10),
           _HighlightsCard(product: product),
           const SizedBox(height: 22),
           _SectionTitle(
-            title: 'العروض المتاحة',
+            title: l10n.availableOffers,
             subtitle: product.priceSpread != null && product.priceSpread! > 0
-                ? '${product.stores} متاجر موثوقة · فرق الأسعار حتى ${formatEgp(product.priceSpread!)}'
-                : '${product.stores} متاجر موثوقة · الأسعار محدثة',
+                ? l10n.trustedStorePriceSpread(
+                    '${product.stores}',
+                    formatEgp(product.priceSpread!),
+                  )
+                : l10n.trustedStoresUpdated('${product.stores}'),
             trailing: TagPill(
-              label: 'أفضل سعر ${formatEgp(product.lowestOffer)}',
+              label: l10n.bestPriceAmount(formatEgp(product.lowestOffer)),
               background: AppColors.successSoft,
               foreground: AppColors.success,
               fontSize: 9,
@@ -282,11 +325,11 @@ class _ProductBody extends StatelessWidget {
           if (product.priceHistory.length > 1) ...[
             const SizedBox(height: 22),
             _SectionTitle(
-              title: 'تاريخ السعر',
-              subtitle: 'آخر 30 يوم · نتابع التغير يومياً',
+              title: l10n.priceHistoryTitle,
+              subtitle: l10n.last30DaysDaily,
               trailing: TagPill(
                 label: product.change30dPercent == null
-                    ? 'مستقر'
+                    ? l10n.stable
                     : '${product.change30dPercent!}%',
                 icon: (product.change30dPercent ?? 0) <= 0
                     ? Icons.south_east_rounded
@@ -314,7 +357,7 @@ class _ProductBody extends StatelessWidget {
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 10),
                   child: Text(
-                    'أقل من متوسط 30 يوم بنسبة $diff%',
+                    l10n.below30DayAverage('$diff'),
                     style: const TextStyle(
                       color: AppColors.success,
                       fontSize: 12,
@@ -379,20 +422,20 @@ class _ProductBody extends StatelessWidget {
                   Row(
                     children: [
                       _PriceStat(
-                        label: 'أقل سعر',
+                        label: l10n.lowestPrice,
                         value: product.low30d ?? product.price,
                         color: AppColors.success,
                       ),
                       const SizedBox(width: 18),
                       _PriceStat(
-                        label: 'أعلى سعر',
+                        label: l10n.highestPrice,
                         value: product.high30d ?? product.price,
                         color: AppColors.muted,
                       ),
                       const Spacer(),
-                      const Text(
-                        'السعر الحالي',
-                        style: TextStyle(
+                      Text(
+                        l10n.currentPrice,
+                        style: const TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 9,
                           fontWeight: FontWeight.w600,
@@ -418,7 +461,7 @@ class _ProductBody extends StatelessWidget {
             ),
           ],
           const SizedBox(height: 22),
-          _SectionTitle(title: 'عن المنتج'),
+          _SectionTitle(title: l10n.aboutProduct),
           const SizedBox(height: 10),
           Container(
             width: double.infinity,
@@ -429,7 +472,7 @@ class _ProductBody extends StatelessWidget {
               border: Border.all(color: AppColors.line),
             ),
             child: Text(
-              product.description,
+              l10n.localizedProductDescription(product.description),
               style: const TextStyle(
                 fontFamily: AppTheme.fontFamily,
                 fontSize: 12.5,
@@ -450,8 +493,7 @@ class _ProductBody extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'كل سعر معروض له مصدر ووقت تحقق. الأسعار استرشادية '
-                  'وقابلة للتغير من المتجر.',
+                  l10n.priceVerificationDisclaimer,
                   style: TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 9.5,
@@ -476,51 +518,19 @@ class _ArtworkPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    final l10n = AppLocalizations.of(context)!;
+    return SizedBox(
       width: double.infinity,
-      height: 245,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFFF9FAFE), Color(0xFFF1F4FC)],
-        ),
-        borderRadius: BorderRadius.circular(26),
-        border: Border.all(color: AppColors.line),
-      ),
+      height: 300,
       child: Stack(
         children: [
-          PositionedDirectional(
-            top: -40,
-            start: -40,
-            child: Container(
-              width: 150,
-              height: 150,
-              decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.05),
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
-          PositionedDirectional(
-            bottom: -50,
-            end: -30,
-            child: Container(
-              width: 160,
-              height: 160,
-              decoration: BoxDecoration(
-                color: AppColors.accent.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-            ),
-          ),
           Center(
             child: ProductArtwork(
               product: product,
               width: double.infinity,
-              height: 210,
-              radius: 22,
-              padding: const EdgeInsets.all(14),
+              height: 280,
+              radius: 0,
+              padding: EdgeInsets.zero,
               background: Colors.transparent,
             ),
           ),
@@ -534,7 +544,7 @@ class _ArtworkPanel extends StatelessWidget {
             top: 14,
             end: 14,
             child: TagPill(
-              label: '${product.stores} متاجر',
+              label: l10n.storesCount('${product.stores}'),
               icon: Icons.storefront_rounded,
               background: Colors.white.withValues(alpha: 0.94),
               foreground: AppColors.inkSoft,
@@ -555,6 +565,7 @@ class _PricePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
@@ -586,7 +597,7 @@ class _PricePanel extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.only(bottom: 2),
                   child: TagPill(
-                    label: '${product.change30dPercent!}% هذا الشهر',
+                    label: l10n.monthlyChange('${product.change30dPercent!}'),
                     icon: (product.change30dPercent ?? 0) <= 0
                         ? Icons.trending_down_rounded
                         : Icons.trending_up_rounded,
@@ -633,8 +644,12 @@ class _PricePanel extends StatelessWidget {
                   children: [
                     Text(
                       product.offers.isEmpty
-                          ? 'أفضل سعر متاح'
-                          : 'أفضل سعر من ${product.offers.first.merchant}',
+                          ? l10n.bestAvailablePrice
+                          : l10n.bestPriceFromMerchant(
+                              l10n.localizedMerchantName(
+                                product.offers.first.merchant,
+                              ),
+                            ),
                       style: const TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 11.5,
@@ -644,7 +659,13 @@ class _PricePanel extends StatelessWidget {
                     ),
                     const SizedBox(height: 1),
                     Text(
-                      'آخر تحديث ${product.offers.isEmpty ? 'منذ 12 دقيقة' : product.offers.first.lastSeen} · شامل الضمان',
+                      l10n.lastUpdatedWarranty(
+                        product.offers.isEmpty
+                            ? l10n.minutesAgo('12')
+                            : l10n.localizedRelativeTime(
+                                product.offers.first.lastSeen,
+                              ),
+                      ),
                       style: const TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 9,
@@ -656,7 +677,7 @@ class _PricePanel extends StatelessWidget {
                 ),
               ),
               TagPill(
-                label: product.inStock ? 'متوفر' : 'غير متوفر',
+                label: product.inStock ? l10n.inStock : l10n.outOfStock,
                 icon: product.inStock
                     ? Icons.check_circle_rounded
                     : Icons.cancel_rounded,
@@ -683,6 +704,7 @@ class _HighlightsCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(14),
@@ -713,7 +735,7 @@ class _HighlightsCard extends StatelessWidget {
                   ),
                   const SizedBox(width: 5),
                   Text(
-                    highlight,
+                    l10n.localizedProductHighlight(highlight),
                     style: const TextStyle(
                       fontFamily: AppTheme.fontFamily,
                       fontSize: 10,
@@ -818,12 +840,14 @@ class _PriceStat extends StatelessWidget {
 }
 
 class _BottomCta extends StatelessWidget {
-  const _BottomCta({required this.product});
+  const _BottomCta({required this.product, this.savedBuildRepository});
 
   final Product product;
+  final SavedBuildRepository? savedBuildRepository;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
@@ -855,8 +879,8 @@ class _BottomCta extends StatelessWidget {
                       );
                       AppSnack.show(
                         context,
-                        'سننبهك عند انخفاض سعر ${product.name}',
-                        icon: Icons.notifications_active_rounded,
+                        l10n.addingAlertFor(product.name),
+                        icon: Icons.notifications_none_rounded,
                       );
                     },
                     borderRadius: BorderRadius.circular(16),
@@ -872,8 +896,8 @@ class _BottomCta extends StatelessWidget {
               Expanded(
                 child: LimeButton(
                   label: product.isLaptop
-                      ? 'أضف اللابتوب للمقارنة'
-                      : 'أضف إلى التجميعة · ${formatEgp(product.price)}',
+                      ? l10n.addLaptopToCompare
+                      : l10n.addToBuildPrice(formatEgp(product.price)),
                   icon: product.isLaptop
                       ? Icons.compare_arrows_rounded
                       : Icons.add_rounded,
@@ -883,25 +907,181 @@ class _BottomCta extends StatelessWidget {
                       toggleCompare(context, CompareItem.fromProduct(product));
                       return;
                     }
-                    context.read<BuilderBloc>().add(
-                      BuilderProductAdded(product),
-                    );
-                    final navigator = Navigator.of(context);
-                    final navigation = context.read<NavigationCubit>();
-                    AppSnack.show(
-                      context,
-                      'تمت إضافة ${product.name} إلى تجميعتك',
-                      icon: Icons.check_circle_rounded,
-                      actionLabel: 'عرض',
-                      onAction: () {
-                        navigator.pop();
-                        navigation.goToBuilds();
-                      },
-                    );
+                    showAddToBuildFlow(context, product);
                   },
                 ),
               ),
+              if (product.isLaptop) ...[
+                const SizedBox(width: 10),
+                _SaveLaptopButton(
+                  product: product,
+                  repository: savedBuildRepository,
+                ),
+              ],
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SaveLaptopButton extends StatefulWidget {
+  const _SaveLaptopButton({required this.product, this.repository});
+
+  final Product product;
+  final SavedBuildRepository? repository;
+
+  @override
+  State<_SaveLaptopButton> createState() => _SaveLaptopButtonState();
+}
+
+class _SaveLaptopButtonState extends State<_SaveLaptopButton> {
+  late final SavedBuildRepository _repository =
+      widget.repository ?? SavedBuildRepository();
+  bool _isSaved = false;
+  bool _isChecking = true;
+  bool _isSaving = false;
+  bool _statusUnknown = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _refreshSavedState();
+  }
+
+  String get _productId =>
+      widget.product.backendId?.toString() ?? widget.product.id;
+
+  Future<void> _refreshSavedState() async {
+    try {
+      final saved = await _repository.getAll();
+      final isSaved = saved.any(
+        (item) =>
+            item.kind == 'laptop' &&
+            item.payload['laptop_id']?.toString() == _productId,
+      );
+      if (mounted) {
+        setState(() {
+          _isSaved = isSaved;
+          _isChecking = false;
+          _statusUnknown = false;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _isChecking = false;
+          _statusUnknown = true;
+        });
+      }
+    }
+  }
+
+  Future<void> _save() async {
+    final l10n = AppLocalizations.of(context)!;
+    if (_isSaved) {
+      AppSnack.show(
+        context,
+        l10n.savedToMyBuilds(widget.product.name),
+        icon: Icons.bookmark_added_rounded,
+      );
+      return;
+    }
+
+    setState(() => _isSaving = true);
+    final item = SavedRecommendation(
+      id: 'laptop-${DateTime.now().microsecondsSinceEpoch}',
+      name: widget.product.name,
+      kind: 'laptop',
+      createdAt: DateTime.now(),
+      payload: {
+        'laptop_id': _productId,
+        'brand': widget.product.brand,
+        'model_name': widget.product.name,
+        'price_egp': widget.product.price,
+        'image_url': widget.product.imageUrl,
+        'specs': widget.product.specs.entries
+            .map((entry) => '${entry.key}: ${entry.value}')
+            .toList(growable: false),
+        'reasons': const <String>[],
+        'warnings': const <String>[],
+      },
+    );
+
+    try {
+      await _repository.save(item);
+      if (!mounted) return;
+      setState(() {
+        _isSaved = true;
+        _statusUnknown = false;
+      });
+      AppSnack.show(
+        context,
+        l10n.savedToMyBuilds(widget.product.name),
+        icon: Icons.bookmark_added_rounded,
+      );
+    } catch (_) {
+      if (!mounted) return;
+      AppSnack.show(
+        context,
+        l10n.saveLaptopFailed,
+        icon: Icons.error_outline_rounded,
+      );
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final background = _isSaved
+        ? AppColors.successSoft
+        : _statusUnknown
+        ? AppColors.warningSoft
+        : AppColors.softBlue;
+    final foreground = _isSaved
+        ? AppColors.success
+        : _statusUnknown
+        ? AppColors.warning
+        : AppColors.primary;
+    return Tooltip(
+      message: _isSaved
+          ? l10n.savedToMyBuilds(widget.product.name)
+          : _statusUnknown
+          ? l10n.savedBuildLoadError
+          : l10n.addLaptopToMyBuilds,
+      child: SizedBox(
+        width: 52,
+        height: 50,
+        child: Material(
+          key: const ValueKey('save-laptop-to-build'),
+          color: background,
+          borderRadius: BorderRadius.circular(16),
+          child: InkWell(
+            onTap: _isChecking || _isSaving ? null : _save,
+            borderRadius: BorderRadius.circular(16),
+            child: Center(
+              child: _isChecking || _isSaving
+                  ? SizedBox(
+                      width: 19,
+                      height: 19,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: foreground,
+                      ),
+                    )
+                  : Icon(
+                      _isSaved
+                          ? Icons.bookmark_added_rounded
+                          : _statusUnknown
+                          ? Icons.sync_problem_rounded
+                          : Icons.bookmark_add_rounded,
+                      color: foreground,
+                      size: 21,
+                    ),
+            ),
           ),
         ),
       ),
@@ -915,12 +1095,13 @@ Future<void> _openMerchantOffer(
   BuildContext context,
   MerchantOffer offer,
 ) async {
+  final l10n = AppLocalizations.of(context)!;
   final raw = offer.url;
   final uri = raw == null || raw.isEmpty ? null : Uri.tryParse(raw);
   if (uri == null || (uri.scheme != 'http' && uri.scheme != 'https')) {
     AppSnack.show(
       context,
-      'رابط ${offer.merchant} غير متاح حالياً.',
+      l10n.merchantLinkUnavailable(l10n.localizedMerchantName(offer.merchant)),
       icon: Icons.link_off_rounded,
     );
     return;
@@ -931,7 +1112,7 @@ Future<void> _openMerchantOffer(
     if (!launched && context.mounted) {
       AppSnack.show(
         context,
-        'تعذر فتح متجر ${offer.merchant}.',
+        l10n.couldNotOpenMerchant(l10n.localizedMerchantName(offer.merchant)),
         icon: Icons.error_outline_rounded,
       );
     }
@@ -939,7 +1120,7 @@ Future<void> _openMerchantOffer(
     if (context.mounted) {
       AppSnack.show(
         context,
-        'تعذر فتح متجر ${offer.merchant}.',
+        l10n.couldNotOpenMerchant(l10n.localizedMerchantName(offer.merchant)),
         icon: Icons.error_outline_rounded,
       );
     }

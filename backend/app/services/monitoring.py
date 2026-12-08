@@ -7,7 +7,7 @@ They are always logged and are optionally POSTed as JSON to a webhook.
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from statistics import median
-from typing import Any
+from typing import Any, Literal
 
 import httpx
 from sqlalchemy import select
@@ -69,7 +69,7 @@ async def evaluate_scraper_health(
 
         def add(
             code: str,
-            severity: str,
+            severity: Literal["warning", "critical"],
             message: str,
             *,
             key: str = merchant.key,

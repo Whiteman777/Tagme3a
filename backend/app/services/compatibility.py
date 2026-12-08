@@ -149,6 +149,58 @@ def _form_factor_list(value: Any) -> set[str]:
     return {ff for part in parts if (ff := _form_factor(part)) is not None}
 
 
+def _motherboard_form_factor(product: ComponentLike) -> str | None:
+    form_factor = _form_factor(_spec(product, "form_factor", "board_form_factor"))
+    if form_factor is not None:
+        return form_factor
+
+    name = f"{product.brand} {product.model} {product.name}"
+    form_factor = _form_factor(name)
+    if form_factor is not None:
+        return form_factor
+    if re.search(r"\b[ABHZX]\d{3}M\b", name, re.IGNORECASE):
+        return "MATX"
+    return None
+
+
+def _case_form_factor(product: ComponentLike) -> str | None:
+    name_form_factor = _form_factor(f"{product.model} {product.name}")
+    if name_form_factor is not None:
+        return name_form_factor
+    return _form_factor(_spec(product, "form_factor", "case_form_factor"))
+
+
+def has_integrated_graphics(cpu: ComponentLike) -> bool:
+    value = _spec(cpu, "integrated_graphics", "has_integrated_graphics", "igpu")
+    if isinstance(value, bool):
+        return value
+    if value is not None:
+        normalized = str(value).strip().casefold()
+        if normalized in {"yes", "true", "integrated", "present"}:
+            return True
+        if normalized in {"no", "false", "none", "discrete only"}:
+            return False
+
+    text = f"{cpu.brand} {cpu.model} {cpu.name}".upper()
+    intel = re.search(
+        r"\b(?:CORE\s*)?I[3579]\s*[- ]?(\d{4,5})([A-Z]*)\b",
+        text,
+    )
+    if intel:
+        return "F" not in intel.group(2)
+
+    ryzen = re.search(r"\bRYZEN\s+[3579]\s+(\d{4,5})([A-Z]*)\b", text)
+    if ryzen:
+        generation = int(ryzen.group(1)[0])
+        suffix = ryzen.group(2)
+        if "F" in suffix:
+            return False
+        if "G" in suffix:
+            return True
+        return generation >= 7
+    return False
+
+
 def _storage_interface(value: Any) -> str | None:
     if value is None:
         return None
@@ -158,6 +210,35 @@ def _storage_interface(value: Any) -> str | None:
     if "sata" in text:
         return "SATA"
     return None
+
+
+def _power_connector_counts(value: Any) -> dict[str, int]:
+    if value is None:
+        return {}
+    if isinstance(value, (list, tuple, set)):
+        text = ", ".join(str(part) for part in value)
+    else:
+        text = str(value)
+    counts: dict[str, int] = {}
+    pattern = re.compile(
+        r"(?:(\d+)\s*[x×]\s*)?(?:pcie[\s-]*)?"
+        r"(12v[\s-]*(?:2x6|hpwr)?|16[\s-]*pin|6\s*\+\s*2[\s-]*pin|"
+        r"8[\s-]*pin|6[\s-]*pin)",
+        re.IGNORECASE,
+    )
+    for match in pattern.finditer(text):
+        connector = re.sub(r"[^a-z0-9+]", "", match.group(2).casefold())
+        if connector in {"16pin", "12vhpwr"}:
+            connector = "12vhpwr"
+        elif connector == "12v2x6":
+            connector = "12v2x6"
+        elif connector in {"6+2pin", "8pin"}:
+            connector = "8pin"
+        else:
+            connector = "6pin"
+        count = int(match.group(1) or "1")
+        counts[connector] = counts.get(connector, 0) + count
+    return counts
 
 
 def _issue(
@@ -216,7 +297,17 @@ def evaluate_build(components: Sequence[ComponentLike]) -> CompatibilityReport:
             continue
         by_category[component.category] = component
 
-    missing = [category for category in REQUIRED_CATEGORIES if category not in by_category]
+    cpu = by_category.get(ProductCategory.CPU)
+    missing = [
+        category
+        for category in REQUIRED_CATEGORIES
+        if category not in by_category
+        and not (
+            category == ProductCategory.GPU
+            and cpu is not None
+            and has_integrated_graphics(cpu)
+        )
+    ]
     for category in missing:
         issues.append(
             _issue(
@@ -227,7 +318,6 @@ def evaluate_build(components: Sequence[ComponentLike]) -> CompatibilityReport:
             )
         )
 
-    cpu = by_category.get(ProductCategory.CPU)
     motherboard = by_category.get(ProductCategory.MOTHERBOARD)
     ram = by_category.get(ProductCategory.RAM)
     gpu = by_category.get(ProductCategory.GPU)
@@ -238,9 +328,7 @@ def evaluate_build(components: Sequence[ComponentLike]) -> CompatibilityReport:
 
     cpu_socket = _socket(_spec(cpu, "socket", "cpu_socket")) if cpu else None
     board_socket = (
-        _socket(_spec(motherboard, "socket", "cpu_socket", "socket_type"))
-        if motherboard
-        else None
+        _socket(_spec(motherboard, "socket", "cpu_socket", "socket_type")) if motherboard else None
     )
     if cpu and motherboard:
         if cpu_socket and board_socket:
@@ -249,8 +337,7 @@ def evaluate_build(components: Sequence[ComponentLike]) -> CompatibilityReport:
                     _issue(
                         "error",
                         "CPU_SOCKET_MISMATCH",
-                        f"CPU socket {cpu_socket} does not fit motherboard socket "
-                        f"{board_socket}.",
+                        f"CPU socket {cpu_socket} does not fit motherboard socket {board_socket}.",
                         "cpu",
                         "motherboard",
                     )
@@ -271,9 +358,7 @@ def evaluate_build(components: Sequence[ComponentLike]) -> CompatibilityReport:
         if motherboard
         else set()
     )
-    cpu_memory = (
-        _memory_types(_spec(cpu, "memory", "memory_type", "ram_type")) if cpu else set()
-    )
+    cpu_memory = _memory_types(_spec(cpu, "memory", "memory_type", "ram_type")) if cpu else set()
     ram_memory = (
         _memory_types(_spec(ram, "type", "memory_type", "ddr", "ram_type")) if ram else set()
     )
@@ -309,11 +394,7 @@ def evaluate_build(components: Sequence[ComponentLike]) -> CompatibilityReport:
             )
         )
 
-    board_form_factor = (
-        _form_factor(_spec(motherboard, "form_factor", "board_form_factor"))
-        if motherboard
-        else None
-    )
+    board_form_factor = _motherboard_form_factor(motherboard) if motherboard else None
     if motherboard and case:
         if board_form_factor is None:
             issues.append(
@@ -332,14 +413,11 @@ def evaluate_build(components: Sequence[ComponentLike]) -> CompatibilityReport:
             if supported:
                 fits: bool | None = board_form_factor in supported
             else:
-                case_form_factor = _form_factor(
-                    _spec(case, "form_factor", "case_form_factor")
-                )
+                case_form_factor = _case_form_factor(case)
                 fits = (
                     None
                     if case_form_factor is None
-                    else _FORM_FACTOR_RANK[case_form_factor]
-                    >= _FORM_FACTOR_RANK[board_form_factor]
+                    else _FORM_FACTOR_RANK[case_form_factor] >= _FORM_FACTOR_RANK[board_form_factor]
                 )
             if fits is False:
                 issues.append(
@@ -395,8 +473,7 @@ def evaluate_build(components: Sequence[ComponentLike]) -> CompatibilityReport:
                     _issue(
                         "warning",
                         "COOLER_SOCKET_UNKNOWN",
-                        "Cooler socket support is missing, so CPU compatibility was not "
-                        "verified.",
+                        "Cooler socket support is missing, so CPU compatibility was not verified.",
                         "cooler",
                         "cpu",
                     )
@@ -405,17 +482,12 @@ def evaluate_build(components: Sequence[ComponentLike]) -> CompatibilityReport:
         if case:
             cooler_height = _int(_spec(cooler, "height_mm", "height", "cooler_height_mm"))
             max_cooler = _int(_spec(case, "max_cooler_mm", "cooler_max_height_mm"))
-            if (
-                cooler_height is not None
-                and max_cooler is not None
-                and cooler_height > max_cooler
-            ):
+            if cooler_height is not None and max_cooler is not None and cooler_height > max_cooler:
                 issues.append(
                     _issue(
                         "error",
                         "COOLER_TOO_TALL",
-                        f"Cooler height {cooler_height} mm exceeds case clearance "
-                        f"{max_cooler} mm.",
+                        f"Cooler height {cooler_height} mm exceeds case clearance {max_cooler} mm.",
                         "case",
                         "cooler",
                     )
@@ -429,8 +501,7 @@ def evaluate_build(components: Sequence[ComponentLike]) -> CompatibilityReport:
                     _issue(
                         "error",
                         "COOLER_UNDERSIZED",
-                        f"Cooler is rated for {cooler_tdp} W but the CPU is rated for "
-                        f"{cpu_tdp} W.",
+                        f"Cooler is rated for {cooler_tdp} W but the CPU is rated for {cpu_tdp} W.",
                         "cooler",
                         "cpu",
                     )
@@ -438,15 +509,34 @@ def evaluate_build(components: Sequence[ComponentLike]) -> CompatibilityReport:
 
     cpu_tdp = _int(_spec(cpu, "tdp", "power_draw_w", "wattage")) if cpu else None
     gpu_tdp = _int(_spec(gpu, "tdp", "power_draw_w", "wattage")) if gpu else None
+    gpu_reference_tdp = _int(_spec(gpu, "tdp_reference_w")) if gpu else None
+    minimum_gpu_psu = _int(_spec(gpu, "minimum_psu_w")) if gpu else None
+    if gpu_tdp is None and gpu_reference_tdp is not None:
+        gpu_tdp = gpu_reference_tdp
+        issues.append(
+            _issue(
+                "warning",
+                "GPU_POWER_REFERENCE",
+                "Reference GPU power is used because exact add-in-card power is unavailable; "
+                "actual card power may vary by model.",
+                "gpu",
+            )
+        )
     estimated_load = None
-    recommended_psu = None
-    if cpu and gpu:
+    recommended_psu = minimum_gpu_psu
+    if cpu and (gpu or has_integrated_graphics(cpu)):
         if cpu_tdp is not None and gpu_tdp is not None:
             estimated_load = cpu_tdp + gpu_tdp + 75
+            calculated_psu = max(
+                300,
+                math.ceil(estimated_load * _PSU_HEADROOM / _PSU_ROUNDING_W) * _PSU_ROUNDING_W,
+            )
+            recommended_psu = max(calculated_psu, minimum_gpu_psu or 0)
+        elif cpu_tdp is not None and gpu is None:
+            estimated_load = cpu_tdp + 75
             recommended_psu = max(
                 300,
-                math.ceil(estimated_load * _PSU_HEADROOM / _PSU_ROUNDING_W)
-                * _PSU_ROUNDING_W,
+                math.ceil(estimated_load * _PSU_HEADROOM / _PSU_ROUNDING_W) * _PSU_ROUNDING_W,
             )
         else:
             issues.append(
@@ -477,6 +567,41 @@ def evaluate_build(components: Sequence[ComponentLike]) -> CompatibilityReport:
                     "PSU_UNDERSIZED",
                     f"PSU is {psu_wattage} W but this build needs at least "
                     f"{recommended_psu} W of recommended headroom.",
+                    "psu",
+                )
+            )
+
+    if gpu and psu:
+        required_connectors = _power_connector_counts(
+            _spec(
+                gpu,
+                "required_power_connectors",
+                "gpu_power_connectors",
+                "power_connectors",
+            )
+        )
+        available_connectors = _power_connector_counts(
+            _spec(
+                psu,
+                "available_pcie_connectors",
+                "pcie_connectors",
+                "gpu_connectors",
+            )
+        )
+        if (
+            required_connectors
+            and available_connectors
+            and any(
+                available_connectors.get(connector, 0) < count
+                for connector, count in required_connectors.items()
+            )
+        ):
+            issues.append(
+                _issue(
+                    "error",
+                    "PSU_CONNECTOR_MISMATCH",
+                    "The PSU does not provide the GPU power connectors required.",
+                    "gpu",
                     "psu",
                 )
             )

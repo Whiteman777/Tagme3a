@@ -89,6 +89,38 @@ void main() {
       expect(result.laptops.length, lessThanOrEqualTo(3));
     });
 
+    test('local laptop fallback matches the exact storage capacity', () async {
+      final repository = _repositoryWith(
+        _StubApiClient(error: StateError('connection refused')),
+      );
+      final request = _laptopRequest.copyWith(storage: '512 GB SSD');
+
+      final result = await repository.find(request);
+
+      expect(result.laptops, isNotEmpty);
+      expect(
+        result.laptops.every((laptop) => laptop.specs.last.contains('512')),
+        isTrue,
+      );
+    });
+
+    test(
+      'local fallback does not claim unsupported laptop priorities',
+      () async {
+        final repository = _repositoryWith(
+          _StubApiClient(error: StateError('connection refused')),
+        );
+        final request = _laptopRequest.copyWith(
+          priority: FinderPriority.portability,
+        );
+
+        final result = await repository.find(request);
+
+        expect(result.laptops, isEmpty);
+        expect(result.notice, contains('بيانات الوزن أو البطارية'));
+      },
+    );
+
     test(
       'falls back to a local desktop build when the API is unreachable',
       () async {

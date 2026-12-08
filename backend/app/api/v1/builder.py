@@ -1,11 +1,15 @@
 """Deterministic PC builder endpoints and saved builds."""
 
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
 from app.core.db import get_db
 from app.models.builder import SavedBuild
+from app.models.builder import SavedRecommendation as SavedRecommendationRow
 from app.models.user import User
 from app.schemas.builder import (
     BuildOptimizeRequest,
@@ -15,9 +19,13 @@ from app.schemas.builder import (
     SavedBuildCreate,
     SavedBuildRead,
     SavedBuildUpdate,
+    SavedRecommendationCreate,
+    SavedRecommendationRead,
+    SavedRecommendationUpdate,
 )
 from app.services.builder import (
     BuilderSelectionError,
+    compatible_build_budget_guidance,
     optimize_builds,
     validate_selection,
 )
@@ -29,11 +37,25 @@ from app.services.builds import (
     get_saved_build,
     list_saved_builds,
     report_from_result,
+    require_finished_build,
     to_read,
     update_saved_build,
 )
 
 router = APIRouter(prefix="/builder", tags=["builder"])
+
+
+def _recommendation_read(row: SavedRecommendationRow) -> SavedRecommendationRead:
+    return SavedRecommendationRead.model_validate(
+        {
+            "id": str(row.id),
+            "name": row.name,
+            "kind": row.kind,
+            "payload": row.payload,
+            "created_at": row.created_at,
+            "updated_at": row.updated_at,
+        }
+    )
 
 
 @router.post(
@@ -68,10 +90,30 @@ async def optimize_build(
         budget_egp=data.budget_egp,
         use_case=data.use_case,
         max_results=data.max_results,
+        priority=data.priority,
+        ram_gb=data.ram_gb,
+        storage_gb=data.storage_gb,
+        gpu_preference=data.gpu_preference,
+        local_warranty=data.local_warranty,
+        pickup_or_shipping=data.pickup_or_shipping,
+    )
+    lower_budget, upper_budget, minimum_budget = await compatible_build_budget_guidance(
+        db,
+        use_case=data.use_case,
+        budget_egp=data.budget_egp,
+        priority=data.priority,
+        ram_gb=data.ram_gb,
+        storage_gb=data.storage_gb,
+        gpu_preference=data.gpu_preference,
+        local_warranty=data.local_warranty,
+        pickup_or_shipping=data.pickup_or_shipping,
     )
     return BuildOptimizeResponse(
         budget_egp=data.budget_egp,
         use_case=data.use_case,
+        lower_budget_egp=lower_budget,
+        upper_budget_egp=upper_budget,
+        minimum_budget_egp=minimum_budget,
         builds=[report_from_result(result) for result in results],
     )
 
@@ -163,3 +205,244 @@ async def remove_build(
 ) -> None:
     row = await _saved_build_or_404(db, user, build_id)
     await delete_saved_build(db, row)
+
+
+@router.post(
+    "/recommendations",
+    response_model=SavedRecommendationRead,
+    status_code=status.HTTP_201_CREATED,
+    summary="Save a desktop or laptop recommendation snapshot",
+)
+async def save_recommendation(
+    data: SavedRecommendationCreate,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> SavedRecommendationRead:
+    if data.kind == "laptop":
+        laptop_id = data.payload.get("laptop_id") or data.payload.get("slug")
+        if laptop_id is not None:
+            await db.scalar(
+                select(User.id).where(User.id == user.id).with_for_update()
+            )
+            existing_rows = await db.scalars(
+                select(SavedRecommendationRow)
+                .where(
+                    SavedRecommendationRow.user_id == user.id,
+                    SavedRecommendationRow.kind == "laptop",
+                )
+                .order_by(
+                    SavedRecommendationRow.created_at.asc(),
+                    SavedRecommendationRow.id.asc(),
+                )
+            )
+            for existing in existing_rows:
+                existing_id = existing.payload.get("laptop_id") or existing.payload.get(
+                    "slug"
+                )
+                if existing_id is not None and str(existing_id) == str(laptop_id):
+                    return _recommendation_read(existing)
+
+    if data.kind == "desktop":
+        try:
+            result = await validate_selection(db, data.payload["product_ids"])
+            require_finished_build(report_from_result(result))
+        except (BuilderSelectionError, BuildNotSavableError) as exc:
+            raise _selection_error(exc) from exc
+
+    row = SavedRecommendationRow(
+        user_id=user.id,
+        name=data.name,
+        kind=data.kind,
+        payload=data.payload,
+    )
+    db.add(row)
+    await db.flush()
+    await db.refresh(row)
+    return _recommendation_read(row)
+
+
+@router.get(
+    "/recommendations",
+    response_model=list[SavedRecommendationRead],
+    summary="List saved recommendations for the current user",
+)
+async def list_recommendations(
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> list[SavedRecommendationRead]:
+    rows = (
+        await db.scalars(
+            select(SavedRecommendationRow)
+            .where(SavedRecommendationRow.user_id == user.id)
+            .order_by(
+                SavedRecommendationRow.created_at.desc(),
+                SavedRecommendationRow.id.desc(),
+            )
+            .limit(100)
+        )
+    ).all()
+    items = [_recommendation_read(row) for row in rows]
+
+    legacy_builds = await list_saved_builds(db, user, limit=100)
+    for row in legacy_builds:
+        report = await current_report(db, row)
+        items.append(
+            SavedRecommendationRead(
+                id=f"build-{row.id}",
+                name=row.name,
+                kind="desktop",
+                payload={
+                    "product_ids": list(row.product_ids or []),
+                    **report.model_dump(mode="json"),
+                },
+                created_at=row.created_at,
+                updated_at=row.updated_at,
+            )
+        )
+
+    def sort_key(item: SavedRecommendationRead) -> datetime:
+        created_at = item.created_at
+        if created_at.tzinfo is None:
+            created_at = created_at.replace(tzinfo=UTC)
+        return created_at
+
+    return sorted(items, key=sort_key, reverse=True)[:100]
+
+
+@router.patch(
+    "/recommendations/{recommendation_id}",
+    response_model=SavedRecommendationRead,
+    summary="Rename or replace a saved recommendation",
+)
+async def update_recommendation(
+    recommendation_id: str,
+    data: SavedRecommendationUpdate,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> SavedRecommendationRead:
+    if recommendation_id.startswith("build-"):
+        try:
+            build_id = int(recommendation_id.removeprefix("build-"))
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Saved recommendation not found",
+            ) from exc
+        row = await _saved_build_or_404(db, user, build_id)
+        product_ids = list(row.product_ids or [])
+        if data.payload is not None:
+            candidate = SavedRecommendationCreate(
+                name=data.name or row.name,
+                kind="desktop",
+                payload=data.payload,
+            )
+            product_ids = candidate.payload["product_ids"]
+        try:
+            row = await update_saved_build(
+                db,
+                row,
+                SavedBuildUpdate(name=data.name, product_ids=product_ids),
+            )
+        except (BuilderSelectionError, BuildNotSavableError) as exc:
+            raise _selection_error(exc) from exc
+        report = await current_report(db, row)
+        return SavedRecommendationRead(
+            id=f"build-{row.id}",
+            name=row.name,
+            kind="desktop",
+            payload={
+                "product_ids": list(row.product_ids or []),
+                **report.model_dump(mode="json"),
+            },
+            created_at=row.created_at,
+            updated_at=row.updated_at,
+        )
+
+    try:
+        saved_id = int(recommendation_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Saved recommendation not found",
+        ) from exc
+    row = await db.scalar(
+        select(SavedRecommendationRow).where(
+            SavedRecommendationRow.id == saved_id,
+            SavedRecommendationRow.user_id == user.id,
+        )
+    )
+    if row is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Saved recommendation not found",
+        )
+
+    if data.name is not None:
+        row.name = data.name
+    if data.payload is not None:
+        candidate = SavedRecommendationCreate(
+            name=row.name,
+            kind=row.kind,
+            payload=data.payload,
+        )
+        payload = candidate.payload
+        if row.kind == "desktop":
+            try:
+                result = await validate_selection(db, payload["product_ids"])
+                report = report_from_result(result)
+                require_finished_build(report)
+            except (BuilderSelectionError, BuildNotSavableError) as exc:
+                raise _selection_error(exc) from exc
+            payload = {
+                **payload,
+                **report.model_dump(mode="json"),
+                "product_ids": payload["product_ids"],
+            }
+        row.payload = payload
+
+    await db.flush()
+    await db.refresh(row)
+    return _recommendation_read(row)
+
+
+@router.delete(
+    "/recommendations/{recommendation_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    summary="Delete one of the current user's saved recommendations",
+)
+async def remove_recommendation(
+    recommendation_id: str,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+) -> None:
+    if recommendation_id.startswith("build-"):
+        try:
+            build_id = int(recommendation_id.removeprefix("build-"))
+        except ValueError as exc:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail="Saved recommendation not found",
+            ) from exc
+        row = await _saved_build_or_404(db, user, build_id)
+        await delete_saved_build(db, row)
+        return
+
+    try:
+        saved_id = int(recommendation_id)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Saved recommendation not found",
+        ) from exc
+    row = await db.scalar(
+        select(SavedRecommendationRow).where(
+            SavedRecommendationRow.id == saved_id,
+            SavedRecommendationRow.user_id == user.id,
+        )
+    )
+    if row is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Saved recommendation not found",
+        )
+    await db.delete(row)

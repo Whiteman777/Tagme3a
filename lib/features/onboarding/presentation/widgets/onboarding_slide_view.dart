@@ -2,15 +2,32 @@ import 'package:flutter/material.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
+import '../../../../l10n/app_localizations.dart';
 import '../../domain/entities/onboarding_slide.dart';
 
 class OnboardingSlideView extends StatelessWidget {
-  const OnboardingSlideView({super.key, required this.slide});
+  const OnboardingSlideView({
+    super.key,
+    required this.slide,
+    required this.index,
+  });
 
   final OnboardingSlide slide;
+  final int index;
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    final title = switch (index) {
+      0 => l10n.onboardingCompareTitle,
+      1 => l10n.onboardingCompatibilityTitle,
+      _ => l10n.onboardingBestPriceTitle,
+    };
+    final body = switch (index) {
+      0 => l10n.onboardingCompareBody,
+      1 => l10n.onboardingCompatibilityBody,
+      _ => l10n.onboardingBestPriceBody,
+    };
     return LayoutBuilder(
       builder: (context, constraints) {
         return SingleChildScrollView(
@@ -36,7 +53,7 @@ class OnboardingSlideView extends StatelessWidget {
                 ),
                 const SizedBox(height: 26),
                 Text(
-                  slide.title,
+                  title,
                   style: const TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 26,
@@ -48,7 +65,7 @@ class OnboardingSlideView extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 Text(
-                  slide.body,
+                  body,
                   style: const TextStyle(
                     fontFamily: AppTheme.fontFamily,
                     fontSize: 13.5,

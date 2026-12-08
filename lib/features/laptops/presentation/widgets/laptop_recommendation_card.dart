@@ -4,7 +4,8 @@ import '../../../../core/domain/entities/laptop.dart';
 import '../../../../core/presentation/widgets/tag_pill.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/utils/currency.dart';
+import '../../../../l10n/app_localizations.dart';
+import '../../../../l10n/app_localizations_extensions.dart';
 import 'laptop_artwork.dart';
 
 class LaptopRecommendationCard extends StatelessWidget {
@@ -21,6 +22,7 @@ class LaptopRecommendationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
     final laptop = recommendation.laptop;
     return Container(
       decoration: BoxDecoration(
@@ -75,7 +77,7 @@ class LaptopRecommendationCard extends StatelessWidget {
                             const SizedBox(width: 4),
                           ],
                           Text(
-                            rank == 1 ? 'الاختيار الأول' : '#$rank',
+                            rank == 1 ? l10n.bestChoice : '#$rank',
                             style: const TextStyle(
                               fontFamily: AppTheme.fontFamily,
                               fontSize: 8.5,
@@ -88,7 +90,9 @@ class LaptopRecommendationCard extends StatelessWidget {
                     ),
                     const Spacer(),
                     TagPill(
-                      label: 'تطابق ${recommendation.matchPercent}%',
+                      label: l10n.matchPercent(
+                        '${recommendation.matchPercent}',
+                      ),
                       icon: Icons.auto_awesome_rounded,
                       background: AppColors.successSoft,
                       foreground: AppColors.success,
@@ -179,7 +183,7 @@ class LaptopRecommendationCard extends StatelessWidget {
                               ),
                               const SizedBox(width: 3),
                               Text(
-                                laptop.inStock ? 'متوفر محلياً' : 'استيراد',
+                                laptop.inStock ? l10n.inStock : l10n.imported,
                                 style: TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 8,
@@ -196,7 +200,7 @@ class LaptopRecommendationCard extends StatelessWidget {
                             crossAxisAlignment: CrossAxisAlignment.end,
                             children: [
                               Text(
-                                formatEgp(laptop.price),
+                                l10n.formatEgp(laptop.price),
                                 style: const TextStyle(
                                   fontFamily: AppTheme.fontFamily,
                                   fontSize: 16,
@@ -207,7 +211,7 @@ class LaptopRecommendationCard extends StatelessWidget {
                               if (laptop.oldPrice != null) ...[
                                 const SizedBox(width: 5),
                                 Text(
-                                  formatEgp(laptop.oldPrice!),
+                                  l10n.formatEgp(laptop.oldPrice!),
                                   style: const TextStyle(
                                     fontFamily: AppTheme.fontFamily,
                                     fontSize: 8.5,
@@ -264,7 +268,7 @@ class LaptopRecommendationCard extends StatelessWidget {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        '${laptop.stores} متاجر',
+                        l10n.storesCount(laptop.stores.toString()),
                         style: const TextStyle(
                           fontFamily: AppTheme.fontFamily,
                           fontSize: 8,
@@ -288,7 +292,9 @@ class LaptopRecommendationCard extends StatelessWidget {
                       const SizedBox(width: 5),
                       Expanded(
                         child: Text(
-                          recommendation.reasons.first,
+                          l10n.localizedLaptopReason(
+                            recommendation.reasons.first,
+                          ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -309,7 +315,7 @@ class LaptopRecommendationCard extends StatelessWidget {
                 Row(
                   children: [
                     Text(
-                      'شوف التفاصيل والمقارنة',
+                      l10n.seeDetailsAndCompare,
                       style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 10,
@@ -325,7 +331,7 @@ class LaptopRecommendationCard extends StatelessWidget {
                     ),
                     const Spacer(),
                     Text(
-                      'آخر تحديث منذ 12 دقيقة',
+                      l10n.updatedMinutesAgo('12'),
                       style: TextStyle(
                         fontFamily: AppTheme.fontFamily,
                         fontSize: 8,

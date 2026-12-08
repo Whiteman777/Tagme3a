@@ -1,0 +1,1066 @@
+{
+  "@@locale": "en",
+  "appTitle": "Tagme3a",
+  "language": "Language",
+  "languageSubtitle": "Choose your app language",
+  "english": "English",
+  "arabicEgypt": "العربية (مصر)",
+  "languageSaveError": "Couldn't save the language preference. Please try again.",
+  "cancel": "Cancel",
+  "save": "Save",
+  "skip": "Skip",
+  "next": "Next",
+  "startNow": "Get started",
+  "quickAccess": "Quick access",
+  "settings": "Settings",
+  "priceAlerts": "Price alerts",
+  "favorites": "Favorites",
+  "comparisons": "Comparisons",
+  "priceHistory": "Price history",
+  "accountDetails": "Account details",
+  "accountDetailsHint": "Name, email, phone number",
+  "notifications": "Notifications",
+  "priceAndOfferNotifications": "Price and offer notifications",
+  "enabled": "Enabled",
+  "reviewListings": "Listing review",
+  "reviewerTools": "Tools for reviewers and administrators",
+  "helpAndSupport": "Help and support",
+  "faqContact": "Frequently asked questions and contact",
+  "aboutTagme3a": "About Tagme3a",
+  "signOut": "Sign out",
+  "helpPrompt": "How can we help?",
+  "helpDescription": "Price alerts and help based on product and price information available in Tagme3a.",
+  "done": "Done",
+  "languageChanged": "Language updated",
+  "home": "Home",
+  "store": "Store",
+  "myBuilds": "My builds",
+  "myAccount": "Account",
+  "buildYourPc": "Build your PC",
+  "startBuildingNow": "Start your build now",
+  "search": "Search",
+  "alerts": "Alerts",
+  "searchPartsPrompt": "Search for a CPU, graphics card, laptop or store",
+  "goodMorning": "Good morning",
+  "readyToBuild": "Ready to build your dream PC at the best price?",
+  "categoriesAndDevices": "PC parts and devices",
+  "choosePartStartBuild": "Choose a part and start your build",
+  "viewAll": "View all",
+  "todaysTopDeals": "Today's best deals",
+  "updatedPricesFromStores": "Updated prices from {count} trusted stores",
+  "@updatedPricesFromStores": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "selectedLaptops": "Laptops picked for you",
+  "errorLoadingPrices": "Couldn't load prices",
+  "checkConnectionRetry": "Check your connection and try again.",
+  "retry": "Retry",
+  "onboardingCompareTitle": "Compare prices in one place",
+  "onboardingCompareBody": "Find the best offers from trusted local stores.",
+  "onboardingCompatibilityTitle": "Build with compatible parts",
+  "onboardingCompatibilityBody": "Check compatibility before choosing your components.",
+  "onboardingBestPriceTitle": "Never miss a better price",
+  "onboardingBestPriceBody": "Track prices and get notified when they drop.",
+  "onboardingStep": "{current} of {total}",
+  "@onboardingStep": {
+    "placeholders": {
+      "current": {"type": "String"},
+      "total": {"type": "String"}
+    }
+  },
+  "email": "Email",
+  "password": "Password",
+  "name": "Name",
+  "forgotPassword": "Forgot password?",
+  "continueAsGuest": "Continue as guest",
+  "signIn": "Sign in",
+  "createAccount": "Create account",
+  "back": "Back",
+  "welcomeTagme3a": "Welcome to Tagme3a",
+  "createYourAccount": "Create your account in a minute",
+  "saveBuildsAlerts": "Sign in to save your builds and price alerts.",
+  "signUpSaveBuilds": "Create an account to save your builds and price alerts.",
+  "fullName": "Full name",
+  "passwordHint": "At least 6 characters",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "createAccountAction": "Create account",
+  "signInAction": "Sign in",
+  "or": "OR",
+  "termsNotice": "By creating an account, you agree to the Terms of Use and Privacy Policy.",
+  "enterEmailFirst": "Enter your email address first.",
+  "resetPassword": "Reset password",
+  "resetPasswordLink": "We'll send a reset link to {email}",
+  "@resetPasswordLink": {
+    "placeholders": {
+      "email": {"type": "String"}
+    }
+  },
+  "sendLink": "Send link",
+  "enterName": "Enter your name.",
+  "enterEmail": "Enter your email address.",
+  "invalidEmail": "Enter a valid email address.",
+  "enterPassword": "Enter your password.",
+  "passwordTooShort": "Password must be at least 6 characters.",
+  "signInAgain": "You can sign in again at any time.",
+  "logoutConfirmation": "Sign out?",
+  "catalogTitle": "Store",
+  "catalogSubtitle": "Live prices from Egypt's top stores",
+  "catalogSearchHint": "Search by name, brand or category...",
+  "productsCount": "{count} products",
+  "@productsCount": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "clearFilters": "Clear filters",
+  "catalogLoadError": "Couldn't load the store",
+  "noProductsFound": "No products found",
+  "tryDifferentSearch": "Try another search or clear the filters.",
+  "priceAlertsTitle": "Price alerts",
+  "priceAlertsSubtitle": "We'll notify you when a price reaches your target",
+  "alertsLoadError": "Couldn't load alerts",
+  "noAlerts": "No alerts yet",
+  "alertsEmptyMessage": "Open a product and tap the alert bell. We'll track the price and let you know when it drops.",
+  "browseProducts": "Browse products",
+  "yourAlerts": "Your alerts",
+  "activeAlertsCount": "{count} active",
+  "@activeAlertsCount": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "alertsCount": "Total {count}",
+  "@alertsCount": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "noComparisonItems": "No products to compare",
+  "comparisonTitle": "Comparison",
+  "selectProductsToCompare": "Select two or more products to compare",
+  "clearComparison": "Clear comparison",
+  "savedBuildsTitle": "My builds",
+  "savedBuildLoadError": "Couldn't load saved builds.",
+  "noSavedBuilds": "No saved builds yet.",
+  "savedBuildUnavailable": "This build's parts are no longer available to reopen.",
+  "savedLaptop": "Saved laptop",
+  "savedLaptopSpecifications": "Specifications",
+  "savedLaptopReasons": "Why this laptop",
+  "desktopBuild": "Desktop build",
+  "delete": "Delete",
+  "deleteSavedBuildError": "Couldn't delete build: {error}",
+  "@deleteSavedBuildError": {
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+  "adminReviewTitle": "Listing review",
+  "refresh": "Refresh",
+  "adminRestricted": "This page is for reviewers and administrators.",
+  "reviewRequestError": "Couldn't complete the request: {error}",
+  "@reviewRequestError": {
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+  "reviewLoadError": "Couldn't load the review queue: {error}",
+  "@reviewLoadError": {
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+  "noPendingListings": "No listings are waiting for review.",
+  "unmatchedListingsCount": "Unmatched: {count}",
+  "@unmatchedListingsCount": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "pageNumber": "Page {page}",
+  "@pageNumber": {
+    "placeholders": {
+      "page": {"type": "String"}
+    }
+  },
+  "previous": "Previous",
+  "approveSuggestion": "Approve suggestion",
+  "findMatchingProduct": "Find a product",
+  "rejectListing": "Reject listing",
+  "reject": "Reject",
+  "builderTitle": "Build your PC",
+  "builderSubtitle": "Compatible parts and great prices from trusted stores",
+  "choiceAssistant": "Parts finder",
+  "autoOptimize": "Auto-optimize",
+  "buildOptimized": "Build optimized and missing parts filled in",
+  "shareBuild": "Share",
+  "buildShareReady": "Build sharing link created",
+  "buildLoadError": "Couldn't load the build",
+  "newBuildPrompt": "Start a new build?",
+  "newBuildDescription": "We'll restore the default compatible build. Any parts you chose will be replaced.",
+  "startOver": "Start over",
+  "clearPartsPrompt": "Remove all parts?",
+  "clearPartsDescription": "All parts will be removed and every slot will be empty. You can then choose parts one at a time.",
+  "clearAll": "Clear all",
+  "buildParts": "Build parts",
+  "buildPartsHint": "Tap a part to change or upgrade it",
+  "noCompatibleOptions": "No options available",
+  "noAvailableParts": "No parts are currently available in this category.",
+  "recommended": "Recommended",
+  "builderOptions": "Build options",
+  "tryAgain": "Try again.",
+  "finderTitle": "PC finder",
+  "finderSubtitle": "Two quick steps to find the right recommendations",
+  "budgetAndDevice": "Budget and device",
+  "chooseDeviceTitle": "Choose your device",
+  "chooseDeviceDescription": "Set your budget, then choose a device type and how you'll use it.",
+  "yourBudget": "Your budget",
+  "required": "Required",
+  "deviceType": "Device type",
+  "laptopDevice": "Laptop",
+  "desktopDevice": "Desktop PC",
+  "laptopDeviceDescription": "Lightweight and easy to carry",
+  "desktopDeviceDescription": "More performance and room to upgrade",
+  "finderStepProgress": "Step {current} of {total}",
+  "@finderStepProgress": {
+    "placeholders": {
+      "current": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "usage": "Usage",
+  "chooseLaptopOrDesktop": "Choose a laptop or desktop first.",
+  "chooseAtLeastOneUse": "Choose at least one use.",
+  "requirementsTitle": "Your requirements",
+  "stepTwoOfTwo": "Step 2 of 2",
+  "preferences": "Preferences",
+  "recommendationsTitle": "Your recommendations",
+  "preparingRecommendations": "Finding the best options for you",
+  "editRequirements": "Edit requirements",
+  "noRecommendations": "No suitable recommendations right now",
+  "noRecommendationsMessage": "No available items matched all selected preferences and the budget. Try changing a filter or choosing another priority.",
+  "finderPriorityDataUnavailable": "No laptops matched all selected preferences. Weight or battery details may be missing for this priority.",
+  "searchItemHint": "Search for a part or laptop...",
+  "noResultsForQuery": "No results for \"{query}\"",
+  "@noResultsForQuery": {
+    "placeholders": {
+      "query": {"type": "String"}
+    }
+  },
+  "searchNoResultsMessage": "Try another model, brand or category.",
+  "clearSearch": "Clear search",
+  "searchResults": "Search results",
+  "buildCompletion": "{done} of {total}",
+  "@buildCompletion": {
+    "placeholders": {
+      "done": {"type": "String"},
+      "total": {"type": "String"}
+    }
+  },
+  "buildPriceDisclaimer": "Prices and power estimates may vary by store. Check socket, power, clearance and ports before buying.",
+  "chooseBuildSlot": "Choose {slot}",
+  "@chooseBuildSlot": {
+    "placeholders": {
+      "slot": {"type": "String"}
+    }
+  },
+  "compatiblePartsUpdated": "Compatible parts for your build · updated prices",
+  "removeBuildSlot": "Remove {slot} from the build",
+  "@removeBuildSlot": {
+    "placeholders": {
+      "slot": {"type": "String"}
+    }
+  },
+  "noBuildYet": "No build yet",
+  "emptyBuildGuidance": "Choose your first part below, or start with a compatible recommended build.",
+  "startNewBuild": "Start a new build",
+  "currentBuild": "Your current build",
+  "completedSlots": "{count} completed",
+  "@completedSlots": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "totalParts": "Parts total",
+  "compatibility": "Compatibility",
+  "estimatedPower": "Estimated power",
+  "powerSupply": "Power supply",
+  "reviewBuild": "Review build",
+  "completeMissingParts": "Complete missing parts",
+  "buildReady": "Your build is complete and compatible. Ready to buy!",
+  "psuUpgraded": "Power supply upgraded and alert resolved",
+  "balancedBuild": "Balanced build — no conflicts or alerts.",
+  "addSlotPart": "Add {slot}",
+  "@addSlotPart": {
+    "placeholders": {
+      "slot": {"type": "String"}
+    }
+  },
+  "chooseCompatibleParts": "Choose from compatible parts",
+  "storesCount": "{count} stores",
+  "@storesCount": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "powerAndUsage": "Power and consumption",
+  "nearLimit": "Near limit",
+  "safe": "Safe",
+  "estimatedConsumption": "Estimated consumption",
+  "withoutPsu": "No power supply",
+  "powerSupplyWatts": "Power supply {watts}",
+  "@powerSupplyWatts": {
+    "placeholders": {
+      "watts": {"type": "String"}
+    }
+  },
+  "addPsuForMargin": "Add a power supply to calculate safety margin.",
+  "remainingPowerMargin": "{remaining}W of {total}W safety margin available.",
+  "@remainingPowerMargin": {
+    "placeholders": {
+      "remaining": {"type": "String"},
+      "total": {"type": "String"}
+    }
+  },
+  "partsCompatibility": "Part compatibility",
+  "allPartsCompatible": "All selected parts work together without conflicts.",
+  "warningsNeedReview": "{count} warning(s) need review before buying.",
+  "@warningsNeedReview": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "browseParts": "Browse parts",
+  "componentCpu": "Processor",
+  "componentMotherboard": "Motherboard",
+  "componentGpu": "Graphics card",
+  "componentRam": "Memory",
+  "componentPsu": "Power supply",
+  "componentCase": "Case",
+  "componentCooler": "Cooling",
+  "componentStorage": "Storage",
+  "trackedProducts": "{count} products tracked",
+  "@trackedProducts": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "savedItemsCount": "{count} saved items",
+  "@savedItemsCount": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "favoritesUnavailable": "Favorites will be available in the full version",
+  "startComparingProducts": "Compare two products",
+  "selectedProductsCount": "{count} products selected",
+  "@selectedProductsCount": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "trackLast30Days": "Track the last 30 days",
+  "priceHistoryOnProduct": "Price history is available on each product page",
+  "accountEditUnavailable": "Profile editing is available in the full version",
+  "appVersion": "MVP version 1.0.0",
+  "appLegalese": "Tagme3a · PC parts marketplace and price comparison in Egypt",
+  "appDisclaimer": "MVP app · Live data and stores when available",
+  "guestMode": "Guest mode",
+  "googleAccount": "Google account",
+  "emailAccount": "Email account",
+  "settingsUnavailable": "Settings are available in the full version",
+  "guest": "Guest",
+  "signInToSaveWork": "Sign in to save your work",
+  "myBuildsLabel": "My builds",
+  "activeAlertsLabel": "Active alerts",
+  "savedFavoritesLabel": "Favorites",
+  "saveWorkTitle": "Save your work to your account",
+  "saveWorkDescription": "Sign in to keep your builds and alerts with you.",
+  "savedBuildExample": "Saved gaming build",
+  "savedBuildEdited": "Edited yesterday · 6 of 8 parts",
+  "openBuild": "Open build",
+  "categoryCpu": "Processors",
+  "all": "All",
+  "categoryGpu": "Graphics cards",
+  "categoryMotherboard": "Motherboards",
+  "categoryRam": "Memory",
+  "categoryStorage": "Storage",
+  "categoryPsu": "Power supplies",
+  "categoryCooler": "Cooling",
+  "categoryCase": "Cases",
+  "categoryLaptop": "Laptops",
+  "categoryPrebuilt": "Prebuilt PCs",
+  "finderLaptop": "Laptop",
+  "finderDesktop": "Desktop PC",
+  "finderLaptopDescription": "Lightweight and portable",
+  "finderDesktopDescription": "More performance and upgrade options",
+  "usageGaming": "Gaming",
+  "usageProgramming": "Programming",
+  "usageDesign": "Graphic design",
+  "usageVideoEditing": "Video editing",
+  "usage3d": "3D design",
+  "usageOffice": "Study and office",
+  "usageDaily": "Everyday use",
+  "usageAi": "Artificial intelligence",
+  "priorityPerformance": "Maximum performance",
+  "priorityValue": "Best value for money",
+  "priorityUpgradeability": "Upgradeability",
+  "priorityPortability": "Portability",
+  "priorityBattery": "Battery life",
+  "priorityQuiet": "Quiet operation",
+  "priorityBalanced": "Balanced performance",
+  "marketBestValue": "Best value for money",
+  "marketBestValueDescription": "Prioritize total price and value.",
+  "laptopUseGaming": "Gaming",
+  "laptopUseEngineering": "Engineering",
+  "laptopUseEditing": "Video editing",
+  "laptopUse3d": "3D design",
+  "laptopUseStudent": "Study",
+  "specSocket": "Socket",
+  "specSockets": "Supported sockets",
+  "specCores": "Cores",
+  "specTdp": "Power draw",
+  "specGpuReferencePower": "Reference graphics card power",
+  "specMinimumPsu": "Minimum recommended PSU",
+  "specCooling": "Cooling capacity",
+  "specMemory": "Memory",
+  "specVram": "Graphics memory",
+  "specLength": "Length",
+  "specHeight": "Height",
+  "specType": "Type",
+  "specCapacity": "Capacity",
+  "specSpeed": "Speed",
+  "specWattage": "Wattage",
+  "specEfficiency": "Efficiency",
+  "specFormFactor": "Form factor",
+  "specInterface": "Interface",
+  "specCpu": "Processor",
+  "specGpu": "Graphics card",
+  "specRam": "Memory",
+  "specStorage": "Storage",
+  "specScreen": "Screen",
+  "specWeight": "Weight",
+  "specBattery": "Battery",
+  "specMaxGpu": "Maximum graphics-card length",
+  "specMaxCooler": "Maximum cooler height",
+  "budgetRange5to15": "EGP 5–15K",
+  "budgetRange15to30": "EGP 15–30K",
+  "budgetRange30to50": "EGP 30–50K",
+  "budgetRange50to75": "EGP 50–75K",
+  "budgetRange75to100": "EGP 75–100K",
+  "budgetRange100to150": "EGP 100–150K",
+  "budgetOver150": "Over EGP 150K",
+  "budgetEconomic": "Budget",
+  "budgetMedium": "Mid-range",
+  "budgetMidHigh": "Upper mid-range",
+  "budgetHigh": "High-end",
+  "budgetPremium": "Premium",
+  "chooseApplicableUses": "What will you use the device for? Select all that apply.",
+  "productDetailsTitle": "Product details",
+  "removeFromComparison": "Remove from comparison",
+  "addToComparison": "Add to comparison",
+  "copiedProductLink": "Copied link for {product}",
+  "@copiedProductLink": {
+    "placeholders": {
+      "product": {"type": "String"}
+    }
+  },
+  "addedProductToFavorites": "Added {product} to favorites",
+  "@addedProductToFavorites": {
+    "placeholders": {
+      "product": {"type": "String"}
+    }
+  },
+  "keySpecifications": "Key specifications",
+  "quickSummaryBeforeBuying": "A quick summary before you buy",
+  "availableOffers": "Available offers",
+  "trustedStorePriceSpread": "{count} trusted stores · price difference up to {spread}",
+  "@trustedStorePriceSpread": {
+    "placeholders": {
+      "count": {"type": "String"},
+      "spread": {"type": "String"}
+    }
+  },
+  "trustedStoresUpdated": "{count} trusted stores · prices updated",
+  "@trustedStoresUpdated": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "bestPriceAmount": "Best price {price}",
+  "@bestPriceAmount": {
+    "placeholders": {
+      "price": {"type": "String"}
+    }
+  },
+  "priceHistoryTitle": "Price history",
+  "last30DaysDaily": "Last 30 days · updated daily",
+  "stable": "Stable",
+  "below30DayAverage": "{percent}% below the 30-day average",
+  "@below30DayAverage": {
+    "placeholders": {
+      "percent": {"type": "String"}
+    }
+  },
+  "lowestPrice": "Lowest price",
+  "highestPrice": "Highest price",
+  "currentPrice": "Current price",
+  "aboutProduct": "About this product",
+  "priceVerificationDisclaimer": "Every price includes its source and verification time. Prices are indicative and may change at the store.",
+  "monthlyChange": "{percent}% this month",
+  "@monthlyChange": {
+    "placeholders": {
+      "percent": {"type": "String"}
+    }
+  },
+  "bestAvailablePrice": "Best available price",
+  "bestPriceFromMerchant": "Best price from {merchant}",
+  "@bestPriceFromMerchant": {
+    "placeholders": {
+      "merchant": {"type": "String"}
+    }
+  },
+  "lastUpdatedWarranty": "Updated {time} · warranty included",
+  "@lastUpdatedWarranty": {
+    "placeholders": {
+      "time": {"type": "String"}
+    }
+  },
+  "inStock": "In stock",
+  "outOfStock": "Out of stock",
+  "addingAlertFor": "Adding price alert for {product}...",
+  "@addingAlertFor": {
+    "placeholders": {
+      "product": {"type": "String"}
+    }
+  },
+  "addLaptopToCompare": "Add laptop to comparison",
+  "addToBuildPrice": "Add to build · {price}",
+  "@addToBuildPrice": {
+    "placeholders": {
+      "price": {"type": "String"}
+    }
+  },
+  "addToBuildFlowTitle": "Add to a build",
+  "addToBuildFlowSubtitle": "Choose where {product} should go.",
+  "@addToBuildFlowSubtitle": {
+    "placeholders": {
+      "product": {"type": "String"}
+    }
+  },
+  "addToBuildNewAction": "Start a new build",
+  "addToBuildNewHint": "Start fresh with {product} in the {slot} slot.",
+  "@addToBuildNewHint": {
+    "placeholders": {
+      "product": {"type": "String"},
+      "slot": {"type": "String"}
+    }
+  },
+  "addToBuildExistingHeader": "Your desktop builds",
+  "addToBuildNoExisting": "No saved desktop builds yet. Start a new one with this part.",
+  "addToBuildActionAdd": "Add to {slot}",
+  "@addToBuildActionAdd": {
+    "placeholders": {
+      "slot": {"type": "String"}
+    }
+  },
+  "addToBuildActionReplace": "Replace {slot}",
+  "@addToBuildActionReplace": {
+    "placeholders": {
+      "slot": {"type": "String"}
+    }
+  },
+  "addToBuildActionUpdate": "Update {slot}",
+  "@addToBuildActionUpdate": {
+    "placeholders": {
+      "slot": {"type": "String"}
+    }
+  },
+  "addToBuildActionOpen": "Open build",
+  "addToBuildCurrentPart": "{slot}: {component}",
+  "@addToBuildCurrentPart": {
+    "placeholders": {
+      "slot": {"type": "String"},
+      "component": {"type": "String"}
+    }
+  },
+  "addToBuildConfirmReplace": "Replace {component} with {product} in \"{build}\"?",
+  "@addToBuildConfirmReplace": {
+    "placeholders": {
+      "component": {"type": "String"},
+      "product": {"type": "String"},
+      "build": {"type": "String"}
+    }
+  },
+  "addToBuildAlreadyPresent": "This product is already in this build.",
+  "addToBuildAlreadyInOtherBuild": "This component is already in {builds}; those builds are hidden.",
+  "@addToBuildAlreadyInOtherBuild": {
+    "placeholders": {
+      "builds": {"type": "String"}
+    }
+  },
+  "addToBuildNoEligibleBuilds": "No other saved builds can take this component.",
+  "addToBuildUpdateFailed": "Couldn't update this build. Please try again.",
+  "addToBuildUnsupported": "This product can't be added to a desktop component slot.",
+  "addToBuildUpdating": "Updating build…",
+  "addToBuildUpdateDone": "Build updated with {product}",
+  "@addToBuildUpdateDone": {
+    "placeholders": {
+      "product": {"type": "String"}
+    }
+  },
+  "addToBuildNewDone": "Started a new build with {product}",
+  "@addToBuildNewDone": {
+    "placeholders": {
+      "product": {"type": "String"}
+    }
+  },
+  "productAddedToBuild": "Added {product} to your build",
+  "@productAddedToBuild": {
+    "placeholders": {
+      "product": {"type": "String"}
+    }
+  },
+  "merchantLinkUnavailable": "The link for {merchant} is currently unavailable.",
+  "@merchantLinkUnavailable": {
+    "placeholders": {
+      "merchant": {"type": "String"}
+    }
+  },
+  "couldNotOpenMerchant": "Couldn't open {merchant}.",
+  "@couldNotOpenMerchant": {
+    "placeholders": {
+      "merchant": {"type": "String"}
+    }
+  },
+  "rejectListingPrompt": "Exclude \"{title}\" from matching?",
+  "@rejectListingPrompt": {
+    "placeholders": {
+      "title": {"type": "String"}
+    }
+  },
+  "productSearchTitle": "Choose the matching product",
+  "productNameOrModel": "Product name or model",
+  "productSearchError": "Search failed: {error}",
+  "@productSearchError": {
+    "placeholders": {
+      "error": {"type": "String"}
+    }
+  },
+  "noResults": "No results.",
+  "listingMatchedSuccess": "Product matched and offers recalculated.",
+  "listingRejectedSuccess": "Listing excluded.",
+  "noProductsToCompare": "No products to compare",
+  "comparison": "Comparison",
+  "bestPrice": "Best price",
+  "noAlertsYet": "No alerts yet",
+  "managePriceAlerts": "We'll let you know when a price reaches your target",
+  "optional": "Optional",
+  "requirementsHeroTitle": "Tell us what you need",
+  "requirementsHeroDescription": "Choose your priorities and preferences, and we'll find the best options for your budget from Egyptian stores.",
+  "priorityHeading": "Top priority",
+  "chooseOne": "Choose one",
+  "desktopBuildExplanation": "A desktop PC is made of separate components, so we choose each part individually to fit your budget.",
+  "finderExactStorageHint": "Storage must match the selected capacity exactly; larger drives are not substituted.",
+  "marketPreferencesDescription": "Choose whether to prioritize total price and value.",
+  "noPreference": "No preference",
+  "brandPreference": "Brand preference",
+  "marketPreferences": "Egyptian market preferences",
+  "smartBuildAssistant": "Smart build assistant",
+  "saveUpToAmount": "Save up to {amount}",
+  "@saveUpToAmount": {"placeholders": {"amount": {"type": "String"}}},
+  "buildWithinBudget": "Build your PC\nwithin your budget",
+  "buildHeroDescription": "Set your budget and needs, and we'll choose compatible parts at the best prices in Egypt.",
+  "todayUsdRate": "USD today: EGP 49.20",
+  "laptopsForGamingBudget": "For a 65,000 EGP budget and gaming",
+  "allLaptops": "All laptops",
+  "livePriceDisclaimer": "Every price has a source and verified update time. We never present an outdated price as live.",
+  "verified": "Verified",
+  "trackedOffer": "Tracked offers",
+  "lastUpdate": "Last updated",
+  "smartRecommendation": "Smart pick",
+  "availableInStores": "Available at {count} stores",
+  "@availableInStores": {"placeholders": {"count": {"type": "String"}}},
+  "sortResults": "Sort results",
+  "sort": "Sort",
+  "sortRecommended": "Recommended for you",
+  "sortPriceLow": "Lowest price",
+  "sortPriceHigh": "Highest price",
+  "sortDiscount": "Biggest discount",
+  "popularSearchesThisWeek": "Most searched this week",
+  "browseByCategory": "Browse by category",
+  "trendingNow": "Trending now",
+  "offersCount": "{count} offers",
+  "@offersCount": {"placeholders": {"count": {"type": "String"}}},
+  "brandName": "Tagme3a",
+  "brandTagline": "Build smarter. Save more.",
+  "alertsNotificationsInfo": "All alerts are delivered through notifications.",
+  "reviewingPricesEvery15Minutes": "Prices are checked every 15 minutes at trusted stores. You'll be notified as soon as the price reaches your target.",
+  "smartMonitoringAroundClock": "Smart price monitoring, around the clock",
+  "allAlertsEnabledBadge": "All enabled",
+  "someAlertsEnabledBadge": "Partially enabled",
+  "activeAlert": "Active alert",
+  "trackedProduct": "Tracked product",
+  "potentialSavings": "Potential savings (EGP)",
+  "allAlertsWorkingMessage": "All alerts are active. We'll notify you as soon as a price drops.",
+  "someAlertsStoppedMessage": "Some alerts are paused. Turn them on so you don't miss a deal.",
+  "allAlertsEnabledNotice": "All alerts enabled",
+  "allAlertsPausedNotice": "All alerts paused",
+  "disableAllAlerts": "Disable all",
+  "enableAllAlerts": "Enable all",
+  "alertAtAnyPriceDrop": "Alert me about any price drop",
+  "targetPriceAmount": "Target: {amount}",
+  "@targetPriceAmount": {"placeholders": {"amount": {"type": "String"}}},
+  "targetReached": "Target price reached 🎉",
+  "amountRemainingToTarget": "{amount} remaining to target",
+  "@amountRemainingToTarget": {"placeholders": {"amount": {"type": "String"}}},
+  "discountPercent": "Down {percent}%",
+  "@discountPercent": {"placeholders": {"percent": {"type": "String"}}},
+  "viewProduct": "View product",
+  "productDetailsUnavailable": "Product details are currently unavailable.",
+  "laptopsPageTitle": "Find your laptop",
+  "laptopsPageSubtitle": "Smart recommendations based on your needs and budget",
+  "bestLaptopPicks": "Top picks for you",
+  "rankedByMatch": "Ranked by match",
+  "noLaptopMatch": "No matching laptops",
+  "adjustLaptopFilters": "Try increasing your budget, choosing another use, or including imported models.",
+  "resetLaptopFilters": "Reset filters",
+  "laptopRecommendationDisclaimer": "Recommendations consider performance for your use, local availability, and value for money. Prices are indicative.",
+  "laptopUseQuestion": "What will you use it for?",
+  "laptopUsePrompt": "We'll rank the best models for you",
+  "yourBudgetLabel": "Your budget",
+  "localStockOnly": "Locally available only",
+  "noImportWait": "No waiting for imports",
+  "laptopLoadError": "Couldn't load laptop recommendations.",
+  "matchPercent": "{percent}% match",
+  "@matchPercent": {"placeholders": {"percent": {"type": "String"}}},
+  "imported": "Imported",
+  "laptopDetailsTitle": "Your laptop match",
+  "laptopDetailsSubtitle": "Compare details before buying",
+  "share": "Share",
+  "suitableForUse": "A good fit for {useCase}",
+  "@suitableForUse": {"placeholders": {"useCase": {"type": "String"}}},
+  "laptopScoringExplanation": "Based on performance, local availability, and value for your budget.",
+  "whyThisLaptop": "Why this laptop?",
+  "useCasePerformance": "Performance by use",
+  "laptopMatchDisclaimer": "The match score is based on specifications and use; it is not a guarantee. Check with the store before buying.",
+  "addedLaptopToFavorites": "Added {laptop} to favorites",
+  "@addedLaptopToFavorites": {"placeholders": {"laptop": {"type": "String"}}},
+  "bestChoice": "Top choice",
+  "seeDetailsAndCompare": "See details and compare",
+  "updatedMinutesAgo": "Updated {count} minutes ago",
+  "@updatedMinutesAgo": {"placeholders": {"count": {"type": "String"}}},
+  "bestOffer": "Best offer",
+  "lastChecked": "Last checked: {time}",
+  "@lastChecked": {"placeholders": {"time": {"type": "String"}}},
+  "unavailableLastChecked": "Unavailable · last checked: {time}",
+  "@unavailableLastChecked": {"placeholders": {"time": {"type": "String"}}},
+  "finderDesktopPicks": "Suggested PC builds",
+  "finderLaptopPicks": "Top laptop picks",
+  "requestSummary": "Your request",
+  "marketPreferencesCount": "{count} market preferences",
+  "@marketPreferencesCount": {"placeholders": {"count": {"type": "String"}}},
+  "finderLiveSource": "Recommendations are from the Tagme3a service and use store prices.",
+  "finderFallbackSource": "Couldn't reach the service. These are approximate local recommendations.",
+  "finderLoadError": "Couldn't get recommendations. Please try again.",
+  "finderPreparingRecommendations": "Preparing recommendations…",
+  "firstChoice": "Top choice",
+  "aboveBudgetBy": "{amount} above your budget",
+  "@aboveBudgetBy": {"placeholders": {"amount": {"type": "String"}}},
+  "viewDetails": "View details",
+  "copyBestOfferLink": "Copy best offer link",
+  "saveToFavorites": "Save to favorites",
+  "saveNewBuild": "New build",
+  "saveBuildTitle": "Save build",
+  "buildName": "Build name",
+  "buildNameExample": "e.g. Gaming build",
+  "saveLaptopTitle": "Save laptop",
+  "addLaptopToMyBuilds": "Add to My Builds",
+  "laptopChoiceName": "Name",
+  "laptopNameExample": "e.g. Editing laptop",
+  "saveUnavailableNoProductIds": "This recommendation can't be saved because it doesn't contain product IDs.",
+  "savedToMyBuilds": "Saved \"{name}\" to My builds",
+  "@savedToMyBuilds": {"placeholders": {"name": {"type": "String"}}},
+  "saveBuildError": "Couldn't save the build: {error}",
+  "@saveBuildError": {"placeholders": {"error": {"type": "String"}}},
+  "saveLaptopError": "Couldn't save the laptop: {error}",
+  "@saveLaptopError": {"placeholders": {"error": {"type": "String"}}},
+  "saveBuildFailed": "Couldn't save the build. Please try again.",
+  "saveLaptopFailed": "Couldn't save the laptop. Please try again.",
+  "cancelAction": "Cancel",
+  "saveAction": "Save",
+  "bestValue": "Best value",
+  "higherPerformance": "Higher performance",
+  "alternativeBuild": "Alternative build",
+  "caseOptionsCount": "Other case options ({count})",
+  "@caseOptionsCount": {"placeholders": {"count": {"type": "String"}}},
+  "originalCase": "Original case",
+  "gpuOptionsCount": "Other GPU options ({count})",
+  "@gpuOptionsCount": {"placeholders": {"count": {"type": "String"}}},
+  "originalGpu": "Original GPU",
+  "compatible": "Compatible",
+  "needsReview": "Needs review",
+  "partsCount": "{count} parts",
+  "@partsCount": {"placeholders": {"count": {"type": "String"}}},
+  "closestBuildOverBudget": "The closest build is over your budget by {amount}",
+  "@closestBuildOverBudget": {"placeholders": {"amount": {"type": "String"}}},
+  "powerConsumption": "Power use",
+  "recommendedPsu": "Suggested PSU",
+  "copyOfferLinkSuccess": "Offer link copied.",
+  "openBuildInBuilder": "Open build in builder",
+  "finderPriceDisclaimer": "Prices are indicative and change with store availability. Confirm the final price before buying.",
+  "newSearch": "New search",
+  "bestAvailableOffer": "Best available price",
+  "unknownCategory": "Unspecified",
+  "currencyEgp": "EGP",
+  "showRecommendations": "Show recommendations",
+  "accountTitle": "Account",
+  "minutesAgo": "{count} minutes ago",
+  "@minutesAgo": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "compareSelectedCount": "{count} of {total} products",
+  "@compareSelectedCount": {
+    "placeholders": {
+      "count": {"type": "String"},
+      "total": {"type": "String"}
+    }
+  },
+  "compareInstructions": "Prices and specifications are updated from the catalog. Compare up to {count} products side by side before buying.",
+  "@compareInstructions": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "compareEmptyMessage": "Open a product or laptop and tap “Add to comparison” to compare up to four items side by side.",
+  "specsSideBySide": "Specifications side by side",
+  "product": "Product",
+  "unavailable": "Unavailable",
+  "maxCompareItems": "Comparison is full ({count} products maximum).",
+  "@maxCompareItems": {
+    "placeholders": {
+      "count": {"type": "String"}
+    }
+  },
+  "removedFromComparison": "Removed {product} from comparison",
+  "@removedFromComparison": {
+    "placeholders": {
+      "product": {"type": "String"}
+    }
+  },
+  "addedToComparison": "Added {product} to comparison",
+  "@addedToComparison": {
+    "placeholders": {
+      "product": {"type": "String"}
+    }
+  },
+  "notificationsEnabled": "Notifications are enabled on this device.",
+  "notificationsPermissionDenied": "Allow notifications in your device settings to receive price alerts.",
+  "notificationsSetupFailed": "Couldn't enable notifications right now. Please try again.",
+  "authUnavailable": "Sign-in is unavailable on this device. Continue as a guest or try again later.",
+  "splashRealPrices": "Real prices from Egyptian stores",
+  "googleSignInContinue": "Continue with Google",
+  "googleSigningIn": "Signing in…",
+  "homeLoadFailed": "Couldn't load the home page. Please try again.",
+  "catalogLoadFailed": "Couldn't load products. Please try again.",
+  "buildLoadFailed": "Couldn't load your build.",
+  "productLoadFailed": "Couldn't load product details.",
+  "laptopLoadFailed": "Couldn't load laptop recommendations.",
+  "finderChooseDevice": "Choose a device type first.",
+  "finderChooseUsage": "Choose at least one use.",
+  "finderLoadFailed": "Couldn't get recommendations. Please try again.",
+  "alertsUpdated": "Alert updated.",
+  "alertsDeleted": "Alert deleted.",
+  "alertsAllUpdated": "All alerts updated.",
+  "alertSaved": "Price alert saved.",
+  "alertsUpdateFailed": "Couldn't update the alert.",
+  "alertsDeleteFailed": "Couldn't delete the alert.",
+  "alertsAllUpdateFailed": "Couldn't update all alerts.",
+  "alertCreateFailed": "Couldn't create the alert.",
+  "alertSavedNotificationUnavailable": "Price alert saved, but device notifications couldn't be enabled.",
+  "alertSavedNotificationPermission": "Price alert saved. Allow notifications to receive timely alerts.",
+  "alertSavedNotificationToken": "Price alert saved, but a device notification token couldn't be retrieved.",
+  "alertSavedNotificationRegistration": "Price alert saved, but device notifications couldn't be registered.",
+  "notificationDefaultTitle": "The price of a product you're following has dropped",
+  "notificationOpenAction": "View",
+  "notificationOpenCheckFailed": "Couldn't check the notification that opened the app.",
+  "notificationRestoreFailed": "Couldn't restore this device's notification registration.",
+  "notificationRegistrationFailed": "Couldn't register this device for notifications.",
+  "notificationProductUnavailable": "The product link in this notification is unavailable.",
+  "notificationProductOpenFailed": "Couldn't open the product from this notification.",
+  "resetPasswordEmailSent": "A password reset link was sent to your email.",
+  "genericError": "Something went wrong. Please try again.",
+  "authInvalidEmail": "Enter a valid email address.",
+  "authUserDisabled": "This account is disabled. Contact support.",
+  "authInvalidCredentials": "The email or password is incorrect.",
+  "authEmailAlreadyInUse": "This email is already registered. Try signing in.",
+  "authWeakPassword": "Your password must be at least 6 characters.",
+  "authTooManyRequests": "Too many attempts. Wait a moment and try again.",
+  "authNetworkError": "Couldn't connect to the internet.",
+  "authMethodDisabled": "This sign-in method is disabled.",
+  "authDifferentCredential": "This email uses another sign-in method. Try signing in with email.",
+  "authRecentLoginRequired": "Sign in again to continue.",
+  "finderIntegratedGraphics": "Integrated graphics",
+  "finderLaptopScreen13to14": "13–14 inches",
+  "finderLaptopScreen15to16": "15–16 inches",
+  "finderLaptopScreen17plus": "17 inches or larger",
+  "buildPsuWarningTitle": "Recommended by Tagme3a",
+  "buildPsuWarningMessage": "{gpu} uses {watts}W and needs at least a 750W power supply. We recommend 850W for extra headroom.",
+  "@buildPsuWarningMessage": {
+    "placeholders": {
+      "gpu": {"type": "String"},
+      "watts": {"type": "String"}
+    }
+  },
+  "buildPsuUpgrade": "Upgrade to an 850W power supply",
+  "buildMissingPsuTitle": "Add a power supply",
+  "buildMissingPsuMessage": "No power supply is selected. Estimated power use will be calculated once you add one.",
+  "laptopReasonGamingPerformance": "Strong gaming performance with {gpu}",
+  "@laptopReasonGamingPerformance": {"placeholders": {"gpu": {"type": "String"}}},
+  "laptopReasonHighRefresh": "High-refresh display suited to gaming",
+  "laptopReasonEngineeringCpu": "{processor} processor for engineering software",
+  "@laptopReasonEngineeringCpu": {"placeholders": {"processor": {"type": "String"}}},
+  "laptopReasonLargeProjects": "{ram} for large projects",
+  "@laptopReasonLargeProjects": {"placeholders": {"ram": {"type": "String"}}},
+  "laptopReasonEditingGpu": "Suitable for editing with {gpu}",
+  "@laptopReasonEditingGpu": {"placeholders": {"gpu": {"type": "String"}}},
+  "laptopReasonAccurateDisplay": "{display} display with accurate colors",
+  "@laptopReasonAccurateDisplay": {"placeholders": {"display": {"type": "String"}}},
+  "laptopReasonRenderingMemory": "{ram} for rendering scenes",
+  "@laptopReasonRenderingMemory": {"placeholders": {"ram": {"type": "String"}}},
+  "laptopReason3dGpu": "{gpu} accelerates 3D design",
+  "@laptopReason3dGpu": {"placeholders": {"gpu": {"type": "String"}}},
+  "laptopReasonStudentValue": "Good value for study and everyday use",
+  "laptopReasonLightweight": "Lightweight with balanced performance",
+  "laptopReasonLocalStock": "Available locally without import delays",
+  "laptopReasonUnderBudget": "Below your budget with room to save",
+  "laptopReasonStrongValue": "Strong performance for the price",
+  "finderOverBudgetWarning": "{amount} EGP over your budget",
+  "@finderOverBudgetWarning": {"placeholders": {"amount": {"type": "String"}}},
+  "finderUnavailableWarning": "Currently unavailable locally",
+  "finderPsuIssue": "Review the power supply recommendation for this build.",
+  "finderIssueDuplicateCategory": "More than one component was selected for the same category.",
+  "finderIssueUnsupportedCategory": "This product category cannot be used in a PC build.",
+  "finderIssueMissingComponent": "Required to complete the build: {component}.",
+  "@finderIssueMissingComponent": {"placeholders": {"component": {"type": "String"}}},
+  "finderIssueCpuSocketMismatch": "The processor and motherboard sockets are incompatible.",
+  "finderIssueCpuSocketUnknown": "Processor or motherboard socket details are missing, so compatibility could not be verified.",
+  "finderIssueRamTypeMismatch": "The memory type is incompatible with the motherboard.",
+  "finderIssueCpuMemoryMismatch": "The processor memory type is incompatible with the motherboard.",
+  "finderIssueRamTypeUnknown": "Memory type details are missing, so compatibility could not be verified.",
+  "finderIssueMotherboardFormFactorUnknown": "Motherboard form factor details are missing, so case fit could not be verified.",
+  "finderIssueCaseFormFactorMismatch": "The motherboard form factor is incompatible with the selected case.",
+  "finderIssueCaseFormFactorUnknown": "Case form-factor support is missing, so motherboard fit could not be verified.",
+  "finderIssueGpuTooLong": "The graphics card exceeds the case length clearance.",
+  "finderIssueCoolerSocketMismatch": "The cooler does not support the processor socket.",
+  "finderIssueCoolerSocketUnknown": "Cooler socket support is missing, so compatibility could not be verified.",
+  "finderIssueCoolerTooTall": "The cooler exceeds the case height clearance.",
+  "finderIssueCoolerUndersized": "The cooler is rated below the processor's power requirement.",
+  "finderIssuePowerEstimateIncomplete": "Processor or graphics card power details are missing, so power supply headroom could not be verified.",
+  "finderIssueGpuPowerReference": "Reference graphics card power is used because exact card power is unavailable; actual power may vary by model.",
+  "finderIssuePsuWattageUnknown": "Power supply wattage is missing, so available headroom could not be verified.",
+  "finderIssuePsuUndersized": "The selected power supply does not provide the recommended headroom.",
+  "finderIssuePsuConnectors": "The power supply does not provide the graphics card's required power connectors.",
+  "viewCompatibilityDetails": "View compatibility details",
+  "finderIssueStorageNoM2": "NVMe storage requires an M.2 slot, but the motherboard has none.",
+  "finderIssueStorageNoSata": "SATA storage requires a SATA port, but the motherboard has none.",
+  "finderIssueMissingCooler": "A high-power processor is selected without an aftermarket cooler. Confirm that a stock cooler is included.",
+  "finderIssueNoEligibleOffer": "No eligible merchant offer is available for this component.",
+  "finderIssueGeneric": "Review this build compatibility detail before purchasing.",
+  "finderApiGpuReason": "{value} graphics is a key factor for {usage} workloads.",
+  "@finderApiGpuReason": {"placeholders": {"value": {"type": "String"}, "usage": {"type": "String"}}},
+  "finderApiCpuReason": "{value} provides the processing headroom needed for {usage}.",
+  "@finderApiCpuReason": {"placeholders": {"value": {"type": "String"}, "usage": {"type": "String"}}},
+  "finderApiRamReason": "{value} of memory supports {usage} multitasking.",
+  "@finderApiRamReason": {"placeholders": {"value": {"type": "String"}, "usage": {"type": "String"}}},
+  "finderApiStorageReason": "{value} of storage leaves room for large files and projects.",
+  "@finderApiStorageReason": {"placeholders": {"value": {"type": "String"}}},
+  "finderApiDisplayReason": "{value} display suits {usage} workloads.",
+  "@finderApiDisplayReason": {"placeholders": {"value": {"type": "String"}, "usage": {"type": "String"}}},
+  "finderApiPortabilityReason": "{value} keeps the laptop easy to carry.",
+  "@finderApiPortabilityReason": {"placeholders": {"value": {"type": "String"}}},
+  "finderApiBatteryReason": "{value} battery supports longer unplugged sessions.",
+  "@finderApiBatteryReason": {"placeholders": {"value": {"type": "String"}}},
+  "finderApiFitsBudgetReason": "Fits your {budget} EGP budget with {remaining} EGP to spare.",
+  "@finderApiFitsBudgetReason": {"placeholders": {"budget": {"type": "String"}, "remaining": {"type": "String"}}},
+  "finderApiOverBudgetReason": "No suitable laptop fit the budget; this alternative is {amount} EGP over.",
+  "@finderApiOverBudgetReason": {"placeholders": {"amount": {"type": "String"}}},
+  "finderBudgetLowerOption": "A suitable option is available at {amount} if you want to spend less.",
+  "@finderBudgetLowerOption": {"placeholders": {"amount": {"type": "String"}}},
+  "finderBudgetUpperOption": "A suitable option is available at {amount} for a higher budget.",
+  "@finderBudgetUpperOption": {"placeholders": {"amount": {"type": "String"}}},
+  "finderBudgetMinimum": "Move your budget higher: the minimum for a suitable option is {amount}.",
+  "@finderBudgetMinimum": {"placeholders": {"amount": {"type": "String"}}},
+  "finderApiMedianReason": "Priced {percent}% below the median matching laptop.",
+  "@finderApiMedianReason": {"placeholders": {"percent": {"type": "String"}}},
+  "finderApiMissingSpecWarning": "{label} is missing from the curated specifications and was not scored.",
+  "@finderApiMissingSpecWarning": {"placeholders": {"label": {"type": "String"}}},
+  "finderApiUnknownSpecWarning": "{label} value “{value}” is not in the scoring table and was not scored.",
+  "@finderApiUnknownSpecWarning": {"placeholders": {"label": {"type": "String"}, "value": {"type": "String"}}},
+  "finderApiSpecCoverageWarning": "Specification coverage is {percent}%. Add more details for a more confident score.",
+  "@finderApiSpecCoverageWarning": {"placeholders": {"percent": {"type": "String"}}},
+  "justNow": "Just now",
+  "unknownTime": "Unknown",
+  "hoursAgo": "{count} hours ago",
+  "@hoursAgo": {"placeholders": {"count": {"type": "String"}}},
+  "daysAgo": "{count} days ago",
+  "@daysAgo": {"placeholders": {"count": {"type": "String"}}},
+  "monthsAgo": "{count} months ago",
+  "@monthsAgo": {"placeholders": {"count": {"type": "String"}}},
+  "savedBuildSampleTitle": "Saved gaming build",
+  "savedBuildSampleDetails": "Edited yesterday · 6 of 8 parts",
+  "openSavedBuild": "Open build",
+  "backendDebugTitle": "Backend connection test",
+  "backendDebugHelp": "For an emulator use 10.0.2.2; for a real device use your computer's IP on the same network.",
+  "backendBaseUrl": "Backend base URL",
+  "copyIdToken": "Copy ID token",
+  "copyFcmToken": "Copy FCM token",
+  "testAuthMe": "Test /auth/me",
+  "testAuthSync": "Test /auth/sync",
+  "backendDebugReady": "Ready to test the backend connection.",
+  "backendUrlRequired": "Enter the backend URL first.",
+  "backendDebugRunning": "Running…",
+  "backendDebugFailed": "Failed: {error}",
+  "@backendDebugFailed": {"placeholders": {"error": {"type": "String"}}},
+  "firebaseIdTokenCopied": "Firebase ID token copied to the clipboard.",
+  "requestFcmTokenInProgress": "Requesting notification permission and fetching the FCM token…",
+  "fcmTokenNotReturned": "No token was returned.",
+  "fcmTokenUnavailable": "FCM token unavailable\npermission={status}\n{error}",
+  "@fcmTokenUnavailable": {"placeholders": {"status": {"type": "String"}, "error": {"type": "String"}}},
+  "fcmTokenCopied": "FCM token copied\npermission={status}\nAPNs={apns}\n{token}",
+  "@fcmTokenCopied": {"placeholders": {"status": {"type": "String"}, "apns": {"type": "String"}, "token": {"type": "String"}}},
+  "fcmTokenCopiedAndRegistered": "FCM token copied and device registered\npermission={status}\nAPNs={apns}\n{token}",
+  "@fcmTokenCopiedAndRegistered": {"placeholders": {"status": {"type": "String"}, "apns": {"type": "String"}, "token": {"type": "String"}}},
+  "fcmTokenFailed": "Couldn't fetch the FCM token: {error}",
+  "@fcmTokenFailed": {"placeholders": {"error": {"type": "String"}}},
+  "unknownMerchant": "Store",
+  "reviewRequestFailed": "Couldn't complete the request. Please try again.",
+  "reviewLoadFailed": "Couldn't load the review queue. Please try again.",
+  "savedBuildDeleteFailed": "Couldn't delete the saved recommendation.",
+  "productPriceCoverage": "Price comparison from {count} stores · {category}",
+  "@productPriceCoverage": {"placeholders": {"count": {"type": "String"}, "category": {"type": "String"}}},
+  "productAvailableDescription": "{name} by {brand} is available from {count} Egyptian stores with updated prices.",
+  "@productAvailableDescription": {"placeholders": {"name": {"type": "String"}, "brand": {"type": "String"}, "count": {"type": "String"}}},
+  "productDescriptionFallback": "{name} by {brand}.",
+  "@productDescriptionFallback": {"placeholders": {"name": {"type": "String"}, "brand": {"type": "String"}}},
+  "productBadgeVerifiedPrice": "Verified price",
+  "productBadgeBestCoverage": "Broad store coverage",
+  "specYes": "Yes",
+  "specNo": "No",
+  "priceDropTitle": "Price dropped for {product}",
+  "@priceDropTitle": {"placeholders": {"product": {"type": "String"}}},
+  "priceDropNotificationBody": "Now {current} instead of {previous} (down {percent}%).",
+  "@priceDropNotificationBody": {"placeholders": {"current": {"type": "String"}, "previous": {"type": "String"}, "percent": {"type": "String"}}},
+  "priceTargetNotificationBody": "The price is now {current} and has reached your target.",
+  "@priceTargetNotificationBody": {"placeholders": {"current": {"type": "String"}}},
+  "priceUpdateNotificationBody": "The price is now {current}.",
+  "@priceUpdateNotificationBody": {"placeholders": {"current": {"type": "String"}}},
+  "notCheckedYet": "Not checked yet",
+  "checkedRecently": "Checked recently",
+  "unknownProduct": "Product",
+  "unknownUser": "Tagme3a user"
+}
