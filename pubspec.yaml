@@ -73,6 +73,7 @@ flutter:
 
   assets:
     - assets/images/
+    - docs/tagme3a_logo.png
 
   fonts:
     - family: Cairo

@@ -16,6 +16,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     on<AuthGoogleSignInRequested>(_onGoogleSignIn);
     on<AuthPasswordResetRequested>(_onPasswordReset);
     on<AuthDisplayNameUpdateRequested>(_onDisplayNameUpdate);
+    on<AuthDeleteAccountRequested>(_onDeleteAccount);
     on<AuthSignOutRequested>(_onSignOut);
     on<AuthErrorCleared>(_onErrorCleared);
     on<AuthNoticeCleared>(_onNoticeCleared);
@@ -46,6 +47,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   void _onUserChanged(AuthUserChanged event, Emitter<AuthState> emit) {
     final user = event.user;
     if (user == null) {
+      if (state.action == AuthAction.deleteAccount) {
+        emit(state.copyWith(status: AuthStatus.unauthenticated, user: null));
+        return;
+      }
       emit(const AuthState(status: AuthStatus.unauthenticated));
       return;
     }
@@ -221,6 +226,25 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
     try {
       await _repository.signOut();
+      emit(const AuthState(status: AuthStatus.unauthenticated));
+    } catch (error) {
+      _emitFailure(emit, error);
+    }
+  }
+
+  Future<void> _onDeleteAccount(
+    AuthDeleteAccountRequested event,
+    Emitter<AuthState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        action: AuthAction.deleteAccount,
+        errorMessage: null,
+        errorCode: null,
+      ),
+    );
+    try {
+      await _repository.deleteAccount();
       emit(const AuthState(status: AuthStatus.unauthenticated));
     } catch (error) {
       _emitFailure(emit, error);

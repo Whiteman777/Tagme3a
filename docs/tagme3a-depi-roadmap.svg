@@ -1,244 +1,254 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="2560" height="1440" viewBox="0 0 2560 1440" role="img" aria-labelledby="title description">
   <title id="title">Tagme3a — DEPI project roadmap</title>
-  <desc id="description">A single-slide overview of the Tagme3a mobile app, backend architecture, merchant catalog pipeline, project phases, technology stack, and deliverables.</desc>
+  <desc id="description">A single-slide overview of Tagme3a's user problem, mobile features, actual API architecture, deterministic recommendations, safe merchant data pipeline, technology stack, project team, and launch roadmap.</desc>
   <defs>
-    <linearGradient id="headerGlow" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#e8f7ff"/>
-      <stop offset=".58" stop-color="#f2edff"/>
-      <stop offset="1" stop-color="#fff3e7"/>
+    <linearGradient id="headerWash" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eaf0ff"/>
+      <stop offset=".55" stop-color="#f6f7fc"/>
+      <stop offset="1" stop-color="#effaff"/>
     </linearGradient>
-    <linearGradient id="depiMark" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#2877df"/>
-      <stop offset="1" stop-color="#7752d6"/>
+    <linearGradient id="brandFlow" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1233c7"/>
+      <stop offset=".5" stop-color="#1f4bf5"/>
+      <stop offset="1" stop-color="#159bb8"/>
     </linearGradient>
-    <linearGradient id="flowLine" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#46a7eb"/>
-      <stop offset=".52" stop-color="#825ce2"/>
-      <stop offset="1" stop-color="#27b98a"/>
+    <linearGradient id="limeWash" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f3fddd"/>
+      <stop offset="1" stop-color="#e7f8bd"/>
     </linearGradient>
     <filter id="shadow" x="-15%" y="-15%" width="130%" height="145%">
-      <feDropShadow dx="0" dy="7" stdDeviation="11" flood-color="#213653" flood-opacity=".09"/>
+      <feDropShadow dx="0" dy="5" stdDeviation="9" flood-color="#0b1b5c" flood-opacity=".08"/>
     </filter>
     <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto">
-      <path d="M1 1 L11 6 L1 11 Z" fill="#8091ad"/>
+      <path d="M1 1L11 6L1 11Z" fill="#8091ad"/>
     </marker>
     <style>
-      text { font-family: Inter, "Segoe UI", Arial, sans-serif; fill: #17243b; }
-      .muted { fill: #63738a; }
-      .blue { fill: #2877df; }
+      text { font-family: Inter, "Segoe UI", Arial, sans-serif; fill: #0f1833; }
+      .muted { fill: #53617f; }
+      .blue { fill: #1f4bf5; }
+      .deep { fill: #0b1b5c; }
       .purple { fill: #7354ce; }
-      .cyan { fill: #159bb8; }
-      .green { fill: #168a68; }
-      .orange { fill: #c97928; }
-      .eyebrow { font-size: 15px; font-weight: 800; letter-spacing: 2.1px; }
-      .title { font-size: 54px; font-weight: 820; letter-spacing: -1.5px; }
-      .summary { font-size: 23px; font-weight: 450; }
-      .section { font-size: 23px; font-weight: 780; letter-spacing: -.3px; }
-      .cardtitle { font-size: 21px; font-weight: 760; }
-      .body { font-size: 17px; font-weight: 500; }
-      .small { font-size: 15px; font-weight: 500; }
-      .tiny { font-size: 13px; font-weight: 600; }
-      .card { fill: #fff; stroke: #e1e8f1; stroke-width: 1.5; }
-      .softcard { fill: #f9fbfe; stroke: #e1e8f1; stroke-width: 1.4; }
-      .connector { stroke: #8091ad; stroke-width: 3; fill: none; marker-end: url(#arrow); }
-      .timeline { stroke: #c9d4e4; stroke-width: 3; }
-      .iconline { fill: none; stroke: currentColor; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
+      .cyan { fill: #087e9d; }
+      .orange { fill: #b9630f; }
+      .green { fill: #14825e; }
+      .white { fill: #ffffff; }
+      .lime { fill: #c8f451; }
+      .eyebrow { font-size: 15px; font-weight: 800; letter-spacing: 2px; }
+      .title { font-size: 49px; font-weight: 850; letter-spacing: -1.5px; }
+      .summary { font-size: 21px; font-weight: 500; }
+      .section { font-size: 22px; font-weight: 800; }
+      .cardtitle { font-size: 19px; font-weight: 780; }
+      .body { font-size: 16px; font-weight: 520; }
+      .small { font-size: 14px; font-weight: 560; }
+      .tiny { font-size: 12px; font-weight: 650; }
+      .card { fill: #fff; stroke: #dfe5f0; stroke-width: 1.4; }
+      .soft { fill: #f8faff; stroke: #dfe5f0; stroke-width: 1.3; }
+      .connector { stroke: #8091ad; stroke-width: 2.5; fill: none; marker-end: url(#arrow); }
+      .iconline { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
     </style>
   </defs>
 
-  <rect width="2560" height="1440" fill="#f5f7fb"/>
-  <rect x="0" y="0" width="2560" height="292" fill="url(#headerGlow)"/>
-  <circle cx="2380" cy="70" r="240" fill="#dbeaff" opacity=".35"/>
-  <circle cx="60" cy="1290" r="270" fill="#d9f6ec" opacity=".25"/>
+  <rect width="2560" height="1440" fill="#f4f6fb"/>
+  <rect width="2560" height="150" fill="url(#headerWash)"/>
+  <circle cx="2440" cy="50" r="205" fill="#dfe8ff" opacity=".55"/>
+  <circle cx="50" cy="1380" r="160" fill="#eaf7ce" opacity=".45"/>
 
+  <!-- DEPI identity and the user-provided track name -->
   <g>
-    <image x="88" y="13" width="112" height="103" href="Pasted%20image.png" preserveAspectRatio="xMidYMid meet"/>
-    <text x="218" y="69" font-size="29" font-weight="850" letter-spacing="1.7" fill="#20334e">DEPI</text>
-    <text x="218" y="96" font-size="15" font-weight="580" class="muted">Digital Egypt Pioneers Initiative</text>
-    <line x1="514" y1="42" x2="514" y2="108" stroke="#cbd5e3" stroke-width="1.5"/>
-    <text x="550" y="57" class="eyebrow blue">TRACK</text>
-    <text x="550" y="91" font-size="22" font-weight="720">Cross Platform Mobile App Developer</text>
-
-    <rect x="2155" y="42" width="307" height="58" rx="29" fill="#fff" stroke="#e1e8f1"/>
-    <circle cx="2187" cy="71" r="7" fill="#27b98a"/>
-    <text x="2207" y="77" class="small" font-weight="720">PROJECT ROADMAP · 16:9</text>
-
-    <text x="96" y="184" class="title">Tagme3a</text>
-    <text x="98" y="226" class="summary muted">A mobile hub for EGP PC-part discovery, compatible builds, laptop picks, and price tracking.</text>
-    <text x="98" y="266" class="small" font-weight="700">
-      <tspan fill="#2877df">SHOP</tspan><tspan class="muted">  →  </tspan>
-      <tspan fill="#7354ce">BUILD</tspan><tspan class="muted">  →  </tspan>
-      <tspan fill="#159bb8">COMPARE</tspan><tspan class="muted">  →  </tspan>
-      <tspan fill="#168a68">TRACK</tspan>
-    </text>
+    <rect x="76" y="35" width="346" height="87" rx="18" fill="#fff" stroke="#dfe5f0"/>
+    <g transform="translate(95 54)" stroke="#1f4bf5" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="17" cy="20" r="7"/>
+      <circle cx="46" cy="20" r="7"/>
+      <circle cx="31.5" cy="45" r="7"/>
+      <path d="M23 24L28 39M40 24L35 39M24 20H39"/>
+    </g>
+    <text x="169" y="72" font-size="27" font-weight="850" letter-spacing="1.5" class="deep">DEPI</text>
+    <text x="169" y="99" font-size="13" font-weight="600" class="muted">Digital Egypt Pioneers Initiative</text>
+    <line x1="452" y1="48" x2="452" y2="108" stroke="#cbd5e3" stroke-width="1.5"/>
+    <text x="486" y="63" class="eyebrow blue">TRACK</text>
+    <text x="486" y="96" font-size="21" font-weight="750">Cross Platform Mobile APP Developer</text>
+    <rect x="2190" y="47" width="292" height="50" rx="25" fill="#fff" stroke="#dfe5f0"/>
+    <circle cx="2221" cy="72" r="6" fill="#14986a"/>
+    <text x="2240" y="78" class="small">PROJECT ROADMAP · 16:9</text>
   </g>
 
-  <text x="96" y="340" class="eyebrow muted">PRODUCT EXPERIENCE</text>
-  <text x="96" y="372" class="section">From parts search to a purchase-ready plan</text>
+  <!-- Project overview -->
+  <text x="78" y="208" class="title">Tagme3a <tspan fill="#1f4bf5">|</tspan> تجميعة</text>
+  <text x="81" y="244" class="summary muted">Egypt-focused PC builder, laptop recommender, and local hardware price comparison.</text>
+  <rect x="2040" y="171" width="442" height="72" rx="18" fill="url(#limeWash)" stroke="#d7e9ad"/>
+  <text x="2064" y="200" class="eyebrow green">CURRENT STATUS</text>
+  <text x="2064" y="225" class="small">MVP · local development · not production-deployed</text>
 
+  <!-- Problem, solution, and audience -->
   <g filter="url(#shadow)">
-    <rect x="96" y="397" width="440" height="165" rx="20" class="card"/>
-    <rect x="96" y="397" width="7" height="165" rx="4" fill="#2877df"/>
-    <circle cx="143" cy="444" r="23" fill="#eaf3ff"/>
-    <circle cx="141" cy="441" r="8" class="iconline" stroke="#2877df"/>
-    <path d="M147 447l8 8" class="iconline" stroke="#2877df"/>
-    <text x="181" y="451" class="cardtitle">Discover products</text>
-    <text x="132" y="495" class="body muted"><tspan x="132">Catalog search · filters · merchant offers</tspan><tspan x="132" dy="26">Specs · price history · comparisons</tspan></text>
+    <rect x="78" y="275" width="760" height="176" rx="20" class="card"/>
+    <rect x="78" y="275" width="7" height="176" rx="4" fill="#e07a17"/>
+    <circle cx="119" cy="315" r="17" fill="#fff3e5"/>
+    <path d="M119 305L129 324H109Z" fill="none" stroke="#b9630f" stroke-width="2"/>
+    <path d="M119 311V317M119 321V321.5" stroke="#b9630f" stroke-width="2" stroke-linecap="round"/>
+    <text x="150" y="322" class="cardtitle orange">THE PROBLEM</text>
+    <text x="112" y="362" class="body muted"><tspan x="112">Scattered local EGP prices</tspan><tspan x="112" dy="27">Compatibility can be hard to verify</tspan><tspan x="112" dy="27">Device choices depend on real needs</tspan></text>
 
-    <rect x="568" y="397" width="440" height="165" rx="20" class="card"/>
-    <rect x="568" y="397" width="7" height="165" rx="4" fill="#7354ce"/>
-    <circle cx="615" cy="444" r="23" fill="#f1edff"/>
-    <rect x="602" y="431" width="26" height="25" rx="4" fill="none" stroke="#7354ce" stroke-width="2.3"/>
-    <path d="M607 439h16m-16 7h10" class="iconline" stroke="#7354ce"/>
-    <text x="653" y="451" class="cardtitle">Build a compatible PC</text>
-    <text x="604" y="495" class="body muted"><tspan x="604">Component picker · compatibility checks</tspan><tspan x="604" dy="26">Budget optimizer · EGP totals</tspan></text>
+    <rect x="865" y="275" width="760" height="176" rx="20" class="card"/>
+    <rect x="865" y="275" width="7" height="176" rx="4" fill="#1f4bf5"/>
+    <circle cx="906" cy="315" r="17" fill="#edf2ff"/>
+    <path d="M897 315A9 9 0 1 1 906 324M906 306V315L913 319" class="iconline" stroke="#1f4bf5"/>
+    <text x="937" y="322" class="cardtitle blue">THE SOLUTION</text>
+    <text x="899" y="362" class="body muted"><tspan x="899">One bilingual shopping experience</tspan><tspan x="899" dy="27">Guided builds with compatibility checks</tspan><tspan x="899" dy="27">Recommendations and saved picks</tspan></text>
 
-    <rect x="1040" y="397" width="440" height="165" rx="20" class="card"/>
-    <rect x="1040" y="397" width="7" height="165" rx="4" fill="#159bb8"/>
-    <circle cx="1087" cy="444" r="23" fill="#e8f8fb"/>
-    <rect x="1073" y="433" width="28" height="19" rx="3" fill="none" stroke="#159bb8" stroke-width="2.3"/>
-    <path d="M1080 457h14m-7-5v5" class="iconline" stroke="#159bb8"/>
-    <text x="1125" y="451" class="cardtitle">Choose a laptop</text>
-    <text x="1076" y="495" class="body muted"><tspan x="1076">Guided budget &amp; use-case flow</tspan><tspan x="1076" dy="26">Deterministic, weighted recommendations</tspan></text>
-
-    <rect x="1512" y="397" width="440" height="165" rx="20" class="card"/>
-    <rect x="1512" y="397" width="7" height="165" rx="4" fill="#c97928"/>
-    <circle cx="1559" cy="444" r="23" fill="#fff4e8"/>
-    <path d="M1551 449h16l-2-3v-6a6 6 0 0 0-12 0v6z" fill="none" stroke="#c97928" stroke-width="2.3" stroke-linejoin="round"/>
-    <path d="M1556 453a3 3 0 0 0 6 0" class="iconline" stroke="#c97928"/>
-    <text x="1597" y="451" class="cardtitle">Track prices</text>
-    <text x="1548" y="495" class="body muted"><tspan x="1548">Fresh offers · timestamps · stale badges</tspan><tspan x="1548" dy="26">Price-drop alerts · Firebase push</tspan></text>
-
-    <rect x="1984" y="397" width="480" height="165" rx="20" class="card"/>
-    <rect x="1984" y="397" width="7" height="165" rx="4" fill="#168a68"/>
-    <circle cx="2031" cy="444" r="23" fill="#e8f7f1"/>
-    <circle cx="2028" cy="440" r="7" fill="none" stroke="#168a68" stroke-width="2.3"/>
-    <path d="M2016 455c2-7 22-7 24 0" class="iconline" stroke="#168a68"/>
-    <text x="2069" y="451" class="cardtitle">Account &amp; review</text>
-    <text x="2020" y="495" class="body muted"><tspan x="2020">Firebase sign-in · guest access</tspan><tspan x="2020" dy="26">Reviewer queue · saved builds on device</tspan></text>
+    <rect x="1652" y="275" width="830" height="176" rx="20" class="card"/>
+    <rect x="1652" y="275" width="7" height="176" rx="4" fill="#14986a"/>
+    <circle cx="1693" cy="315" r="17" fill="#e7f8f0"/>
+    <circle cx="1688" cy="312" r="4" class="iconline" stroke="#14825e"/>
+    <circle cx="1699" cy="312" r="4" class="iconline" stroke="#14825e"/>
+    <path d="M1680 326C1681 319 1694 319 1695 326M1691 326C1692 319 1705 319 1706 326" class="iconline" stroke="#14825e"/>
+    <text x="1724" y="322" class="cardtitle green">WHO IT SERVES</text>
+    <g>
+      <rect x="1688" y="351" width="215" height="34" rx="17" fill="#eaf0ff"/><text x="1795" y="373" class="tiny blue" text-anchor="middle">First-time PC builders</text>
+      <rect x="1914" y="351" width="140" height="34" rx="17" fill="#f1edff"/><text x="1984" y="373" class="tiny purple" text-anchor="middle">Gamers</text>
+      <rect x="2065" y="351" width="190" height="34" rx="17" fill="#e8f8fb"/><text x="2160" y="373" class="tiny cyan" text-anchor="middle">Students &amp; professionals</text>
+      <rect x="2266" y="351" width="180" height="34" rx="17" fill="#fff3e5"/><text x="2356" y="373" class="tiny orange" text-anchor="middle">Hardware shoppers</text>
+    </g>
+    <text x="1688" y="418" class="small muted">Compare offers · plan components · find a laptop</text>
   </g>
 
-  <text x="96" y="622" class="eyebrow muted">SYSTEM ARCHITECTURE</text>
-  <text x="96" y="654" class="section">Mobile client → API → deterministic domain services → data</text>
-
+  <!-- Core features -->
+  <text x="78" y="493" class="eyebrow muted">CORE EXPERIENCE</text>
+  <text x="78" y="520" class="section">Discover → recommend → build → save</text>
   <g filter="url(#shadow)">
-    <rect x="96" y="678" width="520" height="226" rx="20" class="card"/>
-    <rect x="96" y="678" width="520" height="8" rx="4" fill="#2877df"/>
-    <text x="126" y="721" class="eyebrow blue">01 · CLIENT</text>
-    <text x="126" y="756" class="cardtitle">Flutter mobile app</text>
-    <text x="126" y="790" class="body muted"><tspan x="126">Feature-first layers · BLoC / Cubit</tspan><tspan x="126" dy="25">Repositories · API data sources · preferences</tspan></text>
-    <rect x="126" y="851" width="138" height="30" rx="15" fill="#eaf3ff"/><text x="145" y="872" class="tiny blue">Firebase Auth</text>
-    <rect x="274" y="851" width="177" height="30" rx="15" fill="#eaf8fb"/><text x="291" y="872" class="tiny cyan">Firebase Messaging</text>
+    <rect x="78" y="540" width="464" height="102" rx="18" class="card"/>
+    <circle cx="116" cy="577" r="18" fill="#edf2ff"/><text x="116" y="583" class="tiny blue" text-anchor="middle">01</text>
+    <text x="148" y="577" class="cardtitle">Discover</text>
+    <text x="148" y="607" class="small muted">Catalog · offers · price history</text>
 
-    <rect x="712" y="678" width="520" height="226" rx="20" class="card"/>
-    <rect x="712" y="678" width="520" height="8" rx="4" fill="#7354ce"/>
-    <text x="742" y="721" class="eyebrow purple">02 · REST API</text>
-    <text x="742" y="756" class="cardtitle">FastAPI · /api/v1</text>
-    <text x="742" y="790" class="body muted"><tspan x="742">Auth · products · offers · price history</tspan><tspan x="742" dy="25">Builder · laptop recommendations · alerts</tspan><tspan x="742" dy="25">Admin review · analytics</tspan></text>
+    <rect x="568" y="540" width="464" height="102" rx="18" class="card"/>
+    <circle cx="606" cy="577" r="18" fill="#f1edff"/><text x="606" y="583" class="tiny purple" text-anchor="middle">02</text>
+    <text x="638" y="577" class="cardtitle">Finder</text>
+    <text x="638" y="607" class="small muted">PC/laptop · budget · use case</text>
 
-    <rect x="1328" y="678" width="520" height="226" rx="20" class="card"/>
-    <rect x="1328" y="678" width="520" height="8" rx="4" fill="#159bb8"/>
-    <text x="1358" y="721" class="eyebrow cyan">03 · DOMAIN + WORKER</text>
-    <text x="1358" y="756" class="cardtitle">Rules, ranking &amp; ingestion</text>
-    <text x="1358" y="790" class="body muted"><tspan x="1358">Socket / DDR / size / power compatibility</tspan><tspan x="1358" dy="25">Weighted laptop scores · fuzzy matching</tspan><tspan x="1358" dy="25">ARQ cron · pgvector candidate proposals</tspan></text>
-    <text x="1358" y="877" class="tiny purple">No AI model in core match, compatibility, or ranking decisions</text>
+    <rect x="1058" y="540" width="464" height="102" rx="18" class="card"/>
+    <circle cx="1096" cy="577" r="18" fill="#e8f8fb"/><text x="1096" y="583" class="tiny cyan" text-anchor="middle">03</text>
+    <text x="1128" y="577" class="cardtitle">Build</text>
+    <text x="1128" y="607" class="small muted">Manual parts · rule checks · power</text>
 
-    <rect x="1944" y="678" width="520" height="226" rx="20" class="card"/>
-    <rect x="1944" y="678" width="520" height="8" rx="4" fill="#168a68"/>
-    <text x="1974" y="721" class="eyebrow green">04 · DATA + SERVICES</text>
-    <text x="1974" y="756" class="cardtitle">Persistent catalog &amp; search</text>
-    <text x="1974" y="790" class="body muted"><tspan x="1974">PostgreSQL 16 + pgvector · canonical data</tspan><tspan x="1974" dy="25">Redis · queue / scheduling</tspan><tspan x="1974" dy="25">Meilisearch · product search / facets</tspan></text>
+    <rect x="1548" y="540" width="464" height="102" rx="18" class="card"/>
+    <circle cx="1586" cy="577" r="18" fill="url(#limeWash)"/><text x="1586" y="583" class="tiny green" text-anchor="middle">04</text>
+    <text x="1618" y="577" class="cardtitle">Save</text>
+    <text x="1618" y="607" class="small muted">Build sync when signed in · local favorites</text>
 
-    <path d="M616 790H701" class="connector"/>
-    <path d="M1232 790H1317" class="connector"/>
-    <path d="M1848 790H1933" class="connector"/>
+    <rect x="2038" y="540" width="444" height="102" rx="18" class="card"/>
+    <circle cx="2076" cy="577" r="18" fill="#fff3e5"/><text x="2076" y="583" class="tiny orange" text-anchor="middle">05</text>
+    <text x="2108" y="577" class="cardtitle">Compare</text>
+    <text x="2108" y="607" class="small muted">Products · offers · specs</text>
   </g>
 
-  <text x="96" y="952" class="eyebrow muted">CATALOG DATA FLOW</text>
-  <text x="96" y="982" class="section">Public merchant listings become current, reviewable offers</text>
+  <!-- Architecture -->
+  <text x="78" y="688" class="eyebrow muted">ACTUAL SYSTEM ARCHITECTURE</text>
+  <text x="78" y="716" class="section">Flutter client → versioned API → deterministic services → data</text>
+  <g filter="url(#shadow)">
+    <rect x="78" y="738" width="450" height="186" rx="19" class="card"/>
+    <rect x="78" y="738" width="450" height="7" rx="4" fill="#1f4bf5"/>
+    <text x="105" y="779" class="eyebrow blue">01 · FRONTEND</text>
+    <text x="105" y="811" class="cardtitle">Flutter mobile app</text>
+    <text x="105" y="844" class="small muted"><tspan x="105">BLoC/Cubit · Home / Store / Finder</tspan><tspan x="105" dy="23">Builder / My Builds / Account</tspan><tspan x="105" dy="23">Firebase sign-in · local favorites</tspan></text>
 
+    <rect x="588" y="738" width="500" height="186" rx="19" class="card"/>
+    <rect x="588" y="738" width="500" height="7" rx="4" fill="#7354ce"/>
+    <text x="615" y="779" class="eyebrow purple">02 · BACKEND API</text>
+    <text x="615" y="811" class="cardtitle">FastAPI · /api/v1</text>
+    <text x="615" y="844" class="small muted"><tspan x="615">Products · offers · price history</tspan><tspan x="615" dy="23">Builder validate / optimize · laptop rank</tspan><tspan x="615" dy="23">Firebase ID-token auth · saved recommendations</tspan></text>
+
+    <rect x="1148" y="738" width="600" height="186" rx="19" class="card"/>
+    <rect x="1148" y="738" width="600" height="7" rx="4" fill="#159bb8"/>
+    <text x="1175" y="779" class="eyebrow cyan">03 · DOMAIN SERVICES + AI</text>
+    <text x="1175" y="811" class="cardtitle">Rules and ranked recommendations</text>
+    <text x="1175" y="844" class="small muted"><tspan x="1175">Deterministic compatibility · PC optimization</tspan><tspan x="1175" dy="23">Deterministic laptop scoring · fuzzy match gates</tspan><tspan x="1175" dy="23">Optional Gemini selects trusted explanation IDs only</tspan></text>
+
+    <rect x="1808" y="738" width="674" height="186" rx="19" class="card"/>
+    <rect x="1808" y="738" width="674" height="7" rx="4" fill="#14986a"/>
+    <text x="1835" y="779" class="eyebrow green">04 · DATA + WORKERS</text>
+    <text x="1835" y="811" class="cardtitle">Catalog, search, jobs</text>
+    <text x="1835" y="844" class="small muted"><tspan x="1835">PostgreSQL + pgvector · Meilisearch</tspan><tspan x="1835" dy="23">Redis + ARQ worker · Firebase identity</tspan><tspan x="1835" dy="23">4 merchant adapters · raw/staged listings</tspan></text>
+  </g>
+  <path d="M528 830H577" class="connector"/>
+  <path d="M1088 830H1137" class="connector"/>
+  <path d="M1748 830H1797" class="connector"/>
+  <rect x="1148" y="935" width="1334" height="35" rx="17" fill="#f1edff" stroke="#ddd4f7"/>
+  <text x="1815" y="958" class="tiny purple" text-anchor="middle">AI boundary: explanations only — Gemini does not select products, set scores/prices, or decide compatibility</text>
+
+  <!-- Merchant ingestion flow -->
+  <text x="78" y="1005" class="eyebrow muted">CATALOG DATA FLOW · PUBLIC LISTINGS ONLY</text>
   <g>
-    <rect x="96" y="1005" width="440" height="118" rx="17" class="softcard"/>
-    <circle cx="128" cy="1041" r="18" fill="#fff4e8"/><text x="122" y="1047" class="tiny orange">1</text>
-    <text x="158" y="1048" class="cardtitle">Merchant pages</text>
-    <text x="124" y="1087" class="small muted">Sigma · Compumarts · Nekhely · 2B</text>
+    <rect x="78" y="1024" width="430" height="78" rx="16" class="soft"/>
+    <text x="102" y="1056" class="cardtitle orange">Merchant pages</text>
+    <text x="102" y="1081" class="small muted">Sigma · Compumarts · Nekhely · 2B</text>
+    <rect x="548" y="1024" width="430" height="78" rx="16" class="soft"/>
+    <text x="572" y="1056" class="cardtitle blue">Fetch &amp; stage</text>
+    <text x="572" y="1081" class="small muted">Robots-allowed · polite · raw snapshots</text>
+    <rect x="1018" y="1024" width="430" height="78" rx="16" class="soft"/>
+    <text x="1042" y="1056" class="cardtitle purple">Normalize &amp; match</text>
+    <text x="1042" y="1081" class="small muted">Hard gates · fuzzy score · reviewer queue</text>
+    <rect x="1488" y="1024" width="430" height="78" rx="16" class="soft"/>
+    <text x="1512" y="1056" class="cardtitle cyan">Recompute offers</text>
+    <text x="1512" y="1081" class="small muted">Freshness · EGP history · stale detection</text>
+    <rect x="1958" y="1024" width="524" height="78" rx="16" class="soft"/>
+    <text x="1982" y="1056" class="cardtitle green">App experiences</text>
+    <text x="1982" y="1081" class="small muted">Search · compare · recommendations</text>
+    <path d="M508 1063H537" class="connector"/>
+    <path d="M978 1063H1007" class="connector"/>
+    <path d="M1448 1063H1477" class="connector"/>
+    <path d="M1918 1063H1947" class="connector"/>
+  </g>
+  <text x="78" y="1125" class="tiny muted">Guardrails: 1s default delay · honor Retry-After · no accounts, checkout, carts, or personal data · Compumarts throttling/access is a launch risk.</text>
 
-    <rect x="568" y="1005" width="440" height="118" rx="17" class="softcard"/>
-    <circle cx="600" cy="1041" r="18" fill="#eaf3ff"/><text x="594" y="1047" class="tiny blue">2</text>
-    <text x="630" y="1048" class="cardtitle">Adapter ingestion</text>
-    <text x="596" y="1087" class="small muted">Fetch · parse · raw snapshot · staging</text>
+  <!-- Roadmap and stack -->
+  <g filter="url(#shadow)">
+    <rect x="78" y="1150" width="1480" height="172" rx="19" class="card"/>
+    <text x="104" y="1185" class="eyebrow blue">ROADMAP · NO DATES CLAIMED</text>
+    <line x1="170" y1="1234" x2="1468" y2="1234" stroke="url(#brandFlow)" stroke-width="4"/>
+    <circle cx="170" cy="1234" r="9" fill="#1f4bf5"/>
+    <circle cx="815" cy="1234" r="9" fill="#7354ce"/>
+    <circle cx="1468" cy="1234" r="9" fill="#14986a"/>
+    <text x="130" y="1218" class="tiny blue">CURRENT MVP</text>
+    <text x="130" y="1267" class="small">App + API tested locally</text>
+    <text x="745" y="1218" class="tiny purple">NEXT</text>
+    <text x="745" y="1267" class="small">Fresh catalog · merchant access</text>
+    <text x="1396" y="1218" class="tiny green">LAUNCH GATE</text>
+    <text x="1396" y="1267" class="small">Prod ops · release</text>
+    <text x="104" y="1301" class="tiny muted">Improve sparse categories · resolve merchant constraints · harden hosting, secrets, monitoring, and privacy/release operations</text>
 
-    <rect x="1040" y="1005" width="440" height="118" rx="17" class="softcard"/>
-    <circle cx="1072" cy="1041" r="18" fill="#f1edff"/><text x="1066" y="1047" class="tiny purple">3</text>
-    <text x="1102" y="1048" class="cardtitle">Match &amp; review</text>
-    <text x="1068" y="1087" class="small muted">Hard gates · fuzzy score · human queue</text>
-
-    <rect x="1512" y="1005" width="440" height="118" rx="17" class="softcard"/>
-    <circle cx="1544" cy="1041" r="18" fill="#e8f8fb"/><text x="1538" y="1047" class="tiny cyan">4</text>
-    <text x="1574" y="1048" class="cardtitle">Offer recompute</text>
-    <text x="1540" y="1087" class="small muted">Freshness · stock · price history</text>
-
-    <rect x="1984" y="1005" width="480" height="118" rx="17" class="softcard"/>
-    <circle cx="2016" cy="1041" r="18" fill="#e8f7f1"/><text x="2010" y="1047" class="tiny green">5</text>
-    <text x="2046" y="1048" class="cardtitle">Shopper outcomes</text>
-    <text x="2012" y="1087" class="small muted">Search · recommendations · price alerts</text>
-
-    <path d="M536 1064H558" class="connector"/>
-    <path d="M1008 1064H1030" class="connector"/>
-    <path d="M1480 1064H1502" class="connector"/>
-    <path d="M1952 1064H1974" class="connector"/>
+    <rect x="1580" y="1150" width="902" height="172" rx="19" class="card"/>
+    <text x="1606" y="1185" class="eyebrow muted">TECH STACK · AS DOCUMENTED</text>
+    <g>
+      <rect x="1606" y="1200" width="129" height="34" rx="17" fill="#edf2ff"/><text x="1670" y="1222" class="tiny blue" text-anchor="middle">Flutter · Dart</text>
+      <rect x="1744" y="1200" width="119" height="34" rx="17" fill="#f1edff"/><text x="1803" y="1222" class="tiny purple" text-anchor="middle">FastAPI</text>
+      <rect x="1872" y="1200" width="173" height="34" rx="17" fill="#e8f8fb"/><text x="1958" y="1222" class="tiny cyan" text-anchor="middle">PostgreSQL · pgvector</text>
+      <rect x="2054" y="1200" width="79" height="34" rx="17" fill="#fff3e5"/><text x="2093" y="1222" class="tiny orange" text-anchor="middle">Redis</text>
+      <rect x="2142" y="1200" width="137" height="34" rx="17" fill="#e7f8f0"/><text x="2210" y="1222" class="tiny green" text-anchor="middle">Meilisearch</text>
+      <rect x="2288" y="1200" width="164" height="34" rx="17" fill="#edf2ff"/><text x="2370" y="1222" class="tiny blue" text-anchor="middle">Firebase · Gemini*</text>
+      <rect x="1606" y="1245" width="143" height="34" rx="17" fill="#f1edff"/><text x="1677" y="1267" class="tiny purple" text-anchor="middle">SQLAlchemy</text>
+      <rect x="1758" y="1245" width="94" height="34" rx="17" fill="#e8f8fb"/><text x="1805" y="1267" class="tiny cyan" text-anchor="middle">Alembic</text>
+      <rect x="1861" y="1245" width="79" height="34" rx="17" fill="#fff3e5"/><text x="1900" y="1267" class="tiny orange" text-anchor="middle">ARQ</text>
+      <text x="1955" y="1267" class="tiny muted">* Gemini optional; explanations only.</text>
+      <text x="1606" y="1301" class="tiny muted">Firebase Auth · EGP catalog · REST API under /api/v1</text>
+    </g>
   </g>
 
-  <text x="96" y="1172" class="eyebrow muted">DELIVERY ROADMAP · MILESTONES IN PROJECT PLAN</text>
-  <line x1="132" y1="1214" x2="2428" y2="1214" class="timeline"/>
-  <line x1="132" y1="1214" x2="2428" y2="1214" stroke="url(#flowLine)" stroke-width="4" opacity=".62"/>
-  <g text-anchor="middle">
-    <circle cx="132" cy="1214" r="13" fill="#2877df" stroke="#fff" stroke-width="5"/>
-    <text x="132" y="1251" class="tiny blue">M0</text><text x="132" y="1277" class="small">Foundation</text>
-    <circle cx="514" cy="1214" r="13" fill="#4772db" stroke="#fff" stroke-width="5"/>
-    <text x="514" y="1251" class="tiny blue">M1</text><text x="514" y="1277" class="small">Catalog + auth</text>
-    <circle cx="896" cy="1214" r="13" fill="#665bd2" stroke="#fff" stroke-width="5"/>
-    <text x="896" y="1251" class="tiny purple">M2</text><text x="896" y="1277" class="small">Scraping</text>
-    <circle cx="1278" cy="1214" r="13" fill="#8055cb" stroke="#fff" stroke-width="5"/>
-    <text x="1278" y="1251" class="tiny purple">M3</text><text x="1278" y="1277" class="small">Matching</text>
-    <circle cx="1660" cy="1214" r="13" fill="#578fbd" stroke="#fff" stroke-width="5"/>
-    <text x="1660" y="1251" class="tiny cyan">M4</text><text x="1660" y="1277" class="small">PC builder</text>
-    <circle cx="2042" cy="1214" r="13" fill="#299c9d" stroke="#fff" stroke-width="5"/>
-    <text x="2042" y="1251" class="tiny cyan">M5</text><text x="2042" y="1277" class="small">Laptop recommender</text>
-    <circle cx="2428" cy="1214" r="13" fill="#27a77d" stroke="#fff" stroke-width="5"/>
-    <text x="2428" y="1251" class="tiny green">M6</text><text x="2428" y="1277" class="small">Alerts + polish</text>
-  </g>
+  <!-- Deliverables and team -->
+  <rect x="78" y="1336" width="1480" height="68" rx="17" fill="#0b1b5c"/>
+  <text x="103" y="1363" class="eyebrow lime">DELIVERABLES</text>
+  <text x="103" y="1387" class="small white">Flutter app</text>
+  <text x="280" y="1387" class="small white">REST API</text>
+  <text x="430" y="1387" class="small white">Catalog pipeline</text>
+  <text x="660" y="1387" class="small white">PC + laptop recommenders</text>
+  <text x="1015" y="1387" class="small white">Saved builds + favorites</text>
+  <text x="1310" y="1387" class="tiny lime">Production deployment: not complete</text>
 
-  <line x1="96" y1="1304" x2="2464" y2="1304" stroke="#dce4ef" stroke-width="1.5"/>
-  <text x="96" y="1340" class="eyebrow muted">TECH STACK</text>
-  <g>
-    <rect x="260" y="1317" width="133" height="37" rx="18" fill="#eaf3ff"/><text x="326" y="1342" class="tiny blue" text-anchor="middle">Flutter · Dart</text>
-    <rect x="405" y="1317" width="145" height="37" rx="18" fill="#f1edff"/><text x="477" y="1342" class="tiny purple" text-anchor="middle">Python · FastAPI</text>
-    <rect x="562" y="1317" width="219" height="37" rx="18" fill="#eaf8fb"/><text x="671" y="1342" class="tiny cyan" text-anchor="middle">PostgreSQL · pgvector</text>
-    <rect x="793" y="1317" width="92" height="37" rx="18" fill="#fff4e8"/><text x="839" y="1342" class="tiny orange" text-anchor="middle">Redis</text>
-    <rect x="897" y="1317" width="131" height="37" rx="18" fill="#e8f7f1"/><text x="962" y="1342" class="tiny green" text-anchor="middle">Meilisearch</text>
-    <rect x="1040" y="1317" width="108" height="37" rx="18" fill="#f1edff"/><text x="1094" y="1342" class="tiny purple" text-anchor="middle">SQLAlchemy</text>
-    <rect x="1160" y="1317" width="73" height="37" rx="18" fill="#eaf3ff"/><text x="1197" y="1342" class="tiny blue" text-anchor="middle">ARQ</text>
-    <rect x="1245" y="1317" width="160" height="37" rx="18" fill="#fff4e8"/><text x="1325" y="1342" class="tiny orange" text-anchor="middle">Firebase · FCM</text>
-    <rect x="1417" y="1317" width="162" height="37" rx="18" fill="#e8f7f1"/><text x="1498" y="1342" class="tiny green" text-anchor="middle">Docker Compose</text>
-  </g>
-
-  <text x="1640" y="1340" class="eyebrow muted">PROJECT OUTCOMES</text>
-  <g>
-    <rect x="1825" y="1317" width="170" height="37" rx="18" fill="#fff" stroke="#dce4ef"/>
-    <path d="M1844 1336l5 5 10-12" fill="none" stroke="#168a68" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="1870" y="1342" class="tiny">Flutter app</text>
-    <rect x="2005" y="1317" width="142" height="37" rx="18" fill="#fff" stroke="#dce4ef"/>
-    <path d="M2024 1336l5 5 10-12" fill="none" stroke="#168a68" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="2050" y="1342" class="tiny">REST API</text>
-    <rect x="2157" y="1317" width="155" height="37" rx="18" fill="#fff" stroke="#dce4ef"/>
-    <path d="M2176 1336l5 5 10-12" fill="none" stroke="#168a68" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="2202" y="1342" class="tiny">Price tracking</text>
-    <rect x="2322" y="1317" width="142" height="37" rx="18" fill="#fff" stroke="#dce4ef"/>
-    <path d="M2341 1336l5 5 10-12" fill="none" stroke="#168a68" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
-    <text x="2367" y="1342" class="tiny">Builder</text>
-  </g>
-
-  <text x="96" y="1400" class="tiny muted">Local development uses Docker Compose. Production deployment is not shown as a delivered project phase.</text>
-  <text x="2464" y="1400" class="tiny muted" text-anchor="end">DEPI · CROSS PLATFORM MOBILE APP DEVELOPER</text>
+  <rect x="1580" y="1336" width="902" height="68" rx="17" fill="#fff" stroke="#dfe5f0"/>
+  <text x="1604" y="1362" class="eyebrow muted">PROJECT TEAM</text>
+  <text x="1604" y="1385" class="tiny"><tspan font-weight="800">Osama</tspan><tspan class="muted"> · Auth/onboarding</tspan></text>
+  <text x="1780" y="1385" class="tiny"><tspan font-weight="800">Abdullah</tspan><tspan class="muted"> · Auth/Home</tspan></text>
+  <text x="1970" y="1385" class="tiny"><tspan font-weight="800">Abdelrahman &amp; Aua</tspan><tspan class="muted"> · Store/forms</tspan></text>
+  <text x="2255" y="1362" class="tiny"><tspan font-weight="800">Ahmed</tspan><tspan class="muted"> · other screens</tspan></text>
+  <text x="2255" y="1385" class="tiny"><tspan font-weight="800">Youssef</tspan><tspan class="muted"> · backend/AI</tspan></text>
 </svg>

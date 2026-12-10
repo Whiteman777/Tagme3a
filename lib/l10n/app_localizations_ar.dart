@@ -94,6 +94,26 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signOut => 'تسجيل الخروج';
 
   @override
+  String get deleteAccount => 'حذف الحساب';
+
+  @override
+  String get deleteAccountTitle => 'تحب تحذف حسابك؟';
+
+  @override
+  String get deleteAccountMessage =>
+      'هيتم حذف حسابك وتجميعاتك المحفوظة وتنبيهاتك ومفضلاتك وبيانات ملفك الشخصي نهائيًا. مش هتقدر تتراجع عن الخطوة دي.';
+
+  @override
+  String get accountDeleted => 'تم حذف حسابك.';
+
+  @override
+  String get accountDeletionFailed => 'ما قدرناش نحذف حسابك. حاول تاني.';
+
+  @override
+  String get accountDeletionLocalCleanupFailed =>
+      'تم حذف حسابك، لكن ما قدرناش نمسح بعض البيانات من الجهاز.';
+
+  @override
   String get helpPrompt => 'إزاي نساعدك؟';
 
   @override
@@ -813,13 +833,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profileNameRequired => 'اكتب اسمك للمتابعة.';
 
   @override
-  String get appVersion => 'إصدار MVP 1.0.0';
-
-  @override
   String get appLegalese => 'تجميعة · سوق قطع ومقارنة أسعار في مصر';
-
-  @override
-  String get appDisclaimer => 'تطبيق MVP · بيانات ومتاجر مباشرة عند التوفر';
 
   @override
   String get aboutDescription =>
@@ -2586,6 +2600,26 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get signOut => 'تسجيل الخروج';
 
   @override
+  String get deleteAccount => 'حذف الحساب';
+
+  @override
+  String get deleteAccountTitle => 'تحب تحذف حسابك؟';
+
+  @override
+  String get deleteAccountMessage =>
+      'هيتم حذف حسابك وتجميعاتك المحفوظة وتنبيهاتك ومفضلاتك وبيانات ملفك الشخصي نهائيًا. مش هتقدر تتراجع عن الخطوة دي.';
+
+  @override
+  String get accountDeleted => 'تم حذف حسابك.';
+
+  @override
+  String get accountDeletionFailed => 'ما قدرناش نحذف حسابك. حاول تاني.';
+
+  @override
+  String get accountDeletionLocalCleanupFailed =>
+      'تم حذف حسابك، لكن ما قدرناش نمسح بعض البيانات من الجهاز.';
+
+  @override
   String get helpPrompt => 'إزاي نساعدك؟';
 
   @override
@@ -3278,13 +3312,7 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get profileNameRequired => 'اكتب اسمك للمتابعة.';
 
   @override
-  String get appVersion => 'إصدار MVP 1.0.0';
-
-  @override
   String get appLegalese => 'تجميعة · سوق قطع ومقارنة أسعار في مصر';
-
-  @override
-  String get appDisclaimer => 'تطبيق MVP · بيانات ومتاجر مباشرة عند التوفر';
 
   @override
   String get aboutDescription =>

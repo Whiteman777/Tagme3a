@@ -4,7 +4,16 @@ import '../../domain/entities/app_user.dart';
 
 enum AuthStatus { unknown, authenticated, unauthenticated }
 
-enum AuthAction { none, signIn, signUp, google, reset, updateProfile, signOut }
+enum AuthAction {
+  none,
+  signIn,
+  signUp,
+  google,
+  reset,
+  updateProfile,
+  deleteAccount,
+  signOut,
+}
 
 class AuthState extends Equatable {
   const AuthState({

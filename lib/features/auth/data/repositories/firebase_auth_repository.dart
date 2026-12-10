@@ -1,17 +1,26 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
+import '../../../../core/config/api_config.dart';
+import '../../../../core/network/backend_auth_client.dart';
 import '../../domain/entities/app_user.dart';
 import '../../domain/failures/auth_failure.dart';
 import '../../domain/repositories/auth_repository.dart';
 
 class FirebaseAuthRepository implements AuthRepository {
-  FirebaseAuthRepository({FirebaseAuth? auth, GoogleSignIn? googleSignIn})
-    : _auth = auth ?? FirebaseAuth.instance,
-      _googleSignIn = googleSignIn ?? GoogleSignIn.instance;
+  FirebaseAuthRepository({
+    FirebaseAuth? auth,
+    GoogleSignIn? googleSignIn,
+    BackendAuthClient? backendAuthClient,
+    this.onAccountDeleted,
+  }) : _auth = auth ?? FirebaseAuth.instance,
+       _googleSignIn = googleSignIn ?? GoogleSignIn.instance,
+       _backendAuthClient = backendAuthClient ?? BackendAuthClient();
 
   final FirebaseAuth _auth;
   final GoogleSignIn _googleSignIn;
+  final BackendAuthClient _backendAuthClient;
+  final Future<void> Function(String accountId)? onAccountDeleted;
 
   Future<void>? _googleInitialization;
 
@@ -130,6 +139,46 @@ class FirebaseAuthRepository implements AuthRepository {
       await _googleSignIn.signOut();
     } on GoogleSignInException {
       // Firebase is the source of truth; a failed Google cleanup is harmless.
+    }
+  }
+
+  @override
+  Future<void> deleteAccount() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw const AuthFailure('missing-user', 'The signed-in user is missing.');
+    }
+
+    try {
+      final idToken = await user.getIdToken(true);
+      if (idToken == null) {
+        throw const AuthFailure(
+          'account-delete-failed',
+          'Could not authenticate account deletion.',
+        );
+      }
+      final response = await _backendAuthClient.deleteAccount(
+        baseUrl: ApiConfig.baseUrl,
+        idToken: idToken,
+      );
+      if (!response.isSuccess) {
+        throw const AuthFailure(
+          'account-delete-failed',
+          'The account could not be deleted.',
+        );
+      }
+      try {
+        await onAccountDeleted?.call(user.uid);
+      } catch (_) {
+        await signOut();
+        throw const AuthFailure(
+          'account-local-cleanup-failed',
+          'The account was deleted, but local data could not be cleared.',
+        );
+      }
+      await signOut();
+    } on FirebaseAuthException catch (error) {
+      throw AuthFailure.fromFirebase(error);
     }
   }
 

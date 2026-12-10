@@ -163,6 +163,8 @@ class SavedBuildRepository {
     await _writeCache(existing.where((row) => row.id != id).toList());
   }
 
+  Future<void> clearLocalCache() => _writeCache(const []);
+
   Future<SavedRecommendation> _createRemote(
     SavedRecommendation item,
     String token,

@@ -28,6 +28,15 @@ void main() {
     );
     final brand = tester.getRect(find.byKey(const Key('splash-brand-content')));
 
+    expect(
+      find.byWidgetPredicate((widget) {
+        if (widget is! Image) return false;
+        final image = widget.image;
+        return image is AssetImage &&
+            image.assetName == 'docs/tagme3a_logo.png';
+      }),
+      findsOneWidget,
+    );
     expect(background.left, closeTo(0, 0.5));
     expect(background.width, closeTo(viewport.width, 0.5));
     expect(brand.center.dx, closeTo(content.center.dx, 0.5));

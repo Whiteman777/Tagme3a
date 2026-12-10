@@ -31,8 +31,19 @@ class BrandWordmark extends StatelessWidget {
       children: [
         Row(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
+            if (size <= 30) ...[
+              ExcludeSemantics(
+                child: Image.asset(
+                  'docs/tagme3a_logo.png',
+                  width: size * 1.3,
+                  height: size * 1.3,
+                  fit: BoxFit.contain,
+                ),
+              ),
+              SizedBox(width: size * 0.2),
+            ],
             Text(
               l10n.brandName,
               style: TextStyle(
@@ -75,16 +86,10 @@ class BrandWordmark extends StatelessWidget {
 }
 
 class BrandMark extends StatelessWidget {
-  const BrandMark({
-    super.key,
-    this.size = 52,
-    this.background,
-    this.foreground,
-  });
+  const BrandMark({super.key, this.size = 52, this.background});
 
   final double size;
   final Color? background;
-  final Color? foreground;
 
   @override
   Widget build(BuildContext context) {
@@ -102,27 +107,9 @@ class BrandMark extends StatelessWidget {
           ),
         ],
       ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Icon(
-            Icons.memory_rounded,
-            size: size * 0.5,
-            color: foreground ?? Colors.white,
-          ),
-          PositionedDirectional(
-            top: size * 0.16,
-            end: size * 0.16,
-            child: Container(
-              width: size * 0.14,
-              height: size * 0.14,
-              decoration: BoxDecoration(
-                color: AppColors.accent,
-                borderRadius: BorderRadius.circular(3),
-              ),
-            ),
-          ),
-        ],
+      child: Padding(
+        padding: EdgeInsets.all(size * 0.12),
+        child: Image.asset('docs/tagme3a_logo.png', fit: BoxFit.contain),
       ),
     );
   }

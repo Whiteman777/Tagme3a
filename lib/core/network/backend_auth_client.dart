@@ -1,11 +1,9 @@
 import 'dart:convert';
-import 'dart:io';
+
+import 'package:http/http.dart' as http;
 
 class BackendAuthResult {
-  const BackendAuthResult({
-    required this.statusCode,
-    required this.body,
-  });
+  const BackendAuthResult({required this.statusCode, required this.body});
 
   final int statusCode;
   final String body;
@@ -14,22 +12,23 @@ class BackendAuthResult {
 }
 
 class BackendAuthClient {
-  BackendAuthClient({HttpClient? httpClient})
-      : _httpClient = httpClient ?? HttpClient();
+  BackendAuthClient({http.Client? httpClient})
+    : _httpClient = httpClient ?? http.Client();
 
-  final HttpClient _httpClient;
+  final http.Client _httpClient;
 
   Future<BackendAuthResult> me({
     required String baseUrl,
     required String idToken,
   }) async {
     final uri = Uri.parse(_join(baseUrl, '/api/v1/auth/me'));
-    final request = await _httpClient.getUrl(uri);
-    request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $idToken');
-    request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-    final response = await request.close();
-    final body = await utf8.decoder.bind(response).join();
-    return BackendAuthResult(statusCode: response.statusCode, body: body);
+    final response = await _httpClient
+        .get(uri, headers: _headers(idToken))
+        .timeout(const Duration(seconds: 8));
+    return BackendAuthResult(
+      statusCode: response.statusCode,
+      body: utf8.decode(response.bodyBytes),
+    );
   }
 
   Future<BackendAuthResult> sync({
@@ -37,17 +36,39 @@ class BackendAuthClient {
     required String idToken,
   }) async {
     final uri = Uri.parse(_join(baseUrl, '/api/v1/auth/sync'));
-    final request = await _httpClient.postUrl(uri);
-    request.headers.set(HttpHeaders.authorizationHeader, 'Bearer $idToken');
-    request.headers.set(HttpHeaders.acceptHeader, 'application/json');
-    request.headers.set(HttpHeaders.contentTypeHeader, 'application/json');
-    request.write('{}');
-    final response = await request.close();
-    final body = await utf8.decoder.bind(response).join();
-    return BackendAuthResult(statusCode: response.statusCode, body: body);
+    final response = await _httpClient
+        .post(
+          uri,
+          headers: {..._headers(idToken), 'Content-Type': 'application/json'},
+          body: '{}',
+        )
+        .timeout(const Duration(seconds: 8));
+    return BackendAuthResult(
+      statusCode: response.statusCode,
+      body: utf8.decode(response.bodyBytes),
+    );
   }
 
-  void close({bool force = false}) => _httpClient.close(force: force);
+  Future<BackendAuthResult> deleteAccount({
+    required String baseUrl,
+    required String idToken,
+  }) async {
+    final uri = Uri.parse(_join(baseUrl, '/api/v1/auth/me'));
+    final response = await _httpClient
+        .delete(uri, headers: _headers(idToken))
+        .timeout(const Duration(seconds: 8));
+    return BackendAuthResult(
+      statusCode: response.statusCode,
+      body: utf8.decode(response.bodyBytes),
+    );
+  }
+
+  void close() => _httpClient.close();
+
+  Map<String, String> _headers(String idToken) => {
+    'Accept': 'application/json',
+    'Authorization': 'Bearer $idToken',
+  };
 
   static String _join(String baseUrl, String path) {
     final base = baseUrl.endsWith('/')

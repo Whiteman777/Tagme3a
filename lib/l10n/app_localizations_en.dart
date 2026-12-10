@@ -95,6 +95,27 @@ class AppLocalizationsEn extends AppLocalizations {
   String get signOut => 'Sign out';
 
   @override
+  String get deleteAccount => 'Delete account';
+
+  @override
+  String get deleteAccountTitle => 'Delete your account?';
+
+  @override
+  String get deleteAccountMessage =>
+      'This permanently deletes your account, saved builds, alerts, favorites, and profile data. This can\'t be undone.';
+
+  @override
+  String get accountDeleted => 'Your account has been deleted.';
+
+  @override
+  String get accountDeletionFailed =>
+      'Couldn\'t delete your account. Please try again.';
+
+  @override
+  String get accountDeletionLocalCleanupFailed =>
+      'Your account was deleted, but some data couldn\'t be cleared from this device.';
+
+  @override
   String get helpPrompt => 'How can we help?';
 
   @override
@@ -827,14 +848,8 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileNameRequired => 'Enter a name to continue.';
 
   @override
-  String get appVersion => 'MVP version 1.0.0';
-
-  @override
   String get appLegalese =>
       'Tagme3a · PC parts marketplace and price comparison in Egypt';
-
-  @override
-  String get appDisclaimer => 'MVP app · Live data and stores when available';
 
   @override
   String get aboutDescription =>

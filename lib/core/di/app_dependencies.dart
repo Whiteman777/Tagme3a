@@ -87,6 +87,7 @@ class AppDependencies {
     StoreApiClient? apiClient,
     AuthRepository? authRepository,
     AppPreferences? preferences,
+    SavedBuildRepository? savedBuildRepository,
   }) {
     final client = apiClient ?? StoreApiClient();
     final appPreferences = preferences ?? SharedPreferencesAppPreferences();
@@ -110,7 +111,7 @@ class AppDependencies {
       ),
       authRepository: authRepository ?? const UnavailableAuthRepository(),
       preferences: appPreferences,
-      savedBuildRepository: SavedBuildRepository(),
+      savedBuildRepository: savedBuildRepository ?? SavedBuildRepository(),
     );
   }
 }

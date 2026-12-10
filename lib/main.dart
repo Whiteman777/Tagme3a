@@ -6,6 +6,7 @@ import 'app/app.dart';
 import 'core/di/app_dependencies.dart';
 import 'core/storage/app_preferences.dart';
 import 'features/auth/data/repositories/firebase_auth_repository.dart';
+import 'features/saved_builds/data/saved_build_repository.dart';
 import 'firebase_options.dart';
 
 Future<void> main() async {
@@ -21,15 +22,25 @@ Future<void> main() async {
   );
 
   final preferences = SharedPreferencesAppPreferences();
-  var dependencies = AppDependencies.live(preferences: preferences);
+  final savedBuildRepository = SavedBuildRepository();
+  var dependencies = AppDependencies.live(
+    preferences: preferences,
+    savedBuildRepository: savedBuildRepository,
+  );
 
   try {
     await Firebase.initializeApp(
       options: DefaultFirebaseOptions.currentPlatform,
     );
     dependencies = AppDependencies.live(
-      authRepository: FirebaseAuthRepository(),
+      authRepository: FirebaseAuthRepository(
+        onAccountDeleted: (accountId) async {
+          await preferences.clearFavoriteProductIds(accountId);
+          await savedBuildRepository.clearLocalCache();
+        },
+      ),
       preferences: preferences,
+      savedBuildRepository: savedBuildRepository,
     );
   } on UnsupportedError {
     // Linux desktop has no official Firebase support.

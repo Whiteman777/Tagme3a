@@ -83,6 +83,13 @@ class FakeAuthRepository implements AuthRepository {
   }
 
   @override
+  Future<void> deleteAccount() async {
+    _maybeThrow();
+    _user = null;
+    _controller.add(null);
+  }
+
+  @override
   Future<void> signOut() async {
     _user = null;
     _controller.add(null);

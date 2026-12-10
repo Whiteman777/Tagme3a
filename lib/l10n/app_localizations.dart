@@ -267,6 +267,42 @@ abstract class AppLocalizations {
   /// **'Sign out'**
   String get signOut;
 
+  /// No description provided for @deleteAccount.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete account'**
+  String get deleteAccount;
+
+  /// No description provided for @deleteAccountTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete your account?'**
+  String get deleteAccountTitle;
+
+  /// No description provided for @deleteAccountMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'This permanently deletes your account, saved builds, alerts, favorites, and profile data. This can\'t be undone.'**
+  String get deleteAccountMessage;
+
+  /// No description provided for @accountDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account has been deleted.'**
+  String get accountDeleted;
+
+  /// No description provided for @accountDeletionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t delete your account. Please try again.'**
+  String get accountDeletionFailed;
+
+  /// No description provided for @accountDeletionLocalCleanupFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Your account was deleted, but some data couldn\'t be cleared from this device.'**
+  String get accountDeletionLocalCleanupFailed;
+
   /// No description provided for @helpPrompt.
   ///
   /// In en, this message translates to:
@@ -1569,23 +1605,11 @@ abstract class AppLocalizations {
   /// **'Enter a name to continue.'**
   String get profileNameRequired;
 
-  /// No description provided for @appVersion.
-  ///
-  /// In en, this message translates to:
-  /// **'MVP version 1.0.0'**
-  String get appVersion;
-
   /// No description provided for @appLegalese.
   ///
   /// In en, this message translates to:
   /// **'Tagme3a · PC parts marketplace and price comparison in Egypt'**
   String get appLegalese;
-
-  /// No description provided for @appDisclaimer.
-  ///
-  /// In en, this message translates to:
-  /// **'MVP app · Live data and stores when available'**
-  String get appDisclaimer;
 
   /// No description provided for @aboutDescription.
   ///

@@ -1,24 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1440" height="1960" viewBox="0 0 1440 1960" role="img" aria-labelledby="title description">
   <title id="title">Tagme3a project infographic</title>
-  <desc id="description">Architecture and data flow for the Tagme3a Flutter app, FastAPI backend, merchant listing ingestion, and local development stack.</desc>
+  <desc id="description">Current Tagme3a app experience, recommendations, backend architecture, safe merchant data flow, and development status.</desc>
   <defs>
     <linearGradient id="background" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#0b1220"/>
-      <stop offset="1" stop-color="#111d32"/>
+      <stop offset="0" stop-color="#f4f6fb"/>
+      <stop offset="1" stop-color="#eaf0fb"/>
     </linearGradient>
     <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0" stop-color="#35d399"/>
-      <stop offset="1" stop-color="#55c8e8"/>
+      <stop offset="0" stop-color="#1f4bf5"/>
+      <stop offset="1" stop-color="#c8f451"/>
     </linearGradient>
     <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto">
-      <path d="M0,0 L10,5 L0,10 Z" fill="#6b82a5"/>
+      <path d="M0,0 L10,5 L0,10 Z" fill="#7b849d"/>
     </marker>
     <style>
-      text { font-family: Inter, "Segoe UI", Arial, sans-serif; fill: #edf4ff; }
-      .muted { fill: #a4b4ca; }
-      .green { fill: #55e0aa; }
-      .cyan { fill: #71d7ed; }
-      .amber { fill: #ffd27b; }
+      text { font-family: Cairo, Inter, "Segoe UI", Arial, sans-serif; fill: #0f1833; }
+      .muted { fill: #53617f; }
+      .green { fill: #1f4bf5; }
+      .cyan { fill: #355ff7; }
+      .amber { fill: #617900; }
       .title { font-size: 58px; font-weight: 800; letter-spacing: -1.5px; }
       .subtitle { font-size: 23px; font-weight: 400; }
       .section { font-size: 25px; font-weight: 750; }
@@ -26,56 +26,56 @@
       .body { font-size: 17px; }
       .small { font-size: 15px; }
       .tiny { font-size: 13px; }
-      .panel { fill: #142239; stroke: #2a3c58; stroke-width: 1.5; }
-      .panel2 { fill: #172941; stroke: #344a67; stroke-width: 1.4; }
-      .line { stroke: #6b82a5; stroke-width: 3; fill: none; marker-end: url(#arrow); }
-      .dash { stroke: #526985; stroke-width: 2; stroke-dasharray: 7 8; fill: none; }
+      .panel { fill: #ffffff; stroke: #d8deeb; stroke-width: 1.5; }
+      .panel2 { fill: #edf2ff; stroke: #d8deeb; stroke-width: 1.4; }
+      .line { stroke: #7b849d; stroke-width: 3; fill: none; marker-end: url(#arrow); }
+      .dash { stroke: #d8deeb; stroke-width: 2; stroke-dasharray: 7 8; fill: none; }
     </style>
   </defs>
 
   <rect width="1440" height="1960" fill="url(#background)"/>
-  <circle cx="1300" cy="100" r="220" fill="#163a49" opacity=".22"/>
-  <circle cx="70" cy="1480" r="280" fill="#153d35" opacity=".13"/>
+  <circle cx="1300" cy="100" r="220" fill="#dce6ff" opacity=".55"/>
+  <circle cx="70" cy="1480" r="280" fill="#e7f7bf" opacity=".45"/>
 
   <g transform="translate(64 56)">
     <rect x="0" y="0" width="10" height="142" rx="5" fill="url(#accent)"/>
     <text x="34" y="66" class="title">Tagme3a</text>
-    <text x="37" y="108" class="subtitle muted">Egyptian PC builder · laptop finder · price tracker</text>
-    <text x="37" y="143" class="small green">Flutter mobile app  →  FastAPI services  →  live merchant offers</text>
-    <rect x="1050" y="15" width="260" height="54" rx="27" fill="#17382f" stroke="#286b56"/>
-    <circle cx="1080" cy="42" r="7" fill="#55e0aa"/>
+    <text x="37" y="108" class="subtitle muted">Egyptian PC builder · laptop finder · local price comparison</text>
+    <text x="37" y="143" class="small green">Flutter app  →  FastAPI services  →  merchant offers where available</text>
+    <rect x="1050" y="15" width="260" height="54" rx="27" fill="#edf2ff" stroke="#d8deeb"/>
+    <circle cx="1080" cy="42" r="7" fill="#1f4bf5"/>
     <text x="1100" y="49" class="small green">Arabic / English · EGP</text>
     <text x="1052" y="101" class="tiny muted">PROJECT MAP · CLIENT + BACKEND + DATA FLOW</text>
   </g>
 
   <text x="64" y="256" class="section">What people use</text>
-  <text x="64" y="284" class="small muted">One mobile experience for discovering parts, planning builds, and tracking prices.</text>
+  <text x="64" y="284" class="small muted">One mobile experience to discover products, plan builds, and save useful picks.</text>
 
   <g>
     <rect x="64" y="310" width="248" height="204" rx="20" class="panel"/>
-    <circle cx="98" cy="350" r="17" fill="#1e5848"/><text x="92" y="357" class="small green">01</text>
+    <circle cx="98" cy="350" r="17" fill="#edf2ff"/><text x="92" y="357" class="small green">01</text>
     <text x="88" y="393" class="card-title">Discover</text>
-    <text x="88" y="426" class="body muted"><tspan x="88">Home feed, deals,</tspan><tspan x="88" dy="25">catalog search, filters,</tspan><tspan x="88" dy="25">product offers &amp; history</tspan></text>
+    <text x="88" y="426" class="body muted"><tspan x="88">Home and Store, search,</tspan><tspan x="88" dy="25">filters, merchant offers,</tspan><tspan x="88" dy="25">price history where available</tspan></text>
 
     <rect x="328" y="310" width="248" height="204" rx="20" class="panel"/>
-    <circle cx="362" cy="350" r="17" fill="#1e5848"/><text x="356" y="357" class="small green">02</text>
+    <circle cx="362" cy="350" r="17" fill="#edf2ff"/><text x="356" y="357" class="small green">02</text>
     <text x="352" y="393" class="card-title">Build a PC</text>
-    <text x="352" y="426" class="body muted"><tspan x="352">Manual component picker,</tspan><tspan x="352" dy="25">compatibility checks,</tspan><tspan x="352" dy="25">budget-based optimizer</tspan></text>
+    <text x="352" y="426" class="body muted"><tspan x="352">Manual parts picker,</tspan><tspan x="352" dy="25">compatibility &amp; power checks,</tspan><tspan x="352" dy="25">budget-based optimizer</tspan></text>
 
     <rect x="592" y="310" width="248" height="204" rx="20" class="panel"/>
-    <circle cx="626" cy="350" r="17" fill="#173e54"/><text x="620" y="357" class="small cyan">03</text>
-    <text x="616" y="393" class="card-title">Find a laptop</text>
-    <text x="616" y="426" class="body muted"><tspan x="616">Guided budget &amp; usage</tspan><tspan x="616" dy="25">wizard with ranked</tspan><tspan x="616" dy="25">recommendations</tspan></text>
+    <circle cx="626" cy="350" r="17" fill="#edf2ff"/><text x="620" y="357" class="small cyan">03</text>
+    <text x="616" y="393" class="card-title">Finder</text>
+    <text x="616" y="426" class="body muted"><tspan x="616">Guided PC or laptop flow</tspan><tspan x="616" dy="25">Budget, use, preferences,</tspan><tspan x="616" dy="25">ranked recommendations</tspan></text>
 
     <rect x="856" y="310" width="248" height="204" rx="20" class="panel"/>
-    <circle cx="890" cy="350" r="17" fill="#51452a"/><text x="884" y="357" class="small amber">04</text>
-    <text x="880" y="393" class="card-title">Track prices</text>
-    <text x="880" y="426" class="body muted"><tspan x="880">Price alerts, push</tspan><tspan x="880" dy="25">notifications, favorites</tspan><tspan x="880" dy="25">&amp; product comparisons</tspan></text>
+    <circle cx="890" cy="350" r="17" fill="#f3fddd"/><text x="884" y="357" class="small amber">04</text>
+    <text x="880" y="393" class="card-title">Save &amp; compare</text>
+    <text x="880" y="426" class="body muted"><tspan x="880">My Builds and favorites</tspan><tspan x="880" dy="25">Saved builds sync when</tspan><tspan x="880" dy="25">authenticated; favorites local</tspan></text>
 
     <rect x="1120" y="310" width="256" height="204" rx="20" class="panel"/>
-    <circle cx="1154" cy="350" r="17" fill="#44375c"/><text x="1148" y="357" class="small">05</text>
+    <circle cx="1154" cy="350" r="17" fill="#edf2ff"/><text x="1148" y="357" class="small cyan">05</text>
     <text x="1144" y="393" class="card-title">Your account</text>
-    <text x="1144" y="426" class="body muted"><tspan x="1144">Firebase sign-in / guest</tspan><tspan x="1144" dy="25">Saved builds currently</tspan><tspan x="1144" dy="25">stored on-device</tspan></text>
+    <text x="1144" y="426" class="body muted"><tspan x="1144">Email / Google sign-in,</tspan><tspan x="1144" dy="25">profile, language, About</tspan><tspan x="1144" dy="25">No push alerts in app UI</tspan></text>
   </g>
 
   <text x="64" y="572" class="section">How the system is put together</text>
@@ -87,27 +87,28 @@
     <text x="92" y="682" class="card-title green">01 · Flutter app</text>
     <text x="92" y="720" class="body"><tspan x="92">Presentation: pages, widgets, navigation</tspan><tspan x="92" dy="30">State: BLoC / Cubit</tspan><tspan x="92" dy="30">Domain: repositories &amp; use cases</tspan><tspan x="92" dy="30">Data: API clients, mappers, preferences</tspan></text>
     <line x1="92" y1="835" x2="436" y2="835" class="dash"/>
-    <text x="92" y="871" class="small muted"><tspan x="92">Live repositories connect catalog, builder,</tspan><tspan x="92" dy="23">finder, laptops, product details &amp; alerts.</tspan></text>
-    <rect x="92" y="931" width="151" height="38" rx="19" fill="#1d463b"/><text x="111" y="956" class="tiny green">Firebase Auth</text>
-    <rect x="254" y="931" width="181" height="38" rx="19" fill="#1d3d50"/><text x="269" y="956" class="tiny cyan">Firebase Messaging</text>
-    <text x="92" y="1010" class="tiny muted">Local preferences · saved builds · app settings</text>
+    <text x="92" y="871" class="small muted"><tspan x="92">Live repositories connect catalog, builder,</tspan><tspan x="92" dy="23">Finder, products, and saved recommendations.</tspan></text>
+    <rect x="92" y="931" width="151" height="38" rx="19" fill="#edf2ff"/><text x="111" y="956" class="tiny green">Firebase Auth</text>
+    <rect x="254" y="931" width="181" height="38" rx="19" fill="#f3fddd"/><text x="269" y="956" class="tiny amber">Local preferences</text>
+    <text x="92" y="1010" class="tiny muted">Favorites local · saved builds local + backend sync</text>
 
     <rect x="520" y="630" width="400" height="430" rx="22" class="panel"/>
     <rect x="520" y="630" width="400" height="9" rx="5" fill="#71d7ed"/>
     <text x="548" y="682" class="card-title cyan">02 · FastAPI backend</text>
-    <text x="548" y="720" class="body"><tspan x="548">Auth sync &amp; user roles</tspan><tspan x="548" dy="30">Catalog search, offers &amp; price history</tspan><tspan x="548" dy="30">PC build optimization &amp; compatibility</tspan><tspan x="548" dy="30">Laptop recommendations</tspan><tspan x="548" dy="30">Alerts, analytics &amp; admin review API</tspan></text>
+    <text x="548" y="720" class="body"><tspan x="548">Auth sync &amp; user roles</tspan><tspan x="548" dy="30">Catalog search, offers &amp; history</tspan><tspan x="548" dy="30">PC optimization &amp; compatibility</tspan><tspan x="548" dy="30">Laptop recommendations</tspan><tspan x="548" dy="30">Saved recommendations &amp; review APIs</tspan></text>
     <line x1="548" y1="884" x2="892" y2="884" class="dash"/>
     <text x="548" y="920" class="small muted"><tspan x="548">FastAPI · Pydantic · SQLAlchemy async</tspan><tspan x="548" dy="24">Alembic migrations · Meilisearch indexing</tspan></text>
-    <rect x="548" y="985" width="344" height="42" rx="12" fill="#15374a"/>
+    <text x="548" y="966" class="tiny muted">Optional Gemini explanations only; ranking stays deterministic</text>
+    <rect x="548" y="985" width="344" height="42" rx="12" fill="#edf2ff"/>
     <text x="567" y="1012" class="small cyan">REST endpoints under /api/v1</text>
 
     <rect x="976" y="630" width="400" height="430" rx="22" class="panel"/>
     <rect x="976" y="630" width="400" height="9" rx="5" fill="#ffd27b"/>
     <text x="1004" y="682" class="card-title amber">03 · ARQ worker</text>
-    <text x="1004" y="720" class="body"><tspan x="1004">Scheduled &amp; queued background jobs</tspan><tspan x="1004" dy="30">Scrape approved merchant listings</tspan><tspan x="1004" dy="30">Parse, normalize &amp; match products</tspan><tspan x="1004" dy="30">Recompute offers &amp; stale inventory</tspan><tspan x="1004" dy="30">Send price-drop notifications</tspan></text>
+    <text x="1004" y="720" class="body"><tspan x="1004">Scheduled &amp; queued background jobs</tspan><tspan x="1004" dy="30">Fetch public listing pages politely</tspan><tspan x="1004" dy="30">Parse, normalize &amp; match products</tspan><tspan x="1004" dy="30">Recompute offers &amp; stale inventory</tspan><tspan x="1004" dy="30">Alert jobs exist; mobile push is off</tspan></text>
     <line x1="1004" y1="884" x2="1348" y2="884" class="dash"/>
     <text x="1004" y="920" class="small muted"><tspan x="1004">Independent merchant runs; scraper health</tspan><tspan x="1004" dy="24">and review queues support human oversight.</tspan></text>
-    <rect x="1004" y="985" width="344" height="42" rx="12" fill="#4a3a22"/>
+    <rect x="1004" y="985" width="344" height="42" rx="12" fill="#f3fddd"/>
     <text x="1023" y="1012" class="small amber">ARQ cron · Redis queue</text>
 
     <path d="M464 840 H510" class="line"/>
@@ -115,7 +116,7 @@
   </g>
 
   <text x="64" y="1114" class="section">The catalog data journey</text>
-  <text x="64" y="1142" class="small muted">Listings become carefully matched offers; recommendations consume current catalog and compatibility data.</text>
+  <text x="64" y="1142" class="small muted">Public listings become reviewed offers that feed search, compatibility checks, and recommendations.</text>
 
   <g>
     <rect x="64" y="1173" width="234" height="225" rx="19" class="panel2"/>
@@ -137,7 +138,7 @@
 
     <rect x="1120" y="1173" width="256" height="225" rx="19" class="panel2"/>
     <text x="1144" y="1215" class="card-title green">5 · Power features</text>
-    <text x="1144" y="1254" class="body muted"><tspan x="1144">Search &amp; facets</tspan><tspan x="1144" dy="26">PC / laptop ranking</tspan><tspan x="1144" dy="26">Best offers &amp; alerts</tspan><tspan x="1144" dy="26">Analytics &amp; reporting</tspan></text>
+    <text x="1144" y="1254" class="body muted"><tspan x="1144">Search &amp; facets</tspan><tspan x="1144" dy="26">PC / laptop recommendations</tspan><tspan x="1144" dy="26">Saved picks &amp; price context</tspan><tspan x="1144" dy="26">Backend analytics APIs</tspan></text>
 
     <path d="M298 1285 H318" class="line"/>
     <path d="M562 1285 H582" class="line"/>
@@ -148,7 +149,7 @@
   <text x="64" y="1450" class="section">Data stores &amp; integrations</text>
   <g>
     <rect x="64" y="1480" width="405" height="194" rx="20" class="panel"/>
-    <text x="90" y="1523" class="card-title cyan">PostgreSQL 16 + pgvector</text>
+    <text x="90" y="1523" class="card-title cyan">PostgreSQL + pgvector</text>
     <text x="90" y="1562" class="small muted"><tspan x="90">Canonical products · merchants · offers</tspan><tspan x="90" dy="24">Users · price history · alerts · raw snapshots</tspan><tspan x="90" dy="24">Staging listings · learned product aliases</tspan></text>
 
     <rect x="489" y="1480" width="260" height="194" rx="20" class="panel"/>
@@ -161,14 +162,14 @@
 
     <rect x="1049" y="1480" width="327" height="194" rx="20" class="panel"/>
     <text x="1075" y="1523" class="card-title">Firebase</text>
-    <text x="1075" y="1562" class="small muted"><tspan x="1075">Identity tokens &amp; sign-in</tspan><tspan x="1075" dy="24">FCM push delivery</tspan><tspan x="1075" dy="24">Backend stores app roles &amp; alerts</tspan></text>
+    <text x="1075" y="1562" class="small muted"><tspan x="1075">Identity tokens &amp; sign-in</tspan><tspan x="1075" dy="24">Backend roles &amp; saved data</tspan><tspan x="1075" dy="24">No active mobile push UI</tspan></text>
   </g>
 
-  <rect x="64" y="1712" width="1312" height="150" rx="22" fill="#142b36" stroke="#2c5e5c" stroke-width="1.5"/>
+  <rect x="64" y="1712" width="1312" height="150" rx="22" fill="#ffffff" stroke="#d8deeb" stroke-width="1.5"/>
   <text x="92" y="1756" class="card-title green">Local development stack</text>
-  <text x="92" y="1790" class="body muted">Docker Compose: API · ARQ worker · PostgreSQL/pgvector · Redis · Meilisearch</text>
-  <text x="92" y="1825" class="small muted">Flutter tests + backend pytest suite · API health/readiness endpoints · Alembic schema migrations</text>
-  <text x="92" y="1852" class="tiny amber">This diagram reflects repository configuration; production hosting is not represented as deployed infrastructure.</text>
+  <text x="92" y="1790" class="body muted">Development stack: API · ARQ worker · PostgreSQL/pgvector · Redis · Meilisearch</text>
+  <text x="92" y="1825" class="small muted">Local app/backend testing · merchant coverage varies · Compumarts throttling is an external risk</text>
+  <text x="92" y="1852" class="tiny amber">Production deployment is not complete. Price-alert APIs exist, but notifications are not a current app feature.</text>
 
   <text x="64" y="1910" class="tiny muted">TAGME3A · PROJECT ARCHITECTURE</text>
   <text x="1376" y="1910" class="tiny muted" text-anchor="end">Flutter · FastAPI · PostgreSQL · ARQ</text>

@@ -64,6 +64,10 @@ class AuthSignOutRequested extends AuthEvent {
   const AuthSignOutRequested();
 }
 
+class AuthDeleteAccountRequested extends AuthEvent {
+  const AuthDeleteAccountRequested();
+}
+
 class AuthErrorCleared extends AuthEvent {
   const AuthErrorCleared();
 }

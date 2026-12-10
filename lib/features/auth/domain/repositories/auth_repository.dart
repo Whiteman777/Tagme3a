@@ -22,5 +22,7 @@ abstract interface class AuthRepository {
 
   Future<AppUser> updateDisplayName(String displayName);
 
+  Future<void> deleteAccount();
+
   Future<void> signOut();
 }

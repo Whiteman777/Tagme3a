@@ -30,7 +30,7 @@ void main() {
     await tester.pump(const Duration(milliseconds: 1800));
     await tester.pumpAndSettle();
 
-    expect(find.text('Tagme3a'), findsOneWidget);
+    expect(find.text('Tagme3a'), findsNWidgets(2));
     expect(
       find.byWidgetPredicate(
         (widget) =>
@@ -85,7 +85,7 @@ void main() {
     await tester.tap(find.text('Home').last);
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Build your PC').last);
+    await tester.tap(find.byKey(const Key('app-bottom-nav-finder-button')));
     await tester.pumpAndSettle();
 
     expect(find.text('PC finder'), findsOneWidget);
@@ -208,10 +208,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Account').last);
     await tester.pumpAndSettle();
+    expect(find.textContaining('MVP'), findsNothing);
+    expect(find.textContaining('Live data and stores'), findsNothing);
     await tester.tap(find.text('About Tagme3a'));
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('about-tagme3a-dialog')), findsOneWidget);
+    expect(find.textContaining('MVP'), findsNothing);
+    expect(find.textContaining('Live data and stores'), findsNothing);
     expect(
       find.textContaining(
         'Tagme3a helps you compare local PC and laptop prices',
@@ -227,4 +231,85 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets(
+    'language changes preserve navbar order and flip account chevrons',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(430, 932));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      await tester.pumpWidget(
+        Tagme3aApp(
+          dependencies: AppDependencies.mock(
+            preferences: InMemoryAppPreferences(
+              onboardingComplete: true,
+              guest: true,
+            ),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 1800));
+      await tester.pumpAndSettle();
+
+      double tabCenter(String tab) =>
+          tester.getRect(find.byKey(Key('app-bottom-nav-tab-$tab'))).center.dx;
+
+      List<double> expectNavbarOrder() {
+        final centers = [
+          tabCenter('home'),
+          tabCenter('store'),
+          tabCenter('builds'),
+          tabCenter('account'),
+        ];
+        for (var index = 0; index < centers.length - 1; index++) {
+          expect(centers[index], lessThan(centers[index + 1]));
+        }
+        return centers;
+      }
+
+      void expectAccountChevrons(IconData direction) {
+        for (final tile in [
+          'account-details',
+          'account-language',
+          'account-about',
+        ]) {
+          final chevron = find.descendant(
+            of: find.byKey(Key(tile)),
+            matching: find.byIcon(direction),
+          );
+          expect(chevron, findsOneWidget);
+          expect(tester.widget<Icon>(chevron).textDirection, TextDirection.ltr);
+        }
+      }
+
+      final englishCenters = expectNavbarOrder();
+      await tester.tap(find.byKey(const Key('app-bottom-nav-tab-account')));
+      await tester.pumpAndSettle();
+      expectAccountChevrons(Icons.chevron_right_rounded);
+      await tester.tap(find.byKey(const Key('account-language')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('العربية (مصر)'));
+      await tester.pumpAndSettle();
+
+      final arabicCenters = expectNavbarOrder();
+      for (var index = 0; index < englishCenters.length; index++) {
+        expect(arabicCenters[index], closeTo(englishCenters[index], 0.5));
+      }
+      expectAccountChevrons(Icons.chevron_left_rounded);
+
+      await tester.tap(find.byKey(const Key('account-language')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('English'));
+      await tester.pumpAndSettle();
+
+      final restoredEnglishCenters = expectNavbarOrder();
+      for (var index = 0; index < englishCenters.length; index++) {
+        expect(
+          restoredEnglishCenters[index],
+          closeTo(englishCenters[index], 0.5),
+        );
+      }
+      expectAccountChevrons(Icons.chevron_right_rounded);
+    },
+  );
 }

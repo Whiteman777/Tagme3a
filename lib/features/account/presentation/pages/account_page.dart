@@ -296,6 +296,7 @@ class _AccountPageState extends State<AccountPage> {
                     ),
                     const Divider(height: 1, indent: 52, endIndent: 14),
                     _MenuTile(
+                      key: const Key('account-language'),
                       icon: Icons.language_rounded,
                       title: l10n.language,
                       subtitle: localeController.isArabic
@@ -309,9 +310,9 @@ class _AccountPageState extends State<AccountPage> {
                     ),
                     const Divider(height: 1, indent: 52, endIndent: 14),
                     _MenuTile(
+                      key: const Key('account-about'),
                       icon: Icons.info_outline_rounded,
                       title: l10n.aboutTagme3a,
-                      subtitle: l10n.appVersion,
                       onTap: () => showDialog<void>(
                         context: context,
                         builder: (_) => _AboutTagme3aDialog(l10n: l10n),
@@ -334,6 +335,19 @@ class _AccountPageState extends State<AccountPage> {
                     ),
                   ),
                 ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  key: const Key('account-delete'),
+                  onPressed: () => _confirmDeleteAccount(context),
+                  icon: const Icon(Icons.delete_forever_rounded, size: 18),
+                  label: Text(l10n.deleteAccount),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.danger,
+                    side: BorderSide(
+                      color: AppColors.danger.withValues(alpha: 0.25),
+                    ),
+                  ),
+                ),
               ],
               const SizedBox(height: 20),
               Center(
@@ -342,18 +356,6 @@ class _AccountPageState extends State<AccountPage> {
                   tagline: false,
                   color: AppColors.muted,
                   alignment: CrossAxisAlignment.center,
-                ),
-              ),
-              const SizedBox(height: 5),
-              Center(
-                child: Text(
-                  l10n.appDisclaimer,
-                  style: TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontSize: 8.5,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.muted,
-                  ),
                 ),
               ),
             ],
@@ -482,6 +484,81 @@ class _AccountPageState extends State<AccountPage> {
     if (confirmed == true && context.mounted) {
       context.read<AuthBloc>().add(const AuthSignOutRequested());
     }
+  }
+
+  Future<void> _confirmDeleteAccount(BuildContext context) async {
+    final l10n = AppLocalizations.of(context)!;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: AppColors.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
+        title: Text(
+          l10n.deleteAccountTitle,
+          style: TextStyle(
+            fontFamily: AppTheme.fontFamily,
+            fontSize: 17,
+            fontWeight: FontWeight.w800,
+            color: AppColors.danger,
+          ),
+        ),
+        content: Text(
+          l10n.deleteAccountMessage,
+          style: TextStyle(
+            fontFamily: AppTheme.fontFamily,
+            fontSize: 12.5,
+            height: 1.7,
+            fontWeight: FontWeight.w500,
+            color: AppColors.muted,
+          ),
+        ),
+        actions: [
+          TextButton(
+            key: const Key('account-delete-cancel'),
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: Text(l10n.cancel),
+          ),
+          FilledButton(
+            key: const Key('account-delete-confirm'),
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.danger,
+              minimumSize: const Size(0, 42),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+            ),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: Text(l10n.deleteAccount),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    final authBloc = context.read<AuthBloc>();
+    final completion = authBloc.stream.firstWhere(
+      (state) =>
+          state.action != AuthAction.deleteAccount &&
+          (state.status == AuthStatus.unauthenticated ||
+              state.errorMessage != null),
+    );
+    authBloc.add(const AuthDeleteAccountRequested());
+    final state = await completion;
+    if (!context.mounted) return;
+
+    if (state.errorMessage != null) {
+      AppSnack.show(
+        context,
+        state.errorCode == 'account-local-cleanup-failed'
+            ? l10n.accountDeletionLocalCleanupFailed
+            : l10n.accountDeletionFailed,
+        icon: Icons.error_outline_rounded,
+      );
+      return;
+    }
+    AppSnack.show(
+      context,
+      l10n.accountDeleted,
+      icon: Icons.check_circle_outline_rounded,
+    );
   }
 }
 
@@ -862,17 +939,19 @@ class _MenuTile extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    required this.subtitle,
+    this.subtitle,
     required this.onTap,
   });
 
   final IconData icon;
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
+    final subtitle = this.subtitle;
+    final isRtl = Directionality.of(context) == TextDirection.rtl;
     return Material(
       color: Colors.transparent,
       child: InkWell(
@@ -896,22 +975,27 @@ class _MenuTile extends StatelessWidget {
                         color: AppColors.ink,
                       ),
                     ),
-                    const SizedBox(height: 1),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        fontFamily: AppTheme.fontFamily,
-                        fontSize: 8.5,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.muted,
+                    if (subtitle != null) ...[
+                      const SizedBox(height: 1),
+                      Text(
+                        subtitle,
+                        style: TextStyle(
+                          fontFamily: AppTheme.fontFamily,
+                          fontSize: 8.5,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.muted,
+                        ),
                       ),
-                    ),
+                    ],
                   ],
                 ),
               ),
               const SizedBox(width: 4),
               Icon(
-                Icons.chevron_left_rounded,
+                isRtl
+                    ? Icons.chevron_left_rounded
+                    : Icons.chevron_right_rounded,
+                textDirection: TextDirection.ltr,
                 size: 18,
                 color: AppColors.muted,
               ),
@@ -970,26 +1054,6 @@ class _AboutTagme3aDialog extends StatelessWidget {
                       fontSize: 23,
                       fontWeight: FontWeight.w800,
                       color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 11,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.13),
-                      borderRadius: BorderRadius.circular(100),
-                    ),
-                    child: Text(
-                      l10n.appVersion,
-                      style: TextStyle(
-                        fontFamily: AppTheme.fontFamily,
-                        fontSize: 9,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white.withValues(alpha: 0.9),
-                      ),
                     ),
                   ),
                 ],

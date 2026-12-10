@@ -43,7 +43,7 @@ void main() {
     await _pumpApp(tester, preferences: preferences, initialLocale: 'en');
 
     expect(find.text('Home'), findsOneWidget);
-    await tester.tap(find.text('Account'));
+    await tester.tap(find.text('Account').last);
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView).last, const Offset(0, -600));
     await tester.pumpAndSettle();
@@ -249,6 +249,49 @@ void main() {
     expect(find.text('أهلاً بيك في تجميعة'), findsOneWidget);
   });
 
+  testWidgets('deletes the account only after explicit confirmation', (
+    tester,
+  ) async {
+    await _pumpApp(
+      tester,
+      preferences: InMemoryAppPreferences(onboardingComplete: true),
+      authRepository: FakeAuthRepository(
+        initialUser: const AppUser(
+          uid: 'user-1',
+          email: 'user@example.com',
+          displayName: 'Test User',
+          provider: 'password',
+        ),
+      ),
+    );
+
+    await tester.tap(find.text('حسابي'));
+    await tester.pumpAndSettle();
+    final accountScrollable = find
+        .descendant(
+          of: find.byType(AccountPage),
+          matching: find.byType(Scrollable),
+        )
+        .first;
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('account-delete')),
+      300,
+      scrollable: accountScrollable,
+    );
+    await tester.tap(find.byKey(const Key('account-delete')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('account-delete-cancel')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('account-delete')), findsOneWidget);
+
+    await tester.tap(find.byKey(const Key('account-delete')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const Key('account-delete-confirm')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('أهلاً بيك في تجميعة'), findsOneWidget);
+  });
+
   testWidgets('edits the signed-in account display name', (tester) async {
     final preferences = InMemoryAppPreferences(
       onboardingComplete: true,
@@ -268,7 +311,7 @@ void main() {
       ),
     );
 
-    await tester.tap(find.text('Account'));
+    await tester.tap(find.text('Account').last);
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
       find.byKey(const Key('account-details')),
@@ -289,7 +332,7 @@ void main() {
     );
     await tester.tap(find.text('Save').last);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Account'));
+    await tester.tap(find.text('Account').last);
     await tester.pumpAndSettle();
 
     expect(find.text('New name'), findsOneWidget);
