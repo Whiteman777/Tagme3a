@@ -51,6 +51,12 @@ class BuildComponentRead(BaseModel):
     offer_url: str | None = None
 
 
+class RecommendationSource(BaseModel):
+    id: str
+    label: str
+    url: str
+
+
 class BuildReport(BaseModel):
     compatible: bool
     complete: bool
@@ -60,6 +66,9 @@ class BuildReport(BaseModel):
     score: float | None = None
     components: list[BuildComponentRead] = Field(default_factory=list)
     issues: list[BuildIssueRead] = Field(default_factory=list)
+    explanation: str = ""
+    explanation_source: Literal["ai", "deterministic"] = "deterministic"
+    sources: list[RecommendationSource] = Field(default_factory=list)
 
 
 class BuildValidateRequest(BaseModel):

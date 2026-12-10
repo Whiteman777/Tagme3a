@@ -99,7 +99,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get helpDescription =>
-      'Price alerts and help based on product and price information available in Tagme3a.';
+      'Help based on product and price information available in Tagme3a.';
 
   @override
   String get done => 'Done';
@@ -227,12 +227,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get createYourAccount => 'Create your account in a minute';
 
   @override
-  String get saveBuildsAlerts =>
-      'Sign in to save your builds and price alerts.';
+  String get saveBuildsAlerts => 'Sign in to save your builds.';
 
   @override
-  String get signUpSaveBuilds =>
-      'Create an account to save your builds and price alerts.';
+  String get signUpSaveBuilds => 'Create an account to save your builds.';
 
   @override
   String get fullName => 'Full name';
@@ -837,6 +835,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appDisclaimer => 'MVP app · Live data and stores when available';
+
+  @override
+  String get aboutDescription =>
+      'Tagme3a helps you compare local PC and laptop prices, plan compatible builds, and keep your saved picks in one place.';
+
+  @override
+  String get aboutCompareFeature => 'Compare current offers from local stores';
+
+  @override
+  String get aboutBuildFeature =>
+      'Plan PC builds with component compatibility in mind';
+
+  @override
+  String get aboutLaptopFeature =>
+      'Find laptops matched to your budget and needs';
+
+  @override
+  String get aboutPriceDisclaimer =>
+      'Prices and availability may change. Confirm the latest details with the store.';
 
   @override
   String get guestMode => 'Guest mode';
@@ -2506,4 +2523,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get unknownUser => 'Tagme3a user';
+
+  @override
+  String get recommendationExplanation => 'Why this recommendation?';
+
+  @override
+  String get merchantOffer => 'Merchant offer';
+
+  @override
+  String get builderExplanationFallback =>
+      'Based on the requested use case, budget and compatibility checks.';
 }

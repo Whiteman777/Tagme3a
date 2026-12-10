@@ -435,7 +435,12 @@ def _score(
                     str(key).casefold(): value for key, value in (item.product.specs or {}).items()
                 }
                 power = _num(
-                    specs.get("tdp") or specs.get("tdp_reference_w") or specs.get("power_draw_w")
+                    specs.get("tdp")
+                    or specs.get("power_draw_w")
+                    or specs.get("wattage")
+                    or specs.get("power_draw")
+                    or specs.get("power")
+                    or specs.get("tdp_reference_w")
                 )
                 if power is not None:
                     power_penalty += power / 100
@@ -474,13 +479,23 @@ def _optimizer_ready(product: ComponentLike) -> bool:
     specs = {str(key).casefold(): value for key, value in (product.specs or {}).items()}
     if product.category == ProductCategory.CASE and not specs.get("form_factor"):
         return bool(specs.get("supported_form_factors"))
+    power_keys = ("tdp", "power_draw_w", "wattage", "power_draw", "power")
+    if product.category == ProductCategory.CPU:
+        return bool(specs.get("socket")) and any(
+            specs.get(key) not in (None, "", [], {}) for key in power_keys
+        )
     if product.category == ProductCategory.GPU:
-        return any(specs.get(key) not in (None, "", [], {}) for key in ("tdp", "tdp_reference_w"))
+        return any(
+            specs.get(key) not in (None, "", [], {}) for key in (*power_keys, "tdp_reference_w")
+        )
+    if product.category == ProductCategory.PSU:
+        return any(
+            specs.get(key) not in (None, "", [], {})
+            for key in ("wattage", "power_w", "watts", "watt")
+        )
     required = {
-        ProductCategory.CPU: ("socket", "tdp"),
         ProductCategory.MOTHERBOARD: ("socket", "memory", "form_factor"),
         ProductCategory.RAM: ("type",),
-        ProductCategory.PSU: ("wattage",),
         ProductCategory.CASE: ("form_factor",),
         ProductCategory.STORAGE: ("interface",),
         ProductCategory.COOLER: ("sockets",),

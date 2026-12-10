@@ -672,8 +672,8 @@ def test_compatibility_flags_every_hard_conflict() -> None:
         "PSU_UNDERSIZED",
         "STORAGE_NO_M2",
     } <= codes
-    assert report.estimated_load_w == 505
-    assert report.recommended_psu_w == 700
+    assert report.estimated_load_w == 578
+    assert report.recommended_psu_w == 800
 
 
 def test_compatibility_infers_motherboard_and_case_form_factors_from_names() -> None:
@@ -862,7 +862,7 @@ def test_partial_build_reports_missing_parts_without_a_conflict() -> None:
     assert has_partial_conflict([cpu]) is False
 
 
-def test_reference_gpu_power_warns_and_enforces_manufacturer_psu_floor() -> None:
+def test_reference_gpu_power_uses_estimate_and_enforces_manufacturer_psu_floor() -> None:
     parts = list(_parts().values())
     gpu = parts[3]
     gpu.specs = {
@@ -874,9 +874,9 @@ def test_reference_gpu_power_warns_and_enforces_manufacturer_psu_floor() -> None
 
     report = evaluate_build(parts)
 
-    assert report.estimated_load_w == 425
+    assert report.estimated_load_w == 498
     assert report.recommended_psu_w == 650
-    assert "GPU_POWER_REFERENCE" in {issue.code for issue in report.issues}
+    assert "GPU_POWER_REFERENCE" not in {issue.code for issue in report.issues}
     assert "PSU_UNDERSIZED" in {issue.code for issue in report.issues}
 
 
@@ -953,6 +953,11 @@ async def test_optimize_returns_builds_within_budget(client: AsyncClient, seeded
         assert build["compatible"] is True
         assert build["complete"] is True
         assert Decimal(build["total_egp"]) <= Decimal("60000")
+        assert build["explanation"]
+        assert build["explanation_source"] == "deterministic"
+        assert {source["url"] for source in build["sources"]} == {
+            part["offer_url"] for part in build["components"] if part["offer_url"] is not None
+        }
         assert {part["category"] for part in build["components"]} == {
             "cpu",
             "motherboard",
@@ -974,19 +979,27 @@ async def test_optimize_returns_builds_within_budget(client: AsyncClient, seeded
 
 @pytest.mark.parametrize("use_case", list(BuildUseCase))
 @pytest.mark.parametrize("priority", list(BuildPriority))
+@pytest.mark.parametrize("gpu_preference", list(BuildGpuPreference))
+@pytest.mark.parametrize(
+    "budget",
+    ["1000", "25000", "50000", "85000", "100000", "200000"],
+)
 async def test_optimizer_builds_are_complete_compatible_and_ranked(
     client: AsyncClient,
     seeded: None,
     use_case: BuildUseCase,
     priority: BuildPriority,
+    gpu_preference: BuildGpuPreference,
+    budget: str,
 ) -> None:
-    budget = Decimal("100000")
+    budget_egp = Decimal(budget)
     response = await client.post(
         "/api/v1/builder/optimize",
         json={
-            "budget_egp": str(budget),
+            "budget_egp": str(budget_egp),
             "use_case": use_case.value,
             "priority": priority.value,
+            "gpu_preference": gpu_preference.value,
             "max_results": 3,
         },
     )
@@ -1005,23 +1018,25 @@ async def test_optimizer_builds_are_complete_compatible_and_ranked(
             start=Decimal("0"),
         )
         assert total == component_total
-        assert {part["category"] for part in build["components"]} == {
+        expected_categories = {
             "cpu",
             "motherboard",
             "ram",
-            "gpu",
             "storage",
             "case",
             "cooler",
             "psu",
         }
+        if gpu_preference != BuildGpuPreference.INTEGRATED:
+            expected_categories.add("gpu")
+        assert {part["category"] for part in build["components"]} == expected_categories
         rank_keys.append((-build["score"], total))
 
     assert rank_keys == sorted(rank_keys)
-    if builds and any(Decimal(build["total_egp"]) <= budget for build in builds):
-        assert all(Decimal(build["total_egp"]) <= budget for build in builds)
+    if builds and any(Decimal(build["total_egp"]) <= budget_egp for build in builds):
+        assert all(Decimal(build["total_egp"]) <= budget_egp for build in builds)
     else:
-        assert all(Decimal(build["total_egp"]) <= budget * Decimal("1.20") for build in builds)
+        assert all(Decimal(build["total_egp"]) <= budget_egp * Decimal("1.20") for build in builds)
 
 
 def test_optimizer_selects_performance_over_excess_storage_and_psu() -> None:

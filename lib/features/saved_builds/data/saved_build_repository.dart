@@ -89,47 +89,56 @@ class SavedBuildRepository {
   }
 
   Future<SavedRecommendation> save(SavedRecommendation item) async {
+    final normalizedItem = _withNormalizedName(item);
     final token = await _accessToken();
     if (token == null) {
       final existing = await _readCache();
-      final duplicate = _findSavedStandaloneProduct(existing, item);
+      final duplicate = _findSavedStandaloneProduct(existing, normalizedItem);
       if (duplicate != null) return duplicate;
       final saved = _deduplicateItems([
-        item,
-        ...existing.where((row) => row.id != item.id),
+        normalizedItem,
+        ...existing.where((row) => row.id != normalizedItem.id),
       ]);
       await _writeCache(saved);
-      return item;
+      return normalizedItem;
     }
 
     final existing = await getAll();
-    final duplicate = _findSavedStandaloneProduct(existing, item);
+    final duplicate = _findSavedStandaloneProduct(existing, normalizedItem);
     if (duplicate != null) return duplicate;
-    final remote = await _createRemote(item, token);
+    final remote = await _createRemote(normalizedItem, token);
     await _writeCache(
       _deduplicateItems([
         remote,
-        ...existing.where((row) => row.id != item.id && row.id != remote.id),
+        ...existing.where(
+          (row) => row.id != normalizedItem.id && row.id != remote.id,
+        ),
       ]),
     );
     return remote;
   }
 
   Future<SavedRecommendation> update(SavedRecommendation item) async {
+    final normalizedItem = _withNormalizedName(item);
     final token = await _accessToken();
     if (token == null) {
       final existing = await _readCache();
-      await _writeCache([item, ...existing.where((row) => row.id != item.id)]);
-      return item;
+      await _writeCache([
+        normalizedItem,
+        ...existing.where((row) => row.id != normalizedItem.id),
+      ]);
+      return normalizedItem;
     }
 
-    final updated = _isUnmigratedId(item.id)
-        ? await _createRemote(item, token)
-        : await _updateRemote(item, token);
+    final updated = _isUnmigratedId(normalizedItem.id)
+        ? await _createRemote(normalizedItem, token)
+        : await _updateRemote(normalizedItem, token);
     final existing = await _readCache();
     await _writeCache([
       updated,
-      ...existing.where((row) => row.id != item.id && row.id != updated.id),
+      ...existing.where(
+        (row) => row.id != normalizedItem.id && row.id != updated.id,
+      ),
     ]);
     return updated;
   }
@@ -158,14 +167,15 @@ class SavedBuildRepository {
     SavedRecommendation item,
     String token,
   ) async {
+    final normalizedItem = _withNormalizedName(item);
     final response = await _client
         .post(
           Uri.parse('$_baseUrl/api/v1/builder/recommendations'),
           headers: {..._headers(token), 'Content-Type': 'application/json'},
           body: jsonEncode({
-            'name': item.name,
-            'kind': item.kind,
-            'payload': item.payload,
+            'name': normalizedItem.name,
+            'kind': normalizedItem.kind,
+            'payload': normalizedItem.payload,
           }),
         )
         .timeout(const Duration(seconds: 8));
@@ -177,6 +187,21 @@ class SavedBuildRepository {
       throw const FormatException('Unexpected saved recommendation response.');
     }
     return SavedRecommendation.fromJson(payload);
+  }
+
+  SavedRecommendation _withNormalizedName(SavedRecommendation item) {
+    final name = normalizeSavedRecommendationName(item.name);
+    if (name.isEmpty) {
+      throw ArgumentError.value(item.name, 'name', 'must not be blank');
+    }
+    if (name == item.name) return item;
+    return SavedRecommendation(
+      id: item.id,
+      name: name,
+      kind: item.kind,
+      createdAt: item.createdAt,
+      payload: item.payload,
+    );
   }
 
   Future<SavedRecommendation> _updateRemote(

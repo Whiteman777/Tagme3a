@@ -2,7 +2,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/domain/entities/pc_build.dart';
 import '../../../../core/domain/entities/product.dart';
-import '../../../../core/domain/entities/product_category.dart';
 import '../../../../core/presentation/load_status.dart';
 import '../../domain/services/build_calculator.dart';
 import '../../domain/usecases/get_builder_data.dart';
@@ -78,7 +77,7 @@ class BuilderBloc extends Bloc<BuilderEvent, BuilderState> {
       final selected = entry.value;
       final needsData = selected.imageUrl == null || selected.specs.isEmpty;
       final hasCachedMatch = (options[entry.key] ?? const <BuildPart>[]).any(
-        (part) => part.id == selected.id,
+        (part) => _sameCatalogProduct(part, selected),
       );
       return needsData && !hasCachedMatch;
     });
@@ -299,6 +298,7 @@ class BuilderBloc extends Bloc<BuilderEvent, BuilderState> {
   BuildPart _partForProduct(Product product, ComponentSlot slot) {
     return BuildPart(
       id: product.id,
+      backendId: product.backendId,
       slot: slot,
       name: product.name,
       brand: product.brand,
@@ -308,14 +308,7 @@ class BuilderBloc extends Bloc<BuilderEvent, BuilderState> {
       specs: product.specs,
       price: product.price,
       stores: product.stores,
-      powerDraw:
-          _specInt(product.specs, const [
-            'tdp',
-            'tdp_reference_w',
-            'power_draw',
-            'power',
-          ]) ??
-          _powerDrawFor(product.category),
+      powerDraw: estimatedPartPowerDraw(slot, product.specs),
       wattage: slot == ComponentSlot.psu
           ? _specInt(product.specs, const ['wattage', 'watt'])
           : null,
@@ -329,7 +322,7 @@ class BuilderBloc extends Bloc<BuilderEvent, BuilderState> {
   BuildPart _withCatalogData(BuildPart selected, List<BuildPart>? options) {
     BuildPart? catalogPart;
     for (final option in options ?? const <BuildPart>[]) {
-      if (option.id == selected.id) {
+      if (_sameCatalogProduct(option, selected)) {
         catalogPart = option;
         break;
       }
@@ -337,14 +330,15 @@ class BuilderBloc extends Bloc<BuilderEvent, BuilderState> {
     if (catalogPart == null) return selected;
 
     return BuildPart(
-      id: selected.id,
+      id: catalogPart.id,
+      backendId: selected.backendId ?? catalogPart.backendId,
       slot: selected.slot,
       name: selected.name,
       brand: selected.brand,
       specLine: selected.specLine,
       imageAsset: selected.imageAsset ?? catalogPart.imageAsset,
       imageUrl: selected.imageUrl ?? catalogPart.imageUrl,
-      specs: selected.specs.isNotEmpty ? selected.specs : catalogPart.specs,
+      specs: {...catalogPart.specs, ...selected.specs},
       price: selected.price,
       stores: selected.stores > 0 ? selected.stores : catalogPart.stores,
       powerDraw: catalogPart.powerDraw,
@@ -356,18 +350,11 @@ class BuilderBloc extends Bloc<BuilderEvent, BuilderState> {
     );
   }
 
-  int _powerDrawFor(ProductCategory category) => switch (category) {
-    ProductCategory.cpu => 125,
-    ProductCategory.gpu => 250,
-    ProductCategory.motherboard => 45,
-    ProductCategory.ram => 10,
-    ProductCategory.psu => 0,
-    ProductCategory.pcCase => 0,
-    ProductCategory.cooler => 10,
-    ProductCategory.storage => 8,
-    ProductCategory.laptop => 0,
-    ProductCategory.prebuilt => 0,
-  };
+  bool _sameCatalogProduct(BuildPart first, BuildPart second) =>
+      first.id == second.id ||
+      first.backendId != null && first.backendId == second.backendId ||
+      first.backendId?.toString() == second.id ||
+      second.backendId?.toString() == first.id;
 
   int? _specInt(Map<String, String> specs, List<String> keys) {
     for (final key in keys) {

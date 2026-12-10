@@ -65,18 +65,6 @@ class _AppGateState extends State<AppGate> {
     });
   }
 
-  Future<void> _continueAsGuest() async {
-    try {
-      await widget.preferences.setGuest(true);
-    } catch (_) {
-      // Continue as a guest for this session.
-    }
-    if (!mounted) return;
-    setState(() {
-      _boot = _boot?.copyWith(guest: true);
-    });
-  }
-
   Future<void> _clearGuest() async {
     if (_boot?.guest != true) return;
     try {
@@ -104,10 +92,7 @@ class _AppGateState extends State<AppGate> {
     if (auth.user != null || _boot!.guest) {
       return const AppShell(key: ValueKey('shell'));
     }
-    return AuthPage(
-      key: const ValueKey('auth'),
-      onContinueAsGuest: _continueAsGuest,
-    );
+    return const AuthPage(key: ValueKey('auth'));
   }
 
   @override

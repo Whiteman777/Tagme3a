@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tagme3a/app/app.dart';
@@ -57,10 +56,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.drag(find.byType(ListView).last, const Offset(0, -1200));
     await tester.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey('backend-debug-panel')),
-      kDebugMode ? findsOneWidget : findsNothing,
-    );
+    expect(find.byKey(const ValueKey('backend-debug-panel')), findsNothing);
   });
 
   testWidgets('boots into the English home feed and navigates to the builder', (
@@ -134,23 +130,22 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byTooltip('Settings'), findsNothing);
-    expect(find.text('Notifications'), findsOneWidget);
+    expect(find.text('Notifications'), findsNothing);
+    expect(find.text('Price alerts'), findsNothing);
+    expect(find.text('Comparisons'), findsNothing);
+    expect(find.text('Review listings'), findsNothing);
+    expect(find.text('Help & support'), findsNothing);
+    expect(find.text('Backend connection test'), findsNothing);
     expect(find.text('Enabled'), findsNothing);
-    final quickAccessGrid = tester.widget<GridView>(
-      find.byKey(const Key('account-quick-access-grid')),
-    );
-    expect(quickAccessGrid.padding, EdgeInsets.zero);
-    expect(
-      tester.getRect(find.byKey(const Key('account-quick-access-grid'))).height,
-      lessThan(190),
-    );
-
-    await tester.tap(find.text('Price history'));
-    await tester.pumpAndSettle();
-    expect(find.byKey(const ValueKey('store-profile-avatar')), findsOneWidget);
+    final quickAccess = find.byKey(const Key('account-quick-access-grid'));
+    expect(tester.widget<SizedBox>(quickAccess).height, 64);
+    expect(find.text('Price history'), findsNothing);
+    expect(tester.getRect(quickAccess).height, 64);
   });
 
-  testWidgets('account previews only a real saved build', (tester) async {
+  testWidgets('account shows the saved-build count without a recent preview', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(430, 932));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -162,6 +157,12 @@ void main() {
     await tester.tap(find.text('Account').last);
     await tester.pumpAndSettle();
     expect(find.text('Saved gaming build'), findsNothing);
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('account-my-builds-count')))
+          .data,
+      '0',
+    );
 
     await dependencies.savedBuildRepository.save(
       SavedRecommendation(
@@ -177,7 +178,53 @@ void main() {
     await tester.tap(find.text('Account').last);
     await tester.pumpAndSettle();
 
-    expect(find.text('My actual build'), findsOneWidget);
+    expect(find.text('My actual build'), findsNothing);
     expect(find.text('Saved gaming build'), findsNothing);
+    expect(
+      tester
+          .widget<Text>(find.byKey(const Key('account-my-builds-count')))
+          .data,
+      '1',
+    );
+  });
+
+  testWidgets('About Tagme3a explains the app and its main features', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 932));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+
+    await tester.pumpWidget(
+      Tagme3aApp(
+        dependencies: AppDependencies.mock(
+          preferences: InMemoryAppPreferences(
+            onboardingComplete: true,
+            guest: true,
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 1800));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Account').last);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('About Tagme3a'));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('about-tagme3a-dialog')), findsOneWidget);
+    expect(
+      find.textContaining(
+        'Tagme3a helps you compare local PC and laptop prices',
+      ),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Compare current offers from local stores'),
+      findsOneWidget,
+    );
+    expect(
+      find.text('Find laptops matched to your budget and needs'),
+      findsOneWidget,
+    );
   });
 }

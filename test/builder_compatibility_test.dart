@@ -33,11 +33,13 @@ BuildPart _part({
   required ComponentSlot slot,
   required String id,
   required String name,
+  int? backendId,
   String? imageUrl,
   Map<String, String> specs = const {},
 }) {
   return BuildPart(
     id: id,
+    backendId: backendId,
     slot: slot,
     name: name,
     brand: 'Test',
@@ -105,6 +107,111 @@ void main() {
         'https://images.example.test/cpu.jpg',
       );
       expect(state.build!.parts[ComponentSlot.cpu]!.specs['socket'], 'AM5');
+    },
+  );
+
+  test(
+    'merges saved snapshot specs with catalog data by backend product ID',
+    () async {
+      final options = {
+        ComponentSlot.cpu: [
+          _part(
+            slot: ComponentSlot.cpu,
+            id: 'ryzen-5700',
+            backendId: 12,
+            name: 'AMD Ryzen 7 5700',
+            specs: const {'socket': 'AM4', 'tdp': '65 W'},
+          ),
+        ],
+        ComponentSlot.motherboard: [
+          _part(
+            slot: ComponentSlot.motherboard,
+            id: 'b550-board',
+            backendId: 13,
+            name: 'B550 AM4 DDR4',
+            specs: const {'socket': 'AM4', 'memory': 'DDR4'},
+          ),
+        ],
+        ComponentSlot.ram: [
+          _part(
+            slot: ComponentSlot.ram,
+            id: 'ddr4-ram',
+            backendId: 14,
+            name: '8 GB DDR4 RAM',
+            specs: const {'type': 'DDR4'},
+          ),
+        ],
+        ComponentSlot.gpu: [
+          _part(
+            slot: ComponentSlot.gpu,
+            id: 'rx-9070',
+            backendId: 15,
+            name: 'Radeon RX 9070',
+            specs: const {'tdp_reference_w': '220 W'},
+          ),
+        ],
+      };
+      final bloc = _bloc(options);
+      addTearDown(bloc.close);
+
+      bloc.add(
+        BuilderBuildLoaded({
+          ComponentSlot.cpu: _part(
+            slot: ComponentSlot.cpu,
+            id: '12',
+            backendId: 12,
+            name: 'AMD Ryzen 7 5700',
+            specs: const {'cores': '8'},
+          ),
+          ComponentSlot.motherboard: _part(
+            slot: ComponentSlot.motherboard,
+            id: '13',
+            backendId: 13,
+            name: 'B550 AM4 DDR4',
+            specs: const {'chipset': 'B550'},
+          ),
+          ComponentSlot.ram: _part(
+            slot: ComponentSlot.ram,
+            id: '14',
+            backendId: 14,
+            name: '8 GB DDR4 RAM',
+            specs: const {'capacity_gb': '8'},
+          ),
+          ComponentSlot.gpu: _part(
+            slot: ComponentSlot.gpu,
+            id: '15',
+            backendId: 15,
+            name: 'Radeon RX 9070',
+            specs: const {'vram': '16 GB'},
+          ),
+        }),
+      );
+      final state = await bloc.stream.firstWhere(
+        (state) =>
+            state.build?.parts[ComponentSlot.cpu]?.specs['socket'] == 'AM4',
+      );
+
+      expect(
+        state.build!.parts[ComponentSlot.motherboard]!.specs['memory'],
+        'DDR4',
+      );
+      expect(state.build!.parts[ComponentSlot.ram]!.specs['type'], 'DDR4');
+      expect(
+        state.build!.parts[ComponentSlot.gpu]!.specs['tdp_reference_w'],
+        '220 W',
+      );
+      expect(
+        state.build!.warnings.map((warning) => warning.id),
+        isNot(contains('CPU_SOCKET_UNKNOWN')),
+      );
+      expect(
+        state.build!.warnings.map((warning) => warning.id),
+        isNot(contains('RAM_TYPE_UNKNOWN')),
+      );
+      expect(
+        state.build!.warnings.map((warning) => warning.id),
+        isNot(contains('POWER_ESTIMATE_INCOMPLETE')),
+      );
     },
   );
 

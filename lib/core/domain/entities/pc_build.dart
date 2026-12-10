@@ -44,6 +44,52 @@ extension ComponentSlotX on ComponentSlot {
   };
 }
 
+int estimatedPartPowerDraw(ComponentSlot slot, Map<String, String> specs) {
+  if (slot == ComponentSlot.psu) return 0;
+  final keys = switch (slot) {
+    ComponentSlot.cpu => const [
+      'tdp',
+      'power_draw_w',
+      'wattage',
+      'power_draw',
+      'power',
+    ],
+    ComponentSlot.gpu => const [
+      'tdp',
+      'power_draw_w',
+      'wattage',
+      'power_draw',
+      'power',
+      'tdp_reference_w',
+    ],
+    _ => const [
+      'tdp',
+      'power_draw_w',
+      'wattage',
+      'power_draw',
+      'power',
+      'tdp_reference_w',
+    ],
+  };
+  for (final key in keys) {
+    for (final entry in specs.entries) {
+      if (entry.key.toLowerCase() != key) continue;
+      final match = RegExp(r'\d+').firstMatch(entry.value);
+      if (match != null) return int.parse(match.group(0)!);
+    }
+  }
+  return switch (slot) {
+    ComponentSlot.cpu => 125,
+    ComponentSlot.motherboard => 45,
+    ComponentSlot.gpu => 250,
+    ComponentSlot.ram => 10,
+    ComponentSlot.psu => 0,
+    ComponentSlot.pcCase => 0,
+    ComponentSlot.cooler => 10,
+    ComponentSlot.storage => 8,
+  };
+}
+
 class BuildPart extends Equatable {
   const BuildPart({
     required this.id,
@@ -54,6 +100,7 @@ class BuildPart extends Equatable {
     required this.price,
     required this.stores,
     required this.powerDraw,
+    this.backendId,
     this.imageAsset,
     this.imageUrl,
     this.specs = const {},
@@ -65,6 +112,7 @@ class BuildPart extends Equatable {
   });
 
   final String id;
+  final int? backendId;
   final ComponentSlot slot;
   final String name;
   final String brand;
@@ -83,6 +131,7 @@ class BuildPart extends Equatable {
 
   BuildPart copyWith({bool? recommended}) => BuildPart(
     id: id,
+    backendId: backendId,
     slot: slot,
     name: name,
     brand: brand,
@@ -103,6 +152,7 @@ class BuildPart extends Equatable {
   @override
   List<Object?> get props => [
     id,
+    backendId,
     slot,
     name,
     brand,

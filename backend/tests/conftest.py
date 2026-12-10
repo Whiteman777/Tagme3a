@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.pool import StaticPool
 
+from app.core.config import settings
 from app.core.db import Base, get_db
 from app.core.security import decode_token
 from app.main import app
@@ -25,6 +26,11 @@ from app.models.user import UserRole
 
 TEST_UID = "test-firebase-uid"
 ADMIN_UID = "test-admin-uid"
+
+
+@pytest.fixture(autouse=True)
+def disable_external_recommendation_ai(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "GEMINI_API_KEY", "")
 
 
 @pytest.fixture

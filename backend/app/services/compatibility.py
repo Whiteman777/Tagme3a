@@ -495,7 +495,7 @@ def evaluate_build(components: Sequence[ComponentLike]) -> CompatibilityReport:
 
         if cpu:
             cooler_tdp = _int(_spec(cooler, "tdp_rating", "tdp", "max_tdp"))
-            cpu_tdp = _int(_spec(cpu, "tdp", "power_draw_w"))
+            cpu_tdp = _int(_spec(cpu, "tdp", "power_draw_w", "wattage", "power_draw", "power"))
             if cooler_tdp is not None and cpu_tdp is not None and cooler_tdp < cpu_tdp:
                 issues.append(
                     _issue(
@@ -507,33 +507,60 @@ def evaluate_build(components: Sequence[ComponentLike]) -> CompatibilityReport:
                     )
                 )
 
-    cpu_tdp = _int(_spec(cpu, "tdp", "power_draw_w", "wattage")) if cpu else None
-    gpu_tdp = _int(_spec(gpu, "tdp", "power_draw_w", "wattage")) if gpu else None
+    cpu_tdp = (
+        _int(_spec(cpu, "tdp", "power_draw_w", "wattage", "power_draw", "power"))
+        if cpu
+        else None
+    )
+    gpu_tdp = (
+        _int(_spec(gpu, "tdp", "power_draw_w", "wattage", "power_draw", "power"))
+        if gpu
+        else None
+    )
     gpu_reference_tdp = _int(_spec(gpu, "tdp_reference_w")) if gpu else None
     minimum_gpu_psu = _int(_spec(gpu, "minimum_psu_w")) if gpu else None
     if gpu_tdp is None and gpu_reference_tdp is not None:
         gpu_tdp = gpu_reference_tdp
-        issues.append(
-            _issue(
-                "warning",
-                "GPU_POWER_REFERENCE",
-                "Reference GPU power is used because exact add-in-card power is unavailable; "
-                "actual card power may vary by model.",
-                "gpu",
+    other_power_defaults = {
+        ProductCategory.MOTHERBOARD: 45,
+        ProductCategory.RAM: 10,
+        ProductCategory.COOLER: 10,
+        ProductCategory.STORAGE: 8,
+        ProductCategory.CASE: 0,
+    }
+    other_component_power = 0
+    for category, component in by_category.items():
+        if category in {ProductCategory.CPU, ProductCategory.GPU, ProductCategory.PSU}:
+            continue
+        component_power = _int(
+            _spec(
+                component,
+                "tdp",
+                "power_draw_w",
+                "wattage",
+                "power_draw",
+                "power",
+                "tdp_reference_w",
             )
         )
+        other_component_power += (
+            component_power
+            if component_power is not None
+            else other_power_defaults.get(category, 0)
+        )
+
     estimated_load = None
     recommended_psu = minimum_gpu_psu
     if cpu and (gpu or has_integrated_graphics(cpu)):
         if cpu_tdp is not None and gpu_tdp is not None:
-            estimated_load = cpu_tdp + gpu_tdp + 75
+            estimated_load = cpu_tdp + gpu_tdp + 75 + other_component_power
             calculated_psu = max(
                 300,
                 math.ceil(estimated_load * _PSU_HEADROOM / _PSU_ROUNDING_W) * _PSU_ROUNDING_W,
             )
             recommended_psu = max(calculated_psu, minimum_gpu_psu or 0)
         elif cpu_tdp is not None and gpu is None:
-            estimated_load = cpu_tdp + 75
+            estimated_load = cpu_tdp + 75 + other_component_power
             recommended_psu = max(
                 300,
                 math.ceil(estimated_load * _PSU_HEADROOM / _PSU_ROUNDING_W) * _PSU_ROUNDING_W,
@@ -550,7 +577,7 @@ def evaluate_build(components: Sequence[ComponentLike]) -> CompatibilityReport:
             )
 
     if psu:
-        psu_wattage = _int(_spec(psu, "wattage", "power_w", "watts"))
+        psu_wattage = _int(_spec(psu, "wattage", "power_w", "watts", "watt"))
         if psu_wattage is None:
             issues.append(
                 _issue(

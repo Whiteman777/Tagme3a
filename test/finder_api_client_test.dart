@@ -10,9 +10,11 @@ FinderApiClient _clientReturning(
   Map<String, dynamic> payload, {
   void Function(http.Request request)? onRequest,
   int statusCode = 200,
+  String? language,
 }) {
   return FinderApiClient(
     baseUrl: 'http://test.local',
+    language: language,
     client: MockClient((request) async {
       onRequest?.call(request);
       return http.Response(
@@ -28,29 +30,44 @@ void main() {
   group('FinderApiClient', () {
     test('requests laptop recommendations and parses the payload', () async {
       http.Request? captured;
-      final client = _clientReturning({
-        'lower_budget_egp': '48900',
-        'upper_budget_egp': '89900',
-        'minimum_budget_egp': '37900',
-        'recommendations': [
-          {
-            'product_id': 7,
-            'name': 'Lenovo LOQ 15IRX9',
-            'brand': 'Lenovo',
-            'price_egp': '55999.00',
-            'score': 87.6,
-            'merchant_key': 'sigma',
-            'offer_url': 'https://sigma.example/loq',
-            'spec_coverage': 0.82,
-            'reasons': ['أداء قوي مقابل السعر'],
-            'warnings': <String>[],
-            'breakdown': [
-              {'label': 'المعالج', 'raw': 'Intel Core i7-13650HX'},
-              {'label': 'كارت الشاشة', 'raw': 'RTX 4060 8GB'},
-            ],
-          },
-        ],
-      }, onRequest: (request) => captured = request);
+      final client = _clientReturning(
+        {
+          'lower_budget_egp': '48900',
+          'upper_budget_egp': '89900',
+          'minimum_budget_egp': '37900',
+          'recommendations': [
+            {
+              'product_id': 7,
+              'name': 'Lenovo LOQ 15IRX9',
+              'brand': 'Lenovo',
+              'price_egp': '55999.00',
+              'score': 87.6,
+              'merchant_key': 'sigma',
+              'offer_url': 'https://sigma.example/loq',
+              'image_url': 'https://images.example.test/loq.jpg',
+              'explanation': 'The graphics fit this workload.',
+              'explanation_source': 'ai',
+              'sources': [
+                {
+                  'id': 'product:7',
+                  'label': 'sigma',
+                  'url': 'https://sigma.example/loq',
+                },
+                {'id': 'invalid', 'label': 'bad', 'url': 'javascript:alert(1)'},
+              ],
+              'spec_coverage': 0.82,
+              'reasons': ['أداء قوي مقابل السعر'],
+              'warnings': <String>[],
+              'breakdown': [
+                {'label': 'المعالج', 'raw': 'Intel Core i7-13650HX'},
+                {'label': 'كارت الشاشة', 'raw': 'RTX 4060 8GB'},
+              ],
+            },
+          ],
+        },
+        onRequest: (request) => captured = request,
+        language: 'ar',
+      );
 
       final result = await client.recommend(
         const FinderRequest(
@@ -68,6 +85,7 @@ void main() {
 
       expect(captured, isNotNull);
       expect(captured!.method, 'GET');
+      expect(captured!.headers['accept-language'], 'ar');
       expect(captured!.url.path, '/api/v1/laptops/recommend');
       expect(captured!.url.queryParameters['budget'], '60000');
       expect(captured!.url.queryParameters['use_case'], 'gaming');
@@ -98,11 +116,45 @@ void main() {
       expect(laptop.priceEgp, 55999);
       expect(laptop.fitScore, 88);
       expect(laptop.merchantKey, 'sigma');
+      expect(laptop.imageUrl, 'https://images.example.test/loq.jpg');
       expect(laptop.specCoverage, 0.82);
       expect(laptop.specs, hasLength(2));
       expect(laptop.specs.first, 'المعالج: Intel Core i7-13650HX');
       expect(laptop.reasons, ['أداء قوي مقابل السعر']);
+      expect(laptop.explanation, 'The graphics fit this workload.');
+      expect(laptop.explanationSource, 'ai');
+      expect(laptop.sources, hasLength(1));
+      expect(laptop.sources.single.url, 'https://sigma.example/loq');
     });
+
+    test(
+      'accepts a slow backend response within the explanation timeout budget',
+      () async {
+        final client = FinderApiClient(
+          baseUrl: 'http://test.local',
+          client: MockClient((_) async {
+            await Future<void>.delayed(const Duration(seconds: 6));
+            return http.Response(
+              jsonEncode({'recommendations': <Object>[]}),
+              200,
+              headers: {'content-type': 'application/json; charset=utf-8'},
+            );
+          }),
+        );
+
+        final result = await client.recommend(
+          const FinderRequest(
+            budget: 60000,
+            device: FinderDevice.laptop,
+            usages: [FinderUsage.gaming],
+          ),
+        );
+
+        expect(result.fromBackend, isTrue);
+        expect(result.laptops, isEmpty);
+      },
+      timeout: const Timeout(Duration(seconds: 12)),
+    );
 
     test('posts the desktop budget and parses compatible builds', () async {
       http.Request? captured;
@@ -115,6 +167,15 @@ void main() {
             'total_egp': '72500.00',
             'compatible': true,
             'complete': true,
+            'explanation': 'The selected components pass compatibility checks.',
+            'explanation_source': 'deterministic',
+            'sources': [
+              {
+                'id': 'product:2',
+                'label': 'compumarts',
+                'url': 'https://compumarts.example/cpu',
+              },
+            ],
             'estimated_load_w': 420,
             'recommended_psu_w': 600,
             'score': 93.2,
@@ -195,6 +256,8 @@ void main() {
         'RAM_CAPACITY_FALLBACK|ram',
       ]);
       expect(build.components, hasLength(2));
+      expect(build.explanation, contains('compatibility'));
+      expect(build.sources.single.label, 'compumarts');
       expect(
         build.components.first.imageUrl,
         'https://images.example.test/i5.jpg',

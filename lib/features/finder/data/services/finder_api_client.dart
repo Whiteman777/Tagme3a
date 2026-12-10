@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ui' show PlatformDispatcher;
 
 import 'package:http/http.dart' as http;
 
@@ -14,13 +15,27 @@ class FinderApiClient {
   FinderApiClient({
     http.Client? client,
     String? baseUrl,
-    this.timeout = const Duration(seconds: 5),
+    this.language,
+    this.languageProvider,
+    this.timeout = const Duration(seconds: 15),
   }) : _client = client ?? http.Client(),
        _baseUrl = baseUrl ?? ApiConfig.baseUrl;
 
   final http.Client _client;
   final String _baseUrl;
+  final String? language;
+  final Future<String?> Function()? languageProvider;
   final Duration timeout;
+  Future<Map<String, String>> get _headers async {
+    final preferred =
+        language ??
+        await languageProvider?.call() ??
+        PlatformDispatcher.instance.locale.languageCode;
+    return {
+      'Accept': 'application/json',
+      'Accept-Language': preferred.toLowerCase().startsWith('ar') ? 'ar' : 'en',
+    };
+  }
 
   Future<FinderResult> recommend(FinderRequest request) async {
     final device = request.device ?? FinderDevice.desktop;
@@ -47,7 +62,7 @@ class FinderApiClient {
       },
     );
     final response = await _client
-        .get(uri, headers: const {'Accept': 'application/json'})
+        .get(uri, headers: await _headers)
         .timeout(timeout);
     _ensureOk(response);
 
@@ -71,10 +86,7 @@ class FinderApiClient {
     final response = await _client
         .post(
           uri,
-          headers: const {
-            'Accept': 'application/json',
-            'Content-Type': 'application/json',
-          },
+          headers: {...await _headers, 'Content-Type': 'application/json'},
           body: jsonEncode({
             'budget_egp': request.budget,
             'use_case': request.primaryUseCase.wireValue,
@@ -160,10 +172,14 @@ class FinderApiClient {
       score: _toDouble(json['score']) ?? 0,
       merchantKey: _string(json['merchant_key']),
       offerUrl: _string(json['offer_url']),
+      imageUrl: _string(json['image_url'] ?? json['imageUrl']),
       specCoverage: _toDouble(json['spec_coverage']),
       specs: specs,
       reasons: _stringList(json['reasons']),
       warnings: _stringList(json['warnings']),
+      explanation: _string(json['explanation']) ?? '',
+      explanationSource: _string(json['explanation_source']) ?? 'deterministic',
+      sources: _parseSources(json['sources'], fallbackUrl: json['offer_url']),
     );
   }
 
@@ -281,6 +297,7 @@ class FinderApiClient {
         if (message != null && message.isNotEmpty) issues.add(message);
       }
     }
+    final sources = _parseSources(json['sources']);
 
     return FinderBuild(
       components: components,
@@ -292,8 +309,57 @@ class FinderApiClient {
       score: _toDouble(json['score']),
       issues: issues,
       overBudgetBy: total > request.budget ? total - request.budget : 0,
+      explanation: _string(json['explanation']) ?? '',
+      explanationSource: _string(json['explanation_source']) ?? 'deterministic',
+      sources: sources.isNotEmpty
+          ? sources
+          : _parseSources([
+              for (final component in components)
+                if (component.offerUrl case final url?)
+                  {
+                    'id': 'product:${component.productId ?? component.name}',
+                    'label': component.merchantKey ?? 'Merchant offer',
+                    'url': url,
+                  },
+            ]),
     );
   }
+}
+
+List<FinderSource> _parseSources(Object? value, {Object? fallbackUrl}) {
+  final sources = <FinderSource>[];
+  if (value is List) {
+    for (final row in value.whereType<Map<String, dynamic>>()) {
+      final url = _safeHttpUrl(row['url']);
+      if (url == null) continue;
+      sources.add(
+        FinderSource(
+          id: _string(row['id']) ?? url,
+          label: _string(row['label']) ?? 'Merchant offer',
+          url: url,
+        ),
+      );
+    }
+  }
+  if (sources.isEmpty) {
+    final url = _safeHttpUrl(fallbackUrl);
+    if (url != null) {
+      sources.add(FinderSource(id: url, label: 'Merchant offer', url: url));
+    }
+  }
+  return List.unmodifiable(sources);
+}
+
+String? _safeHttpUrl(Object? raw) {
+  final text = _string(raw);
+  if (text == null) return null;
+  final uri = Uri.tryParse(text);
+  if (uri == null ||
+      !{'http', 'https'}.contains(uri.scheme.toLowerCase()) ||
+      uri.host.isEmpty) {
+    return null;
+  }
+  return uri.toString();
 }
 
 String _buildIdentity(FinderBuild build) {

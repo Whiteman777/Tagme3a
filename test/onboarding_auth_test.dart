@@ -96,17 +96,16 @@ void main() {
     expect(find.text('أهلاً بيك في تجميعة'), findsOneWidget);
   });
 
-  testWidgets('guest can continue from auth into the app', (tester) async {
+  testWidgets('auth does not offer continuing as a guest', (tester) async {
     final preferences = InMemoryAppPreferences();
     await _pumpApp(tester, preferences: preferences);
 
     await tester.tap(find.text('تخطي'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('متابعة كزائر'));
-    await tester.pumpAndSettle();
 
-    expect(find.text('الرئيسية'), findsOneWidget);
-    expect(preferences.guest, isTrue);
+    expect(find.text('أهلاً بيك في تجميعة'), findsOneWidget);
+    expect(find.text('متابعة كزائر'), findsNothing);
+    expect(preferences.guest, isFalse);
   });
 
   testWidgets('email sign in opens the app shell', (tester) async {
@@ -240,6 +239,8 @@ void main() {
           )
           .first,
     );
+    await tester.ensureVisible(find.byKey(const Key('account-sign-out')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const Key('account-sign-out')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('تسجيل الخروج').last);

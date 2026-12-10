@@ -6,7 +6,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/app_routes.dart';
 import '../../../../core/domain/entities/product_category.dart';
 import '../../../../core/presentation/load_status.dart';
-import '../../../../core/presentation/widgets/app_buttons.dart';
 import '../../../../core/presentation/widgets/app_snack.dart';
 import '../../../../core/presentation/widgets/empty_state.dart';
 import '../../../../core/presentation/widgets/page_top_bar.dart';
@@ -123,11 +122,6 @@ class _CatalogPageState extends State<CatalogPage> {
               title: l10n.catalogTitle,
               subtitle: l10n.catalogSubtitle,
               actions: [
-                CircleIconButton(
-                  icon: Icons.notifications_none_rounded,
-                  badge: '3',
-                  onTap: () => Navigator.of(context).push(AppRoutes.alerts()),
-                ),
                 ProfileAvatarButton(
                   key: const ValueKey('store-profile-avatar'),
                   photoUrl: photoUrl,

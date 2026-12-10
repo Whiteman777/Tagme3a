@@ -276,7 +276,7 @@ abstract class AppLocalizations {
   /// No description provided for @helpDescription.
   ///
   /// In en, this message translates to:
-  /// **'Price alerts and help based on product and price information available in Tagme3a.'**
+  /// **'Help based on product and price information available in Tagme3a.'**
   String get helpDescription;
 
   /// No description provided for @done.
@@ -516,13 +516,13 @@ abstract class AppLocalizations {
   /// No description provided for @saveBuildsAlerts.
   ///
   /// In en, this message translates to:
-  /// **'Sign in to save your builds and price alerts.'**
+  /// **'Sign in to save your builds.'**
   String get saveBuildsAlerts;
 
   /// No description provided for @signUpSaveBuilds.
   ///
   /// In en, this message translates to:
-  /// **'Create an account to save your builds and price alerts.'**
+  /// **'Create an account to save your builds.'**
   String get signUpSaveBuilds;
 
   /// No description provided for @fullName.
@@ -1586,6 +1586,36 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'MVP app · Live data and stores when available'**
   String get appDisclaimer;
+
+  /// No description provided for @aboutDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Tagme3a helps you compare local PC and laptop prices, plan compatible builds, and keep your saved picks in one place.'**
+  String get aboutDescription;
+
+  /// No description provided for @aboutCompareFeature.
+  ///
+  /// In en, this message translates to:
+  /// **'Compare current offers from local stores'**
+  String get aboutCompareFeature;
+
+  /// No description provided for @aboutBuildFeature.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan PC builds with component compatibility in mind'**
+  String get aboutBuildFeature;
+
+  /// No description provided for @aboutLaptopFeature.
+  ///
+  /// In en, this message translates to:
+  /// **'Find laptops matched to your budget and needs'**
+  String get aboutLaptopFeature;
+
+  /// No description provided for @aboutPriceDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'Prices and availability may change. Confirm the latest details with the store.'**
+  String get aboutPriceDisclaimer;
 
   /// No description provided for @guestMode.
   ///
@@ -4360,6 +4390,24 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Tagme3a user'**
   String get unknownUser;
+
+  /// No description provided for @recommendationExplanation.
+  ///
+  /// In en, this message translates to:
+  /// **'Why this recommendation?'**
+  String get recommendationExplanation;
+
+  /// No description provided for @merchantOffer.
+  ///
+  /// In en, this message translates to:
+  /// **'Merchant offer'**
+  String get merchantOffer;
+
+  /// No description provided for @builderExplanationFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'Based on the requested use case, budget and compatibility checks.'**
+  String get builderExplanationFallback;
 }
 
 class _AppLocalizationsDelegate

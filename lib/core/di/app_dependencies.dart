@@ -1,6 +1,4 @@
 import '../../core/data/store_api_client.dart';
-import '../../features/alerts/data/repositories/alerts_repository_impl.dart';
-import '../../features/alerts/domain/repositories/alerts_repository.dart';
 import '../../features/auth/data/repositories/fake_auth_repository.dart';
 import '../../features/auth/data/repositories/unavailable_auth_repository.dart';
 import '../../features/auth/domain/repositories/auth_repository.dart';
@@ -29,7 +27,7 @@ import '../storage/app_preferences.dart';
 ///
 /// [AppDependencies.mock] is test-only and fully offline.
 /// [AppDependencies.live] points catalog, product details, builder, laptops,
-/// finder and alerts at FastAPI/Firebase-backed repositories.
+/// and finder at FastAPI-backed repositories.
 class AppDependencies {
   const AppDependencies({
     required this.homeRepository,
@@ -37,7 +35,6 @@ class AppDependencies {
     required this.productRepository,
     required this.builderRepository,
     required this.laptopsRepository,
-    required this.alertsRepository,
     required this.finderRepository,
     required this.authRepository,
     required this.preferences,
@@ -49,7 +46,6 @@ class AppDependencies {
   final ProductRepository productRepository;
   final BuilderRepository builderRepository;
   final LaptopsRepository laptopsRepository;
-  final AlertsRepository alertsRepository;
   final FinderRepository finderRepository;
   final AuthRepository authRepository;
   final AppPreferences preferences;
@@ -74,7 +70,6 @@ class AppDependencies {
       productRepository: ProductRepositoryImpl(ProductMockDataSource()),
       builderRepository: builderRepository,
       laptopsRepository: laptopsRepository,
-      alertsRepository: AlertsRepositoryImpl(AlertsMockDataSource()),
       finderRepository: FinderRepositoryImpl(
         laptopsRepository: laptopsRepository,
         builderRepository: builderRepository,
@@ -94,6 +89,7 @@ class AppDependencies {
     AppPreferences? preferences,
   }) {
     final client = apiClient ?? StoreApiClient();
+    final appPreferences = preferences ?? SharedPreferencesAppPreferences();
     final laptopsRepository = LaptopsRepositoryImpl(
       LaptopsApiDataSource(client),
     );
@@ -107,14 +103,13 @@ class AppDependencies {
       productRepository: ProductRepositoryImpl(ProductApiDataSource(client)),
       builderRepository: builderRepository,
       laptopsRepository: laptopsRepository,
-      alertsRepository: AlertsRepositoryImpl(AlertsApiDataSource()),
       finderRepository: FinderRepositoryImpl(
-        apiClient: FinderApiClient(),
+        apiClient: FinderApiClient(languageProvider: appPreferences.getLocale),
         laptopsRepository: laptopsRepository,
         builderRepository: builderRepository,
       ),
       authRepository: authRepository ?? const UnavailableAuthRepository(),
-      preferences: preferences ?? SharedPreferencesAppPreferences(),
+      preferences: appPreferences,
       savedBuildRepository: SavedBuildRepository(),
     );
   }

@@ -71,13 +71,14 @@ class BuilderApiDataSource implements BuilderDataSource {
     required bool recommended,
   }) {
     final wattage = slot == ComponentSlot.psu
-        ? _specInt(product.specs, const ['wattage', 'watt'])
+        ? _specInt(product.specs, const ['wattage', 'power_w', 'watts', 'watt'])
         : null;
     final minimumPsuW = slot == ComponentSlot.gpu
         ? _specInt(product.specs, const ['minimum_psu_w'])
         : null;
     return BuildPart(
       id: product.id,
+      backendId: product.backendId,
       slot: slot,
       name: product.name,
       brand: product.brand,
@@ -87,15 +88,7 @@ class BuilderApiDataSource implements BuilderDataSource {
       specs: product.specs,
       price: product.price,
       stores: product.stores,
-      powerDraw: slot == ComponentSlot.psu
-          ? 0
-          : _specInt(product.specs, const [
-                  'tdp',
-                  'tdp_reference_w',
-                  'power_draw',
-                  'power',
-                ]) ??
-                _defaultPowerDraw(slot),
+      powerDraw: estimatedPartPowerDraw(slot, product.specs),
       wattage: wattage,
       minimumPsuW: minimumPsuW,
       recommended: recommended,
@@ -117,7 +110,7 @@ class BuilderMockDataSource implements BuilderDataSource {
         ComponentSlot.motherboard: _moboAsus,
         ComponentSlot.gpu: _gpu4070,
         ComponentSlot.ram: _ramCorsair,
-        ComponentSlot.psu: _psu650,
+        ComponentSlot.psu: _psu850,
         ComponentSlot.storage: _storage1tb,
       }),
       warnings: const [],
@@ -386,14 +379,3 @@ int? _specInt(Map<String, String> specs, List<String> keys) {
   }
   return null;
 }
-
-int _defaultPowerDraw(ComponentSlot slot) => switch (slot) {
-  ComponentSlot.cpu => 125,
-  ComponentSlot.motherboard => 45,
-  ComponentSlot.gpu => 250,
-  ComponentSlot.ram => 10,
-  ComponentSlot.psu => 0,
-  ComponentSlot.pcCase => 0,
-  ComponentSlot.cooler => 10,
-  ComponentSlot.storage => 8,
-};

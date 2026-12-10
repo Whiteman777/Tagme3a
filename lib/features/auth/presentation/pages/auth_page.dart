@@ -14,13 +14,8 @@ import '../widgets/auth_text_field.dart';
 import '../widgets/google_sign_in_button.dart';
 
 class AuthPage extends StatefulWidget {
-  const AuthPage({
-    super.key,
-    this.onContinueAsGuest,
-    this.popOnSuccess = false,
-  });
+  const AuthPage({super.key, this.popOnSuccess = false});
 
-  final VoidCallback? onContinueAsGuest;
   final bool popOnSuccess;
 
   @override
@@ -365,13 +360,6 @@ class _AuthPageState extends State<AuthPage> {
                         const AuthGoogleSignInRequested(),
                       ),
                     ),
-                    if (widget.onContinueAsGuest != null) ...[
-                      const SizedBox(height: 10),
-                      TextButton(
-                        onPressed: busy ? null : widget.onContinueAsGuest,
-                        child: Text(l10n.continueAsGuest),
-                      ),
-                    ],
                     if (_isSignUp) ...[
                       const SizedBox(height: 12),
                       Text(

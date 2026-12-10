@@ -11,7 +11,6 @@ import '../../../../core/presentation/widgets/app_snack.dart';
 import '../../../../core/presentation/widgets/empty_state.dart';
 import '../../../../core/presentation/widgets/section_header.dart';
 import '../../../../core/presentation/widgets/surface_card.dart';
-import '../../../../core/presentation/widgets/tag_pill.dart';
 import '../../../../core/presentation/load_status.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -105,7 +104,6 @@ class _HomePageState extends State<HomePage> {
           children: [
             HomeHeader(
               onSearchTap: () => Navigator.of(context).push(AppRoutes.search()),
-              onAlertsTap: () => Navigator.of(context).push(AppRoutes.alerts()),
               onProfileTap: () => context.read<NavigationCubit>().select(
                 NavigationCubit.accountTab,
               ),

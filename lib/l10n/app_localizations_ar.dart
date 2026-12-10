@@ -98,7 +98,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get helpDescription =>
-      'إشعارات الأسعار والمساعدة المبنية على بيانات المنتجات والأسعار المتاحة في تجميعة.';
+      'مساعدة مبنية على بيانات المنتجات والأسعار المتاحة في تجميعة.';
 
   @override
   String get done => 'تمام';
@@ -224,10 +224,10 @@ class AppLocalizationsAr extends AppLocalizations {
   String get createYourAccount => 'اعمل حسابك في دقيقة';
 
   @override
-  String get saveBuildsAlerts => 'سجّل دخولك عشان تحفظ تجميعاتك وتنبيهاتك.';
+  String get saveBuildsAlerts => 'سجّل دخولك عشان تحفظ تجميعاتك.';
 
   @override
-  String get signUpSaveBuilds => 'خطوة واحدة وتقدر تحفظ تجميعاتك وتنبيهاتك.';
+  String get signUpSaveBuilds => 'خطوة واحدة وتقدر تحفظ تجميعاتك.';
 
   @override
   String get fullName => 'اسمك الكامل';
@@ -820,6 +820,23 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get appDisclaimer => 'تطبيق MVP · بيانات ومتاجر مباشرة عند التوفر';
+
+  @override
+  String get aboutDescription =>
+      'تساعدك تجميعة على مقارنة أسعار أجهزة الكمبيوتر المحمول ومكونات الكمبيوتر في مصر، وتجهيز تجميعات متوافقة، والاحتفاظ باختياراتك في مكان واحد.';
+
+  @override
+  String get aboutCompareFeature => 'قارن أحدث العروض من المتاجر المحلية';
+
+  @override
+  String get aboutBuildFeature => 'خطط لتجميعة كمبيوتر مع مراعاة توافق القطع';
+
+  @override
+  String get aboutLaptopFeature => 'اعثر على لابتوب مناسب لميزانيتك واحتياجاتك';
+
+  @override
+  String get aboutPriceDisclaimer =>
+      'قد تتغير الأسعار وحالة التوفر. تأكد من أحدث التفاصيل لدى المتجر.';
 
   @override
   String get guestMode => 'وضع الزائر';
@@ -2468,6 +2485,16 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get unknownUser => 'مستخدم تجميعة';
+
+  @override
+  String get recommendationExplanation => 'لماذا نرشح هذا الاختيار؟';
+
+  @override
+  String get merchantOffer => 'عرض المتجر';
+
+  @override
+  String get builderExplanationFallback =>
+      'بناءً على الاستخدام والميزانية وفحوصات التوافق.';
 }
 
 /// The translations for Arabic, as used in Egypt (`ar_EG`).
@@ -2563,7 +2590,7 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get helpDescription =>
-      'إشعارات الأسعار والمساعدة المبنية على بيانات المنتجات والأسعار المتاحة في تجميعة.';
+      'مساعدة مبنية على بيانات المنتجات والأسعار المتاحة في تجميعة.';
 
   @override
   String get done => 'تمام';
@@ -2689,10 +2716,10 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String get createYourAccount => 'اعمل حسابك في دقيقة';
 
   @override
-  String get saveBuildsAlerts => 'سجّل دخولك عشان تحفظ تجميعاتك وتنبيهاتك.';
+  String get saveBuildsAlerts => 'سجّل دخولك عشان تحفظ تجميعاتك.';
 
   @override
-  String get signUpSaveBuilds => 'خطوة واحدة وتقدر تحفظ تجميعاتك وتنبيهاتك.';
+  String get signUpSaveBuilds => 'خطوة واحدة وتقدر تحفظ تجميعاتك.';
 
   @override
   String get fullName => 'اسمك الكامل';
@@ -3258,6 +3285,23 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
 
   @override
   String get appDisclaimer => 'تطبيق MVP · بيانات ومتاجر مباشرة عند التوفر';
+
+  @override
+  String get aboutDescription =>
+      'تجميعة بتساعدك تقارن أسعار قطع الكمبيوتر واللابتوبات في مصر، وتخطط لتجميعة متوافقة، وتحفظ اختياراتك في مكان واحد.';
+
+  @override
+  String get aboutCompareFeature => 'قارن أحدث العروض من المتاجر المحلية';
+
+  @override
+  String get aboutBuildFeature => 'خطط لتجميعة كمبيوتر مع مراعاة توافق القطع';
+
+  @override
+  String get aboutLaptopFeature => 'اختار لابتوب مناسب لميزانيتك واحتياجاتك';
+
+  @override
+  String get aboutPriceDisclaimer =>
+      'الأسعار والتوافر ممكن يتغيروا، فتأكد من أحدث التفاصيل لدى المتجر.';
 
   @override
   String get guestMode => 'وضع الزائر';
@@ -4329,4 +4373,14 @@ class AppLocalizationsArEg extends AppLocalizationsAr {
   String finderBudgetMinimum(String amount) {
     return 'ارفع ميزانيتك: أقل ميزانية لخيار مناسب هي $amount.';
   }
+
+  @override
+  String get recommendationExplanation => 'ليه بنرشح الاختيار ده؟';
+
+  @override
+  String get merchantOffer => 'عرض المتجر';
+
+  @override
+  String get builderExplanationFallback =>
+      'حسب الاستخدام والميزانية وفحوصات التوافق.';
 }

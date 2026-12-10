@@ -1,8 +1,9 @@
 """Deterministic PC builder endpoints and saved builds."""
 
+import logging
 from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -41,8 +42,14 @@ from app.services.builds import (
     to_read,
     update_saved_build,
 )
+from app.services.recommendation_explanations import explain_recommendations
 
 router = APIRouter(prefix="/builder", tags=["builder"])
+logger = logging.getLogger(__name__)
+
+
+def _compatible_builds(reports: list[BuildReport]) -> list[BuildReport]:
+    return [report for report in reports if report.compatible]
 
 
 def _recommendation_read(row: SavedRecommendationRow) -> SavedRecommendationRead:
@@ -83,6 +90,7 @@ async def validate_build(
 )
 async def optimize_build(
     data: BuildOptimizeRequest,
+    request: Request,
     db: AsyncSession = Depends(get_db),
 ) -> BuildOptimizeResponse:
     results = await optimize_builds(
@@ -108,13 +116,57 @@ async def optimize_build(
         local_warranty=data.local_warranty,
         pickup_or_shipping=data.pickup_or_shipping,
     )
+    reports = [report_from_result(result) for result in results]
+    builds = _compatible_builds(reports)
+    if len(builds) != len(reports):
+        logger.error(
+            "Optimizer produced %d incompatible build(s); excluding them from response",
+            len(reports) - len(builds),
+        )
+
+    explanation_entries = []
+    for index, report in enumerate(builds):
+        claims: dict[str, object] = {
+            "budget_fit" if (report.total_egp or 0) <= data.budget_egp else "over_budget": (
+                report.total_egp or 0,
+                data.budget_egp,
+            ),
+            "compatible" if report.compatible else "incompatible": True,
+            "complete" if report.complete else "incomplete": True,
+        }
+        for component in report.components:
+            claims[f"part:{component.category.value}"] = (
+                component.category.value,
+                component.name,
+            )
+        explanation_entries.append(
+            {
+                "id": f"build:{index}",
+                "claims": claims,
+                "sources": {
+                    f"product:{component.product_id}": component.offer_url
+                    for component in report.components
+                    if component.offer_url
+                },
+            }
+        )
+    explanations = await explain_recommendations(
+        explanation_entries,
+        language=request.headers.get("accept-language", "en"),
+    )
+    for index, report in enumerate(builds):
+        explanation = explanations.get(f"build:{index}", {})
+        builds[index] = BuildReport.model_validate(
+            {**report.model_dump(), **explanation}
+        )
+
     return BuildOptimizeResponse(
         budget_egp=data.budget_egp,
         use_case=data.use_case,
         lower_budget_egp=lower_budget,
         upper_budget_egp=upper_budget,
         minimum_budget_egp=minimum_budget,
-        builds=[report_from_result(result) for result in results],
+        builds=builds,
     )
 
 

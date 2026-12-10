@@ -1,32 +1,21 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/app_routes.dart';
-import '../../../../core/network/backend_auth_client.dart';
-import '../../../../core/notifications/fcm_token_service.dart';
 import '../../../../core/presentation/app_locale_controller.dart';
 import '../../../../core/presentation/widgets/app_buttons.dart';
 import '../../../../core/presentation/widgets/app_snack.dart';
 import '../../../../core/presentation/widgets/brand_wordmark.dart';
 import '../../../../core/presentation/widgets/profile_avatar.dart';
 import '../../../../core/presentation/widgets/tag_pill.dart';
-import '../../../../core/presentation/load_status.dart';
-import '../../../../core/storage/app_preferences.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
-import '../../../../core/utils/currency.dart';
-import '../../../alerts/presentation/bloc/alerts_bloc.dart';
-import '../../../alerts/presentation/bloc/alerts_event.dart';
-import '../../../alerts/domain/repositories/alerts_repository.dart';
 import '../../../auth/domain/entities/app_user.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../auth/presentation/bloc/auth_event.dart';
 import '../../../auth/presentation/bloc/auth_state.dart';
-import '../../../compare/presentation/bloc/compare_bloc.dart';
 import '../../../favorites/presentation/bloc/favorites_cubit.dart';
 import '../../../navigation/presentation/cubit/navigation_cubit.dart';
 import '../../../saved_builds/data/saved_build_repository.dart';
@@ -194,20 +183,13 @@ class _AccountPageState extends State<AccountPage> {
 
   Future<void> _refreshAccountData() async {
     if (!mounted) return;
-    final alertsBloc = context.read<AlertsBloc>();
-    final refreshCompleted = alertsBloc.stream.firstWhere(
-      (state) =>
-          state.status == LoadStatus.success ||
-          state.status == LoadStatus.failure,
-    );
     final savedBuilds = _savedBuildRepository.getAll();
     setState(() {
       _savedBuildsFuture = savedBuilds;
     });
-    alertsBloc.add(const AlertsStarted());
     context.read<AuthBloc>().add(const AuthStarted());
     try {
-      await Future.wait([refreshCompleted, savedBuilds]);
+      await savedBuilds;
     } catch (_) {
       if (!mounted) return;
       AppSnack.show(
@@ -230,8 +212,6 @@ class _AccountPageState extends State<AccountPage> {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final localeController = AppLocaleScope.of(context);
-    final alertsState = context.watch<AlertsBloc>().state;
-    final compareState = context.watch<CompareBloc>().state;
     final favoritesState = context.watch<FavoritesCubit>().state;
     final user = context.watch<AuthBloc>().state.user;
     return Scaffold(
@@ -246,8 +226,8 @@ class _AccountPageState extends State<AccountPage> {
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 26),
             children: [
               _ProfileHeader(
-                alertsCount: alertsState.enabledCount,
                 favoritesCount: favoritesState.favoriteIds.length,
+                buildCount: _savedBuildsFuture,
                 user: user,
               ),
               if (user == null) ...[
@@ -256,34 +236,6 @@ class _AccountPageState extends State<AccountPage> {
                   onSignIn: () => Navigator.of(context).push(AppRoutes.auth()),
                 ),
               ],
-              FutureBuilder<List<SavedRecommendation>>(
-                future: _savedBuildsFuture,
-                builder: (context, snapshot) {
-                  if (snapshot.hasError) {
-                    return Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: TextButton.icon(
-                        onPressed: _reloadSavedBuilds,
-                        icon: const Icon(Icons.refresh_rounded),
-                        label: Text(l10n.savedBuildLoadError),
-                      ),
-                    );
-                  }
-                  final builds = snapshot.data;
-                  if (builds == null || builds.isEmpty) {
-                    return const SizedBox.shrink();
-                  }
-                  return Padding(
-                    padding: const EdgeInsets.only(top: 16),
-                    child: _SavedBuildCard(
-                      item: builds.first,
-                      onOpen: () => context.read<NavigationCubit>().select(
-                        NavigationCubit.buildsTab,
-                      ),
-                    ),
-                  );
-                },
-              ),
               const SizedBox(height: 20),
               Text(
                 l10n.quickAccess,
@@ -295,61 +247,20 @@ class _AccountPageState extends State<AccountPage> {
                 ),
               ),
               const SizedBox(height: 10),
-              GridView.count(
+              SizedBox(
                 key: const Key('account-quick-access-grid'),
-                crossAxisCount: 2,
-                shrinkWrap: true,
-                padding: EdgeInsets.zero,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 10,
-                crossAxisSpacing: 10,
-                childAspectRatio: 2.4,
-                children: [
-                  _QuickCard(
-                    icon: Icons.notifications_active_outlined,
-                    title: l10n.priceAlerts,
-                    subtitle: l10n.trackedProducts(
-                      '${alertsState.alerts.length}',
-                    ),
-                    color: AppColors.primary,
-                    background: AppColors.softBlue,
-                    onTap: () => Navigator.of(context).push(AppRoutes.alerts()),
+                height: 64,
+                child: _QuickCard(
+                  icon: Icons.favorite_border_rounded,
+                  title: l10n.favorites,
+                  subtitle: l10n.savedItemsCount(
+                    favoritesState.favoriteIds.length.toString(),
                   ),
-                  _QuickCard(
-                    icon: Icons.favorite_border_rounded,
-                    title: l10n.favorites,
-                    subtitle: l10n.savedItemsCount(
-                      favoritesState.favoriteIds.length.toString(),
-                    ),
-                    color: AppColors.danger,
-                    background: AppColors.dangerSoft,
-                    onTap: () =>
-                        Navigator.of(context).push(AppRoutes.favorites()),
-                  ),
-                  _QuickCard(
-                    icon: Icons.compare_arrows_rounded,
-                    title: l10n.comparisons,
-                    subtitle: compareState.isEmpty
-                        ? l10n.startComparingProducts
-                        : l10n.selectedProductsCount(
-                            '${compareState.items.length}',
-                          ),
-                    color: AppColors.success,
-                    background: AppColors.successSoft,
-                    onTap: () =>
-                        Navigator.of(context).push(AppRoutes.compare()),
-                  ),
-                  _QuickCard(
-                    icon: Icons.show_chart_rounded,
-                    title: l10n.priceHistory,
-                    subtitle: l10n.trackLast30Days,
-                    color: AppColors.warning,
-                    background: AppColors.warningSoft,
-                    onTap: () => context.read<NavigationCubit>().select(
-                      NavigationCubit.storeTab,
-                    ),
-                  ),
-                ],
+                  color: AppColors.danger,
+                  background: AppColors.dangerSoft,
+                  onTap: () =>
+                      Navigator.of(context).push(AppRoutes.favorites()),
+                ),
               ),
               const SizedBox(height: 12),
               Text(
@@ -398,101 +309,12 @@ class _AccountPageState extends State<AccountPage> {
                     ),
                     const Divider(height: 1, indent: 52, endIndent: 14),
                     _MenuTile(
-                      icon: Icons.notifications_none_rounded,
-                      title: l10n.notifications,
-                      subtitle: l10n.priceAndOfferNotifications,
-                      onTap: () =>
-                          Navigator.of(context).push(AppRoutes.alerts()),
-                    ),
-                    const Divider(height: 1, indent: 52, endIndent: 14),
-                    _MenuTile(
-                      icon: Icons.fact_check_outlined,
-                      title: l10n.reviewListings,
-                      subtitle: l10n.reviewerTools,
-                      onTap: () =>
-                          Navigator.of(context).push(AppRoutes.reviewQueue()),
-                    ),
-                    const Divider(height: 1, indent: 52, endIndent: 14),
-                    _MenuTile(
-                      icon: Icons.help_outline_rounded,
-                      title: l10n.helpAndSupport,
-                      subtitle: l10n.faqContact,
-                      onTap: () => showModalBottomSheet<void>(
-                        context: context,
-                        backgroundColor: Colors.transparent,
-                        builder: (sheetContext) => Container(
-                          padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-                          decoration: BoxDecoration(
-                            color: AppColors.surface,
-                            borderRadius: BorderRadius.vertical(
-                              top: Radius.circular(26),
-                            ),
-                          ),
-                          child: SafeArea(
-                            top: false,
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 40,
-                                  height: 4,
-                                  decoration: BoxDecoration(
-                                    color: AppColors.lineStrong,
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                ),
-                                const SizedBox(height: 18),
-                                const Icon(
-                                  Icons.support_agent_rounded,
-                                  size: 42,
-                                  color: AppColors.primary,
-                                ),
-                                const SizedBox(height: 10),
-                                Text(
-                                  l10n.helpPrompt,
-                                  style: TextStyle(
-                                    fontFamily: AppTheme.fontFamily,
-                                    fontSize: 18,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.ink,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  l10n.helpDescription,
-                                  textAlign: TextAlign.center,
-                                  style: TextStyle(
-                                    fontFamily: AppTheme.fontFamily,
-                                    fontSize: 11,
-                                    height: 1.7,
-                                    fontWeight: FontWeight.w500,
-                                    color: AppColors.muted,
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
-                                LimeButton(
-                                  label: l10n.done,
-                                  icon: null,
-                                  expand: true,
-                                  onPressed: () =>
-                                      Navigator.of(sheetContext).pop(),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const Divider(height: 1, indent: 52, endIndent: 14),
-                    _MenuTile(
                       icon: Icons.info_outline_rounded,
                       title: l10n.aboutTagme3a,
                       subtitle: l10n.appVersion,
-                      onTap: () => showAboutDialog(
+                      onTap: () => showDialog<void>(
                         context: context,
-                        applicationName: l10n.appTitle,
-                        applicationVersion: '1.0.0',
-                        applicationLegalese: l10n.appLegalese,
+                        builder: (_) => _AboutTagme3aDialog(l10n: l10n),
                       ),
                     ),
                   ],
@@ -500,10 +322,6 @@ class _AccountPageState extends State<AccountPage> {
               ),
               if (user != null) ...[
                 const SizedBox(height: 18),
-                if (kDebugMode) ...[
-                  const _BackendDebugCard(key: ValueKey('backend-debug-panel')),
-                  const SizedBox(height: 18),
-                ],
                 OutlinedButton.icon(
                   key: const Key('account-sign-out'),
                   onPressed: () => _confirmSignOut(context),
@@ -669,13 +487,13 @@ class _AccountPageState extends State<AccountPage> {
 
 class _ProfileHeader extends StatelessWidget {
   const _ProfileHeader({
-    required this.alertsCount,
     required this.favoritesCount,
+    required this.buildCount,
     required this.user,
   });
 
-  final int alertsCount;
   final int favoritesCount;
+  final Future<List<SavedRecommendation>> buildCount;
   final AppUser? user;
 
   @override
@@ -809,9 +627,14 @@ class _ProfileHeader extends StatelessWidget {
           const SizedBox(height: 16),
           Row(
             children: [
-              _HeaderStat(value: '2', label: l10n.myBuildsLabel),
-              _HeaderDivider(),
-              _HeaderStat(value: '$alertsCount', label: l10n.activeAlertsLabel),
+              FutureBuilder<List<SavedRecommendation>>(
+                future: buildCount,
+                builder: (context, snapshot) => _HeaderStat(
+                  value: snapshot.data?.length.toString() ?? '—',
+                  label: l10n.myBuildsLabel,
+                  valueKey: const Key('account-my-builds-count'),
+                ),
+              ),
               _HeaderDivider(),
               _HeaderStat(
                 value: '$favoritesCount',
@@ -902,10 +725,11 @@ class _GuestSignInCard extends StatelessWidget {
 }
 
 class _HeaderStat extends StatelessWidget {
-  const _HeaderStat({required this.value, required this.label});
+  const _HeaderStat({required this.value, required this.label, this.valueKey});
 
   final String value;
   final String label;
+  final Key? valueKey;
 
   @override
   Widget build(BuildContext context) {
@@ -914,6 +738,7 @@ class _HeaderStat extends StatelessWidget {
         children: [
           Text(
             value,
+            key: valueKey,
             style: const TextStyle(
               fontFamily: AppTheme.fontFamily,
               fontSize: 17,
@@ -946,104 +771,6 @@ class _HeaderDivider extends StatelessWidget {
       width: 1,
       height: 26,
       color: Colors.white.withValues(alpha: 0.14),
-    );
-  }
-}
-
-class _SavedBuildCard extends StatelessWidget {
-  const _SavedBuildCard({required this.item, required this.onOpen});
-
-  final SavedRecommendation item;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: AppColors.accentSoft,
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Icon(
-                  Icons.memory_rounded,
-                  size: 19,
-                  color: AppColors.ink,
-                ),
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      item.name,
-                      style: TextStyle(
-                        fontFamily: AppTheme.fontFamily,
-                        fontSize: 12.5,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  item.kind == 'laptop' ? l10n.laptopDevice : l10n.desktopBuild,
-                  style: TextStyle(
-                    fontFamily: AppTheme.fontFamily,
-                    fontSize: 9.5,
-                    fontWeight: FontWeight.w500,
-                    color: AppColors.muted,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 6),
-              GestureDetector(
-                onTap: onOpen,
-                child: Row(
-                  children: [
-                    Text(
-                      l10n.openSavedBuild,
-                      style: TextStyle(
-                        fontFamily: AppTheme.fontFamily,
-                        fontSize: 9.5,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.primary,
-                      ),
-                    ),
-                    const SizedBox(width: 2),
-                    const Icon(
-                      Icons.arrow_back_rounded,
-                      size: 14,
-                      color: AppColors.primary,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }
@@ -1130,234 +857,6 @@ class _QuickCard extends StatelessWidget {
   }
 }
 
-class _BackendDebugCard extends StatefulWidget {
-  const _BackendDebugCard({super.key});
-
-  @override
-  State<_BackendDebugCard> createState() => _BackendDebugCardState();
-}
-
-class _BackendDebugCardState extends State<_BackendDebugCard> {
-  final _baseUrl = TextEditingController(text: 'http://10.0.2.2:8000');
-  String _status = 'backendDebugReady';
-  bool _busy = false;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadBaseUrl();
-  }
-
-  @override
-  void dispose() {
-    _baseUrl.dispose();
-    super.dispose();
-  }
-
-  Future<void> _loadBaseUrl() async {
-    final prefs = context.read<AppPreferences>();
-    final saved = await prefs.getBackendBaseUrl();
-    if (!mounted || saved == null || saved.isEmpty) return;
-    setState(() => _baseUrl.text = saved);
-  }
-
-  Future<void> _run(
-    Future<String> Function(String token, String baseUrl) action,
-  ) async {
-    final user = context.read<AuthBloc>().state.user;
-    if (user == null) return;
-    final baseUrl = _baseUrl.text.trim();
-    if (baseUrl.isEmpty) {
-      setState(() => _status = 'backendUrlRequired');
-      return;
-    }
-    setState(() {
-      _busy = true;
-      _status = 'backendDebugRunning';
-    });
-    try {
-      final prefs = context.read<AppPreferences>();
-      await prefs.setBackendBaseUrl(baseUrl);
-      final token = await user.getIdToken();
-      final message = await action(token, baseUrl);
-      if (!mounted) return;
-      setState(() => _status = message);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _status = 'backendDebugFailed|$e');
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _copyToken() => _run((token, _) async {
-    await Clipboard.setData(ClipboardData(text: token));
-    return 'firebaseIdTokenCopied';
-  });
-
-  Future<void> _copyFcmToken() async {
-    setState(() {
-      _busy = true;
-      _status = 'requestFcmTokenInProgress';
-    });
-    try {
-      final service = FcmTokenService();
-      final result = await service.getToken(requestPermission: true);
-      final status = result.permission?.authorizationStatus.name ?? 'unknown';
-      final token = result.token;
-      if (token == null || token.isEmpty) {
-        final err =
-            result.error ?? AppLocalizations.of(context)!.fcmTokenNotReturned;
-        if (!mounted) return;
-        setState(
-          () =>
-              _status = AppLocalizations.of(context)!
-                  .fcmTokenUnavailable(status, err),
-        );
-        return;
-      }
-      if (result.authorized) {
-        await context.read<AlertsRepository>().registerDeviceToken(
-          token,
-          fcmPlatformLabel(),
-        );
-      }
-      await Clipboard.setData(ClipboardData(text: token));
-      if (!mounted) return;
-      setState(() {
-        final l10n = AppLocalizations.of(context)!;
-        _status = result.authorized
-            ? l10n.fcmTokenCopiedAndRegistered(
-                status,
-                result.apnsToken ?? '-',
-                token,
-              )
-            : l10n.fcmTokenCopied(status, result.apnsToken ?? '-', token);
-      });
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _status = 'fcmTokenFailed|$e');
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
-  Future<void> _callMe() => _run((token, baseUrl) async {
-    final client = BackendAuthClient();
-    try {
-      final result = await client.me(baseUrl: baseUrl, idToken: token);
-      return 'GET /auth/me ${result.statusCode}\n${result.body}';
-    } finally {
-      client.close();
-    }
-  });
-
-  Future<void> _callSync() => _run((token, baseUrl) async {
-    final client = BackendAuthClient();
-    try {
-      final result = await client.sync(baseUrl: baseUrl, idToken: token);
-      return 'POST /auth/sync ${result.statusCode}\n${result.body}';
-    } finally {
-      client.close();
-    }
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context)!;
-    final status = switch (_status) {
-      'backendDebugReady' => l10n.backendDebugReady,
-      'backendUrlRequired' => l10n.backendUrlRequired,
-      'backendDebugRunning' => l10n.backendDebugRunning,
-      'firebaseIdTokenCopied' => l10n.firebaseIdTokenCopied,
-      'requestFcmTokenInProgress' => l10n.requestFcmTokenInProgress,
-      _ when _status.startsWith('backendDebugFailed|') =>
-        l10n.backendDebugFailed(
-          _status.substring('backendDebugFailed|'.length),
-        ),
-      _ when _status.startsWith('fcmTokenFailed|') => l10n.fcmTokenFailed(
-        _status.substring('fcmTokenFailed|'.length),
-      ),
-      _ => _status,
-    };
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.line),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            l10n.backendDebugTitle,
-            style: TextStyle(
-              fontFamily: AppTheme.fontFamily,
-              fontSize: 14,
-              fontWeight: FontWeight.w800,
-              color: AppColors.ink,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            l10n.backendDebugHelp,
-            style: TextStyle(
-              fontFamily: AppTheme.fontFamily,
-              fontSize: 11,
-              height: 1.6,
-              fontWeight: FontWeight.w500,
-              color: AppColors.muted,
-            ),
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            controller: _baseUrl,
-            decoration: InputDecoration(
-              labelText: l10n.backendBaseUrl,
-              hintText: 'http://10.0.2.2:8000',
-            ),
-          ),
-          const SizedBox(height: 10),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              OutlinedButton(
-                onPressed: _busy ? null : _copyToken,
-                child: Text(l10n.copyIdToken),
-              ),
-              OutlinedButton(
-                onPressed: _busy ? null : _copyFcmToken,
-                child: Text(l10n.copyFcmToken),
-              ),
-              OutlinedButton(
-                onPressed: _busy ? null : _callMe,
-                child: Text(l10n.testAuthMe),
-              ),
-              FilledButton(
-                onPressed: _busy ? null : _callSync,
-                child: Text(l10n.testAuthSync),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          SelectableText(
-            status,
-            style: TextStyle(
-              fontFamily: AppTheme.fontFamily,
-              fontSize: 11,
-              height: 1.6,
-              fontWeight: FontWeight.w500,
-              color: AppColors.ink,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _MenuTile extends StatelessWidget {
   const _MenuTile({
     super.key,
@@ -1365,14 +864,12 @@ class _MenuTile extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
-    this.trailing,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
   final VoidCallback onTap;
-  final Widget? trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -1412,7 +909,6 @@ class _MenuTile extends StatelessWidget {
                   ],
                 ),
               ),
-              if (trailing != null) trailing!,
               const SizedBox(width: 4),
               Icon(
                 Icons.chevron_left_rounded,
@@ -1423,6 +919,207 @@ class _MenuTile extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _AboutTagme3aDialog extends StatelessWidget {
+  const _AboutTagme3aDialog({required this.l10n});
+
+  final AppLocalizations l10n;
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      key: const Key('about-tagme3a-dialog'),
+      backgroundColor: AppColors.surface,
+      clipBehavior: Clip.antiAlias,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+              decoration: const BoxDecoration(gradient: AppColors.heroGradient),
+              child: Column(
+                children: [
+                  Container(
+                    width: 58,
+                    height: 58,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(19),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.22),
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.memory_rounded,
+                      size: 31,
+                      color: AppColors.accent,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    l10n.appTitle,
+                    style: const TextStyle(
+                      fontFamily: AppTheme.fontFamily,
+                      fontSize: 23,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 11,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.13),
+                      borderRadius: BorderRadius.circular(100),
+                    ),
+                    child: Text(
+                      l10n.appVersion,
+                      style: TextStyle(
+                        fontFamily: AppTheme.fontFamily,
+                        fontSize: 9,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white.withValues(alpha: 0.9),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    l10n.aboutDescription,
+                    style: TextStyle(
+                      fontFamily: AppTheme.fontFamily,
+                      fontSize: 11.5,
+                      height: 1.7,
+                      fontWeight: FontWeight.w500,
+                      color: AppColors.inkSoft,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  _AboutFeatureRow(
+                    icon: Icons.price_check_rounded,
+                    label: l10n.aboutCompareFeature,
+                  ),
+                  const SizedBox(height: 11),
+                  _AboutFeatureRow(
+                    icon: Icons.checklist_rounded,
+                    label: l10n.aboutBuildFeature,
+                  ),
+                  const SizedBox(height: 11),
+                  _AboutFeatureRow(
+                    icon: Icons.laptop_mac_rounded,
+                    label: l10n.aboutLaptopFeature,
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    padding: const EdgeInsets.all(11),
+                    decoration: BoxDecoration(
+                      color: AppColors.softBlue,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Icon(
+                          Icons.info_outline_rounded,
+                          size: 16,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            l10n.aboutPriceDisclaimer,
+                            style: TextStyle(
+                              fontFamily: AppTheme.fontFamily,
+                              fontSize: 9.5,
+                              height: 1.6,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.inkSoft,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Center(
+                    child: Text(
+                      l10n.appLegalese,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontFamily: AppTheme.fontFamily,
+                        fontSize: 8,
+                        fontWeight: FontWeight.w500,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: TextButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      child: Text(l10n.done),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _AboutFeatureRow extends StatelessWidget {
+  const _AboutFeatureRow({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: AppColors.accentSoft,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(icon, size: 18, color: AppColors.primary),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            label,
+            style: TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontSize: 10,
+              height: 1.5,
+              fontWeight: FontWeight.w700,
+              color: AppColors.ink,
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

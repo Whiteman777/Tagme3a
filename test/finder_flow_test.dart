@@ -15,6 +15,8 @@ import 'package:tagme3a/features/finder/presentation/bloc/finder_state.dart';
 import 'package:tagme3a/features/finder/presentation/pages/device_selection_page.dart';
 import 'package:tagme3a/features/finder/presentation/pages/finder_results_page.dart';
 import 'package:tagme3a/features/finder/presentation/pages/requirements_page.dart';
+import 'package:tagme3a/features/navigation/presentation/cubit/navigation_cubit.dart';
+import 'package:tagme3a/features/saved_builds/data/saved_build_repository.dart';
 import 'package:tagme3a/l10n/app_localizations.dart';
 
 class _StubFinderRepository implements FinderRepository {
@@ -561,5 +563,94 @@ void main() {
     expect(find.text('AMD Ryzen 5 7600'), findsOneWidget);
     expect(find.text('8 من 8'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('saving a recommended laptop returns to the home route', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(430, 932));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    final savedBuildStorage = <String, String>{};
+    final savedBuildRepository = SavedBuildRepository(
+      tokenProvider: () async => null,
+      readPreference: (key) async => savedBuildStorage[key],
+      writePreference: (key, value) async => savedBuildStorage[key] = value,
+    );
+
+    final bloc = FinderBloc(
+      repository: _StubFinderRepository(
+        (request) => FinderResult(
+          request: request,
+          laptops: const [
+            FinderLaptop(
+              id: 'laptop-1',
+              name: 'Lenovo LOQ 15IRX9',
+              brand: 'Lenovo',
+              priceEgp: 55999,
+              score: 88,
+              reasons: ['Strong performance'],
+            ),
+          ],
+        ),
+      ),
+    );
+    final navigationCubit = NavigationCubit()
+      ..select(NavigationCubit.buildsTab);
+    addTearDown(bloc.close);
+    addTearDown(navigationCubit.close);
+
+    bloc.add(const FinderDeviceChanged(FinderDevice.laptop));
+    bloc.add(const FinderUsageToggled(FinderUsage.gaming));
+    await bloc.stream.firstWhere((state) => state.request.isValid);
+    bloc.add(const FinderSubmitted());
+    await bloc.stream.firstWhere(
+      (state) => state.status == FinderStatus.success,
+    );
+
+    await tester.pumpWidget(
+      RepositoryProvider<SavedBuildRepository>.value(
+        value: savedBuildRepository,
+        child: BlocProvider<FinderBloc>.value(
+          value: bloc,
+          child: BlocProvider<NavigationCubit>.value(
+            value: navigationCubit,
+            child: MaterialApp(
+              theme: AppTheme.light,
+              locale: const Locale('en'),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: Builder(
+                builder: (context) => Scaffold(
+                  body: const Center(child: Text('Home route')),
+                  floatingActionButton: FloatingActionButton(
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (_) => const FinderResultsPage(),
+                      ),
+                    ),
+                    child: const Icon(Icons.search),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(FloatingActionButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Lenovo LOQ 15IRX9'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save to favorites'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text("Couldn't save the laptop. Please try again."),
+      findsNothing,
+    );
+    expect(find.text('Home route'), findsOneWidget);
+    expect(navigationCubit.state, NavigationCubit.homeTab);
   });
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../../../app/app_routes.dart';
 import '../../../../core/domain/entities/pc_build.dart';
@@ -15,6 +16,7 @@ import '../../../../l10n/app_localizations.dart';
 import '../../../../l10n/app_localizations_extensions.dart';
 import '../../../builder/presentation/bloc/builder_bloc.dart';
 import '../../../builder/presentation/bloc/builder_event.dart';
+import '../../../navigation/presentation/cubit/navigation_cubit.dart';
 import '../../../saved_builds/data/saved_build_repository.dart';
 import '../../../saved_builds/domain/saved_build.dart';
 import '../../domain/entities/finder_request.dart';
@@ -107,16 +109,6 @@ void _openInBuilder(BuildContext context, FinderBuild finderBuild) {
       return;
     }
 
-    final powerDraw = switch (slot) {
-      ComponentSlot.cpu => 125,
-      ComponentSlot.motherboard => 45,
-      ComponentSlot.gpu => 250,
-      ComponentSlot.ram => 10,
-      ComponentSlot.psu => 0,
-      ComponentSlot.pcCase => 0,
-      ComponentSlot.cooler => 10,
-      ComponentSlot.storage => 8,
-    };
     final wattageText = '${component.name} ${component.model ?? ''}';
     final wattageMatch = slot == ComponentSlot.psu
         ? RegExp(
@@ -128,6 +120,10 @@ void _openInBuilder(BuildContext context, FinderBuild finderBuild) {
       context.read<BuilderBloc>().state.options[slot],
       productId,
     );
+    final specs = <String, String>{
+      if (catalogPart != null) ...catalogPart.specs,
+      ...component.specs,
+    };
 
     parts[slot] = BuildPart(
       id: '$productId',
@@ -139,15 +135,19 @@ void _openInBuilder(BuildContext context, FinderBuild finderBuild) {
           'category|${component.slot == 'pc_case' ? 'case' : component.slot}',
       imageAsset: catalogPart?.imageAsset,
       imageUrl: component.imageUrl ?? catalogPart?.imageUrl,
-      specs: component.specs.isNotEmpty
-          ? component.specs
-          : catalogPart?.specs ?? const {},
+      specs: specs,
       price: price,
       stores: catalogPart?.stores ?? (component.merchantKey == null ? 0 : 1),
-      powerDraw: catalogPart?.powerDraw ?? powerDraw,
+      powerDraw: estimatedPartPowerDraw(slot, specs),
       wattage:
-          catalogPart?.wattage ?? int.tryParse(wattageMatch?.group(1) ?? ''),
-      minimumPsuW: catalogPart?.minimumPsuW,
+          _specInt(specs, const ['wattage', 'power_w', 'watts', 'watt']) ??
+          catalogPart?.wattage ??
+          int.tryParse(wattageMatch?.group(1) ?? ''),
+      minimumPsuW:
+          catalogPart?.minimumPsuW ??
+          (slot == ComponentSlot.gpu
+              ? _specInt(specs, const ['minimum_psu_w'])
+              : null),
       compatible: finderBuild.compatible,
       recommended: true,
       note: catalogPart?.note,
@@ -168,7 +168,18 @@ void _openInBuilder(BuildContext context, FinderBuild finderBuild) {
 
 BuildPart? _catalogPartFor(List<BuildPart>? options, int productId) {
   for (final part in options ?? const <BuildPart>[]) {
-    if (part.id == '$productId') return part;
+    if (part.id == '$productId' || part.backendId == productId) return part;
+  }
+  return null;
+}
+
+int? _specInt(Map<String, String> specs, List<String> keys) {
+  for (final key in keys) {
+    for (final entry in specs.entries) {
+      if (entry.key.toLowerCase() != key) continue;
+      final match = RegExp(r'\d+').firstMatch(entry.value);
+      if (match != null) return int.tryParse(match.group(0)!);
+    }
   }
   return null;
 }
@@ -513,6 +524,100 @@ class _BudgetGuidance extends StatelessWidget {
   }
 }
 
+class _RecommendationExplanation extends StatelessWidget {
+  const _RecommendationExplanation({required this.text, required this.sources});
+
+  final String text;
+  final List<FinderSource> sources;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context)!;
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: AppColors.softBlue,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.auto_awesome_rounded,
+                size: 14,
+                color: AppColors.primary,
+              ),
+              const SizedBox(width: 6),
+              Text(
+                l10n.recommendationExplanation,
+                style: TextStyle(
+                  fontFamily: AppTheme.fontFamily,
+                  fontSize: 9,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.ink,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 5),
+          Text(
+            text,
+            style: TextStyle(
+              fontFamily: AppTheme.fontFamily,
+              fontSize: 9,
+              height: 1.55,
+              fontWeight: FontWeight.w500,
+              color: AppColors.inkSoft,
+            ),
+          ),
+          if (sources.isNotEmpty) ...[
+            const SizedBox(height: 5),
+            Wrap(
+              spacing: 4,
+              runSpacing: 0,
+              children: [
+                for (final source in sources)
+                  TextButton.icon(
+                    onPressed: () async {
+                      final uri = Uri.tryParse(source.url);
+                      if (uri != null &&
+                          {'http', 'https'}.contains(uri.scheme) &&
+                          uri.host.isNotEmpty) {
+                        await launchUrl(
+                          uri,
+                          mode: LaunchMode.externalApplication,
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.open_in_new_rounded, size: 12),
+                    label: Text(l10n.merchantOffer),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.primary,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 2,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                      textStyle: TextStyle(
+                        fontFamily: AppTheme.fontFamily,
+                        fontSize: 8,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
 class _LaptopResultCard extends StatelessWidget {
   const _LaptopResultCard({
     required this.laptop,
@@ -725,6 +830,18 @@ class _LaptopResultCard extends StatelessWidget {
                         ),
                       ),
                     ],
+                  ),
+                ],
+                if (laptop.explanation.isNotEmpty ||
+                    laptop.sources.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  _RecommendationExplanation(
+                    text: laptop.explanation.isNotEmpty
+                        ? laptop.explanation
+                        : laptop.reasons.isNotEmpty
+                        ? l10n.localizedLaptopReason(laptop.reasons.first)
+                        : l10n.laptopRecommendationDisclaimer,
+                    sources: laptop.sources,
                   ),
                 ],
                 const SizedBox(height: 10),
@@ -1030,6 +1147,7 @@ Future<void> _confirmAndSaveDesktop(
               'model': component.model,
               'price_egp': component.priceEgp,
               'merchant_key': component.merchantKey,
+              'image_url': component.imageUrl,
             },
           )
           .toList(growable: false),
@@ -1042,7 +1160,7 @@ Future<void> _confirmAndSaveDesktop(
   );
 
   try {
-    final saved = await SavedBuildRepository().save(item);
+    final saved = await context.read<SavedBuildRepository>().save(item);
     if (!context.mounted) return;
     AppSnack.show(
       context,
@@ -1066,7 +1184,7 @@ Future<void> _confirmAndSaveLaptop(
   final l10n = AppLocalizations.of(context)!;
   final name = await _showSaveNameDialog(
     context: context,
-    initialName: laptop.name,
+    initialName: normalizeSavedRecommendationName(laptop.name),
     title: l10n.saveLaptopTitle,
     label: l10n.laptopChoiceName,
     hint: l10n.laptopNameExample,
@@ -1083,6 +1201,7 @@ Future<void> _confirmAndSaveLaptop(
       'brand': laptop.brand,
       'model_name': laptop.name,
       'price_egp': laptop.priceEgp,
+      'image_url': laptop.imageUrl,
       'match_percent': laptop.fitScore,
       'merchant_key': laptop.merchantKey,
       'offer_url': laptop.offerUrl,
@@ -1093,13 +1212,7 @@ Future<void> _confirmAndSaveLaptop(
   );
 
   try {
-    await SavedBuildRepository().save(item);
-    if (!context.mounted) return;
-    AppSnack.show(
-      context,
-      l10n.savedToMyBuilds(name),
-      icon: Icons.bookmark_added_rounded,
-    );
+    await context.read<SavedBuildRepository>().save(item);
   } catch (_) {
     if (!context.mounted) return;
     AppSnack.show(
@@ -1107,7 +1220,16 @@ Future<void> _confirmAndSaveLaptop(
       l10n.saveLaptopFailed,
       icon: Icons.error_outline_rounded,
     );
+    return;
   }
+  if (!context.mounted) return;
+  AppSnack.show(
+    context,
+    l10n.savedToMyBuilds(name),
+    icon: Icons.bookmark_added_rounded,
+  );
+  context.read<NavigationCubit>().goHome();
+  Navigator.of(context).popUntil((route) => route.isFirst);
 }
 
 Future<String?> _showSaveNameDialog({
@@ -1151,7 +1273,9 @@ class _SaveNameDialogState extends State<_SaveNameDialog> {
   @override
   void initState() {
     super.initState();
-    _nameController = TextEditingController(text: widget.initialName);
+    _nameController = TextEditingController(
+      text: normalizeSavedRecommendationName(widget.initialName),
+    );
   }
 
   @override
@@ -1167,6 +1291,7 @@ class _SaveNameDialogState extends State<_SaveNameDialog> {
       content: TextField(
         controller: _nameController,
         autofocus: true,
+        maxLength: savedRecommendationNameMaxLength,
         decoration: InputDecoration(
           labelText: widget.label,
           hintText: widget.hint,
@@ -1180,7 +1305,8 @@ class _SaveNameDialogState extends State<_SaveNameDialog> {
         ),
         FilledButton(
           onPressed: () =>
-              Navigator.of(context).pop(_nameController.text.trim()),
+              Navigator.of(context)
+                  .pop(normalizeSavedRecommendationName(_nameController.text)),
           child: Text(AppLocalizations.of(context)!.saveAction),
         ),
       ],
@@ -1430,6 +1556,16 @@ class _BuildResultCardState extends State<_BuildResultCard> {
                   ),
                 ],
               ),
+            ),
+          ],
+          if (finderBuild.explanation.isNotEmpty ||
+              finderBuild.sources.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            _RecommendationExplanation(
+              text: finderBuild.explanation.isNotEmpty
+                  ? finderBuild.explanation
+                  : l10n.builderExplanationFallback,
+              sources: finderBuild.sources,
             ),
           ],
           const SizedBox(height: 12),

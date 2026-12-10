@@ -33,6 +33,13 @@ class Settings(BaseSettings):
     MEILI_MASTER_KEY: str = ""
     MEILI_INDEX: str = "products"
 
+    # Optional Gemini recommendation explanations.
+    GEMINI_API_KEY: str = ""
+    GEMINI_MODEL: str = "gemini-4-hydrogen"
+    RECOMMENDATION_AI_TIMEOUT_SECONDS: float = Field(
+        default=10.0, gt=0, le=10.0
+    )
+
     # Firebase
     FIREBASE_PROJECT_ID: str = ""
     # Path to a service-account JSON file, or the JSON content itself.

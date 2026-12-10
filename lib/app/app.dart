@@ -1,22 +1,15 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import '../core/di/app_dependencies.dart';
-import '../core/notifications/push_notification_service.dart';
 import '../core/presentation/app_locale_controller.dart';
 import '../core/presentation/app_scroll_behavior.dart';
 import '../core/presentation/widgets/app_snack.dart';
 import '../core/storage/app_preferences.dart';
 import '../core/theme/app_colors.dart';
 import '../core/theme/app_theme.dart';
-import '../features/alerts/domain/repositories/alerts_repository.dart';
-import '../features/alerts/domain/usecases/get_price_alerts.dart';
-import '../features/alerts/presentation/bloc/alerts_bloc.dart';
-import '../features/alerts/presentation/bloc/alerts_event.dart';
 import '../features/auth/domain/repositories/auth_repository.dart';
 import '../features/auth/presentation/bloc/auth_bloc.dart';
 import '../features/auth/presentation/bloc/auth_event.dart';
@@ -59,27 +52,6 @@ class Tagme3aApp extends StatefulWidget {
 class _Tagme3aAppState extends State<Tagme3aApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
   final _messengerKey = GlobalKey<ScaffoldMessengerState>();
-  late final PushNotificationService _pushNotifications =
-      PushNotificationService(
-        alertsRepository: widget.dependencies.alertsRepository,
-        productRepository: widget.dependencies.productRepository,
-        navigatorKey: _navigatorKey,
-        messengerKey: _messengerKey,
-      );
-
-  @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      unawaited(_pushNotifications.start());
-    });
-  }
-
-  @override
-  void dispose() {
-    _pushNotifications.dispose();
-    super.dispose();
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -99,9 +71,6 @@ class _Tagme3aAppState extends State<Tagme3aApp> {
         ),
         RepositoryProvider<LaptopsRepository>.value(
           value: widget.dependencies.laptopsRepository,
-        ),
-        RepositoryProvider<AlertsRepository>.value(
-          value: widget.dependencies.alertsRepository,
         ),
         RepositoryProvider<FinderRepository>.value(
           value: widget.dependencies.finderRepository,
@@ -146,12 +115,6 @@ class _Tagme3aAppState extends State<Tagme3aApp> {
             create: (context) => LaptopsBloc(
               getLaptops: GetLaptops(context.read<LaptopsRepository>()),
             )..add(const LaptopsStarted()),
-          ),
-          BlocProvider(
-            create: (context) => AlertsBloc(
-              getPriceAlerts: GetPriceAlerts(context.read<AlertsRepository>()),
-              repository: context.read<AlertsRepository>(),
-            )..add(const AlertsStarted()),
           ),
           BlocProvider(
             create: (context) =>

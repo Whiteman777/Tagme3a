@@ -5,9 +5,10 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/app_routes.dart';
 import '../../../../core/domain/entities/laptop.dart';
+import '../../../../core/domain/entities/pc_build.dart';
 import '../../../../core/presentation/widgets/app_snack.dart';
-import '../../../../core/presentation/widgets/app_buttons.dart';
 import '../../../../core/presentation/widgets/profile_avatar.dart';
+import '../../../../core/presentation/widgets/product_artwork.dart';
 import '../../../../core/presentation/widgets/tag_pill.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -22,6 +23,7 @@ import '../../../../l10n/app_localizations_extensions.dart';
 import '../../../home/presentation/pages/home_page.dart';
 import '../../../laptops/presentation/bloc/laptops_bloc.dart';
 import '../../../laptops/presentation/pages/laptop_details_screen.dart';
+import '../../../laptops/presentation/widgets/laptop_artwork.dart';
 import '../../../saved_builds/data/saved_build_repository.dart';
 import '../../../saved_builds/domain/saved_build.dart';
 import '../../../saved_builds/domain/saved_build_mapper.dart';
@@ -496,14 +498,10 @@ class _SavedBuildsPageState extends State<SavedBuildsPage> {
                                               16,
                                             ),
                                           ),
-                                          child: Icon(
-                                            isLaptop
-                                                ? Icons.laptop_mac_rounded
-                                                : Icons.desktop_windows_rounded,
-                                            color: isLaptop
-                                                ? AppColors.primary
-                                                : AppColors.ink,
-                                            size: 25,
+                                          clipBehavior: Clip.antiAlias,
+                                          child: _SavedBuildArtwork(
+                                            item: item,
+                                            isLaptop: isLaptop,
                                           ),
                                         ),
                                         const SizedBox(width: 12),
@@ -633,6 +631,70 @@ class _SavedBuildsPageState extends State<SavedBuildsPage> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _SavedBuildArtwork extends StatelessWidget {
+  const _SavedBuildArtwork({required this.item, required this.isLaptop});
+
+  final SavedRecommendation item;
+  final bool isLaptop;
+
+  @override
+  Widget build(BuildContext context) {
+    final laptops = context.watch<LaptopsBloc>().state.allLaptops;
+    if (isLaptop) {
+      final laptopId = item.payload['laptop_id']?.toString();
+      final modelName = item.payload['model_name']?.toString().trim();
+      Laptop? laptop;
+      for (final candidate in laptops) {
+        if (candidate.id == laptopId) {
+          laptop = candidate;
+          break;
+        }
+      }
+      if (laptop == null && modelName != null && modelName.isNotEmpty) {
+        final normalizedModelName = modelName.toLowerCase();
+        for (final candidate in laptops) {
+          if (candidate.name.trim().toLowerCase() == normalizedModelName) {
+            laptop = candidate;
+            break;
+          }
+        }
+      }
+
+      final imageUrl = item.payload['image_url']?.toString().trim();
+      if (imageUrl != null && imageUrl.isNotEmpty) {
+        return Image.network(
+          imageUrl,
+          fit: BoxFit.contain,
+          errorBuilder: (_, _, _) => laptop == null
+              ? const Icon(Icons.laptop_mac_rounded, color: AppColors.primary)
+              : LaptopArtwork(laptop: laptop),
+        );
+      }
+      if (laptop != null) return LaptopArtwork(laptop: laptop);
+      return const Icon(Icons.laptop_mac_rounded, color: AppColors.primary);
+    }
+
+    final parts = restoreSavedDesktopBuild(
+      item,
+      context.watch<BuilderBloc>().state.options,
+    );
+    final casePart = parts[ComponentSlot.pcCase];
+    if (casePart == null) {
+      return const Icon(
+        Icons.desktop_windows_rounded,
+        color: AppColors.ink,
+        size: 25,
+      );
+    }
+    return PartArtwork(
+      imageAsset: casePart.imageAsset,
+      imageUrl: casePart.imageUrl,
+      fallbackIcon: Icons.desktop_windows_rounded,
+      size: 52,
     );
   }
 }

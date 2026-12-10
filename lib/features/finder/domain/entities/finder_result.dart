@@ -2,6 +2,21 @@ import 'package:equatable/equatable.dart';
 
 import 'finder_request.dart';
 
+class FinderSource extends Equatable {
+  const FinderSource({
+    required this.id,
+    required this.label,
+    required this.url,
+  });
+
+  final String id;
+  final String label;
+  final String url;
+
+  @override
+  List<Object?> get props => [id, label, url];
+}
+
 /// One part of a recommended desktop build.
 class FinderComponent extends Equatable {
   const FinderComponent({
@@ -71,6 +86,9 @@ class FinderBuild extends Equatable {
     this.overBudgetBy = 0,
     this.caseAlternatives = const [],
     this.gpuAlternatives = const [],
+    this.explanation = '',
+    this.explanationSource = 'deterministic',
+    this.sources = const [],
   });
 
   final List<FinderComponent> components;
@@ -84,6 +102,9 @@ class FinderBuild extends Equatable {
   final int overBudgetBy;
   final List<FinderComponent> caseAlternatives;
   final List<FinderBuild> gpuAlternatives;
+  final String explanation;
+  final String explanationSource;
+  final List<FinderSource> sources;
 
   bool get isOverBudget => overBudgetBy > 0;
 
@@ -93,6 +114,9 @@ class FinderBuild extends Equatable {
     int? overBudgetBy,
     List<FinderComponent>? caseAlternatives,
     List<FinderBuild>? gpuAlternatives,
+    String? explanation,
+    String? explanationSource,
+    List<FinderSource>? sources,
   }) {
     return FinderBuild(
       components: components ?? this.components,
@@ -106,6 +130,9 @@ class FinderBuild extends Equatable {
       overBudgetBy: overBudgetBy ?? this.overBudgetBy,
       caseAlternatives: caseAlternatives ?? this.caseAlternatives,
       gpuAlternatives: gpuAlternatives ?? this.gpuAlternatives,
+      explanation: explanation ?? this.explanation,
+      explanationSource: explanationSource ?? this.explanationSource,
+      sources: sources ?? this.sources,
     );
   }
 
@@ -122,6 +149,9 @@ class FinderBuild extends Equatable {
     overBudgetBy,
     caseAlternatives,
     gpuAlternatives,
+    explanation,
+    explanationSource,
+    sources,
   ];
 }
 
@@ -135,10 +165,14 @@ class FinderLaptop extends Equatable {
     required this.score,
     this.merchantKey,
     this.offerUrl,
+    this.imageUrl,
     this.specCoverage,
     this.specs = const [],
     this.reasons = const [],
     this.warnings = const [],
+    this.explanation = '',
+    this.explanationSource = 'deterministic',
+    this.sources = const [],
   });
 
   final String id;
@@ -148,10 +182,14 @@ class FinderLaptop extends Equatable {
   final double score;
   final String? merchantKey;
   final String? offerUrl;
+  final String? imageUrl;
   final double? specCoverage;
   final List<String> specs;
   final List<String> reasons;
   final List<String> warnings;
+  final String explanation;
+  final String explanationSource;
+  final List<FinderSource> sources;
 
   int get fitScore => score.round().clamp(0, 100);
 
@@ -164,10 +202,14 @@ class FinderLaptop extends Equatable {
     score,
     merchantKey,
     offerUrl,
+    imageUrl,
     specCoverage,
     specs,
     reasons,
     warnings,
+    explanation,
+    explanationSource,
+    sources,
   ];
 }
 

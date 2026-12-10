@@ -1,5 +1,11 @@
 import 'package:equatable/equatable.dart';
 
+const savedRecommendationNameMaxLength = 120;
+
+String normalizeSavedRecommendationName(String value) => String.fromCharCodes(
+  value.trim().runes.take(savedRecommendationNameMaxLength),
+);
+
 class SavedRecommendation extends Equatable {
   const SavedRecommendation({
     required this.id,

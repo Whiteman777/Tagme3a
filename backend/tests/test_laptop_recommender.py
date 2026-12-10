@@ -534,21 +534,17 @@ def test_fit_score_and_coverage_match_the_scored_dimensions(
     profile = score_laptop(candidate.product, use_case, priority)
     total_weight = sum(dimension.weight for dimension in profile.breakdown)
     observed_weight = sum(
-        dimension.weight
-        for dimension in profile.breakdown
-        if dimension.normalized is not None
+        dimension.weight for dimension in profile.breakdown if dimension.normalized is not None
     )
-    expected_score = sum(
-        dimension.contribution or 0.0 for dimension in profile.breakdown
-    )
+    expected_score = sum(dimension.contribution or 0.0 for dimension in profile.breakdown)
 
     assert profile.coverage == pytest.approx(observed_weight / total_weight, abs=0.0001)
     assert profile.score == pytest.approx(expected_score, abs=0.01)
     assert 0.0 <= profile.coverage <= 1.0
     assert 0.0 <= profile.score <= 100.0
-    assert sum(
-        dimension.effective_weight for dimension in profile.breakdown
-    ) == pytest.approx(1.0, abs=0.001)
+    assert sum(dimension.effective_weight for dimension in profile.breakdown) == pytest.approx(
+        1.0, abs=0.001
+    )
 
 
 async def _laptop_id(db: AsyncSession, slug: str) -> int:
@@ -582,11 +578,22 @@ async def test_recommend_api_ranks_seeded_laptops(client: AsyncClient, seeded: N
     ]
     scores = [item["score"] for item in body["recommendations"]]
     assert scores == sorted(scores, reverse=True)
+    assert "top-ranked result" in body["recommendations"][0]["explanation"]
     for item in body["recommendations"]:
         assert Decimal(item["price_egp"]) <= Decimal("60000")
         assert item["reasons"]
         assert item["breakdown"]
         assert item["merchant_key"] == "sigma"
+        assert item["explanation"]
+        assert "strongest recorded score drivers" in item["explanation"]
+        assert item["explanation_source"] == "deterministic"
+        assert item["sources"] == [
+            {
+                "id": f"product:{item['product_id']}",
+                "label": str(item["product_id"]),
+                "url": item["offer_url"],
+            }
+        ]
 
     wider = await client.get(
         "/api/v1/laptops/recommend",
@@ -623,13 +630,10 @@ async def test_laptop_api_ranking_and_score_invariants_for_all_modes(
         assert 0.4 <= row["spec_coverage"] <= 1
         assert row["breakdown"]
         assert sum(
-            dimension["contribution"] or 0
-            for dimension in row["breakdown"]
+            dimension["contribution"] or 0 for dimension in row["breakdown"]
         ) == pytest.approx(row["score"], abs=0.05)
 
-    in_budget = [
-        row for row in rows if Decimal(row["price_egp"]) <= Decimal("100000")
-    ]
+    in_budget = [row for row in rows if Decimal(row["price_egp"]) <= Decimal("100000")]
     near_budget = [row for row in rows if Decimal(row["price_egp"]) > Decimal("100000")]
     if in_budget:
         assert len(near_budget) <= 1
@@ -692,8 +696,7 @@ async def test_recommend_api_returns_bounded_near_budget_laptop(
     assert [item["slug"] for item in body["recommendations"]] == ["laptop-zephyrus-g16"]
     assert Decimal(body["recommendations"][0]["price_egp"]) == Decimal("110000")
     assert any(
-        "exceeds it by EGP 10,000" in reason
-        for reason in body["recommendations"][0]["reasons"]
+        "exceeds it by EGP 10,000" in reason for reason in body["recommendations"][0]["reasons"]
     )
     assert Decimal(body["upper_budget_egp"]) == Decimal("110000")
     assert Decimal(body["minimum_budget_egp"]) == Decimal("110000")

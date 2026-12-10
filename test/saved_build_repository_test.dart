@@ -67,6 +67,48 @@ void main() {
     },
   );
 
+  test('bounds long laptop titles to the backend name limit', () async {
+    final requests = <http.Request>[];
+    final longName = 'Gaming laptop model name ' * 8;
+    final repository = _repository(
+      storage: {},
+      client: MockClient((request) async {
+        requests.add(request);
+        if (request.method == 'GET') return http.Response('[]', 200);
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        return http.Response(
+          jsonEncode({
+            'id': '43',
+            'name': body['name'],
+            'kind': body['kind'],
+            'payload': body['payload'],
+            'created_at': '2026-12-05T12:00:00Z',
+            'updated_at': '2026-12-05T12:00:00Z',
+          }),
+          201,
+        );
+      }),
+    );
+
+    final saved = await repository.save(
+      SavedRecommendation(
+        id: 'laptop-long-name',
+        name: longName,
+        kind: 'laptop',
+        createdAt: DateTime.utc(2026, 12, 5),
+        payload: {'laptop_id': '42', 'model_name': longName},
+      ),
+    );
+    final submitted = jsonDecode(requests.last.body) as Map<String, dynamic>;
+
+    expect(
+      (submitted['name'] as String).runes.length,
+      lessThanOrEqualTo(savedRecommendationNameMaxLength),
+    );
+    expect(saved.name, submitted['name']);
+    expect(saved.payload['model_name'], longName);
+  });
+
   test(
     'saving the same laptop twice returns the existing saved item',
     () async {

@@ -5,6 +5,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tagme3a/core/domain/entities/laptop.dart';
 import 'package:tagme3a/core/domain/entities/pc_build.dart';
+import 'package:tagme3a/core/constants/app_assets.dart';
 import 'package:tagme3a/core/theme/app_colors.dart';
 import 'package:tagme3a/core/theme/app_theme.dart';
 import 'package:tagme3a/features/auth/data/repositories/fake_auth_repository.dart';
@@ -15,6 +16,8 @@ import 'package:tagme3a/features/builder/presentation/bloc/builder_bloc.dart';
 import 'package:tagme3a/features/laptops/domain/repositories/laptops_repository.dart';
 import 'package:tagme3a/features/laptops/domain/usecases/get_laptops.dart';
 import 'package:tagme3a/features/laptops/presentation/bloc/laptops_bloc.dart';
+import 'package:tagme3a/features/laptops/presentation/bloc/laptops_event.dart';
+import 'package:tagme3a/features/laptops/presentation/widgets/laptop_artwork.dart';
 import 'package:tagme3a/features/navigation/presentation/pages/app_shell.dart';
 import 'package:tagme3a/features/navigation/presentation/cubit/navigation_cubit.dart';
 import 'package:tagme3a/features/saved_builds/data/saved_build_repository.dart';
@@ -38,8 +41,12 @@ class _StubBuilderRepository implements BuilderRepository {
 }
 
 class _StubLaptopsRepository implements LaptopsRepository {
+  _StubLaptopsRepository([this.laptops = const []]);
+
+  final List<Laptop> laptops;
+
   @override
-  Future<List<Laptop>> getLaptops() async => const [];
+  Future<List<Laptop>> getLaptops() async => laptops;
 }
 
 SavedBuildRepository _repository(Map<String, Object?> savedPayload) {
@@ -63,8 +70,9 @@ SavedBuildRepository _repository(Map<String, Object?> savedPayload) {
 
 Future<void> _pumpSavedBuilds(
   WidgetTester tester,
-  SavedBuildRepository repository,
-) async {
+  SavedBuildRepository repository, {
+  List<Laptop> laptops = const [],
+}) async {
   await tester.binding.setSurfaceSize(const Size(430, 932));
   addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -74,8 +82,12 @@ Future<void> _pumpSavedBuilds(
     getBuildOptions: GetBuildOptions(builderRepository),
   );
   final laptopsBloc = LaptopsBloc(
-    getLaptops: GetLaptops(_StubLaptopsRepository()),
+    getLaptops: GetLaptops(_StubLaptopsRepository(laptops)),
   );
+  if (laptops.isNotEmpty) {
+    laptopsBloc.add(const LaptopsStarted());
+    await laptopsBloc.stream.firstWhere((state) => state.allLaptops.isNotEmpty);
+  }
   final authRepository = FakeAuthRepository();
   final authBloc = AuthBloc(authRepository);
   final navigationCubit = NavigationCubit();
@@ -161,6 +173,43 @@ void main() {
     expect(find.text('Saved Ryzen 5 7600'), findsOneWidget);
     final exception = tester.takeException();
     expect(exception, isNull);
+  });
+
+  testWidgets('uses catalog laptop artwork when a saved photo is missing', (
+    tester,
+  ) async {
+    const laptop = Laptop(
+      id: 'catalog-id',
+      name: 'Lenovo LOQ 15IRX9',
+      brand: 'Lenovo',
+      imageAsset: AppAssets.laptop,
+      imageUrl: 'https://images.example.test/loq.jpg',
+      price: 55999,
+      processor: 'Intel Core i7',
+      gpu: 'RTX 4060',
+      ram: '16 GB',
+      storage: '1 TB SSD',
+      display: '15.6 inch',
+      rating: 0,
+      stores: 1,
+      inStock: true,
+      useCases: [LaptopUseCase.gaming],
+      useCaseScores: {LaptopUseCase.gaming: 90},
+    );
+    final repository = _repository({
+      'id': 'laptop-legacy',
+      'name': 'My saved laptop',
+      'kind': 'laptop',
+      'payload': {
+        'laptop_id': 'old-id',
+        'model_name': 'Lenovo LOQ 15IRX9',
+        'price_egp': 55999,
+      },
+    });
+    await _pumpSavedBuilds(tester, repository, laptops: const [laptop]);
+
+    final artwork = tester.widget<LaptopArtwork>(find.byType(LaptopArtwork));
+    expect(artwork.laptop.imageUrl, 'https://images.example.test/loq.jpg');
   });
 
   testWidgets('opens saved laptop details when the live model is unavailable', (

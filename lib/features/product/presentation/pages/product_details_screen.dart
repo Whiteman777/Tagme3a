@@ -15,13 +15,8 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/currency.dart';
 import '../../../../l10n/app_localizations.dart';
 import '../../../../l10n/app_localizations_extensions.dart';
-import '../../../alerts/presentation/bloc/alerts_bloc.dart';
-import '../../../alerts/presentation/bloc/alerts_event.dart';
-import '../../../alerts/presentation/bloc/alerts_state.dart';
 import '../../../builder/presentation/widgets/add_to_build_sheet.dart';
 import '../../../compare/domain/entities/compare_item.dart';
-import '../../../compare/presentation/bloc/compare_bloc.dart';
-import '../../../compare/presentation/bloc/compare_state.dart';
 import '../../../compare/presentation/compare_actions.dart';
 import '../../../favorites/presentation/bloc/favorites_cubit.dart';
 import '../../../product/domain/repositories/product_repository.dart';
@@ -67,151 +62,101 @@ class _ProductDetailsView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
-    return BlocListener<AlertsBloc, AlertsState>(
-      listenWhen: (previous, current) =>
-          previous.actionMessage != current.actionMessage ||
-          previous.errorMessage != current.errorMessage,
-      listener: (context, state) {
-        final rawMessage = state.actionMessage ?? state.errorMessage;
-        final message = rawMessage == null
-            ? null
-            : l10n.localizedAlertsMessage(rawMessage);
-        if (message == null) return;
-        AppSnack.show(
-          context,
-          message,
-          icon: state.errorMessage == null
-              ? Icons.notifications_active_rounded
-              : Icons.error_outline_rounded,
-        );
-      },
-      child: BlocBuilder<ProductBloc, ProductState>(
-        builder: (context, state) {
-          final product = state.product ?? preview;
-          return Scaffold(
-            backgroundColor: AppColors.background,
-            body: CustomScrollView(
-              slivers: [
-                SliverAppBar(
-                  pinned: true,
-                  elevation: 0,
-                  scrolledUnderElevation: 0.5,
-                  backgroundColor: AppColors.surface,
-                  surfaceTintColor: AppColors.surface,
-                  leadingWidth: 64,
-                  leading: Padding(
-                    padding: const EdgeInsetsDirectional.only(start: 16),
-                    child: Center(
-                      child: CircleIconButton(
-                        icon: Icons.arrow_forward_rounded,
-                        tooltip: l10n.back,
-                        onTap: () => Navigator.of(context).pop(),
-                      ),
+    return BlocBuilder<ProductBloc, ProductState>(
+      builder: (context, state) {
+        final product = state.product ?? preview;
+        return Scaffold(
+          backgroundColor: AppColors.background,
+          body: CustomScrollView(
+            slivers: [
+              SliverAppBar(
+                pinned: true,
+                elevation: 0,
+                scrolledUnderElevation: 0.5,
+                backgroundColor: AppColors.surface,
+                surfaceTintColor: AppColors.surface,
+                leadingWidth: 64,
+                leading: Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 16),
+                  child: Center(
+                    child: CircleIconButton(
+                      icon: Icons.arrow_back_rounded,
+                      tooltip: l10n.back,
+                      onTap: () => Navigator.of(context).pop(),
                     ),
                   ),
-                  titleSpacing: 6,
-                  title: Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          l10n.productDetailsTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontFamily: AppTheme.fontFamily,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.ink,
-                          ),
+                ),
+                titleSpacing: 6,
+                title: Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        l10n.productDetailsTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontFamily: AppTheme.fontFamily,
+                          fontSize: 16,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.ink,
                         ),
                       ),
-                      if (state.status == LoadStatus.loading) ...[
-                        const SizedBox(width: 8),
-                        const SizedBox(
-                          width: 12,
-                          height: 12,
-                          child: CircularProgressIndicator(strokeWidth: 1.8),
-                        ),
-                      ],
+                    ),
+                    if (state.status == LoadStatus.loading) ...[
+                      const SizedBox(width: 8),
+                      const SizedBox(
+                        width: 12,
+                        height: 12,
+                        child: CircularProgressIndicator(strokeWidth: 1.8),
+                      ),
                     ],
-                  ),
-                  actions: [
-                    BlocBuilder<CompareBloc, CompareState>(
-                      builder: (context, compareState) {
-                        final selected = compareState.contains(product.id);
-                        return CircleIconButton(
-                          icon: Icons.compare_arrows_rounded,
-                          tooltip: selected
-                              ? l10n.removeFromComparison
-                              : l10n.addToComparison,
-                          background: selected
-                              ? AppColors.accent
-                              : AppColors.surface,
-                          onTap: () => toggleCompare(
-                            context,
-                            CompareItem.fromProduct(product),
-                          ),
-                        );
-                      },
-                    ),
-                    const SizedBox(width: 8),
-                    CircleIconButton(
-                      icon: Icons.ios_share_rounded,
-                      tooltip: l10n.shareBuild,
-                      onTap: () => AppSnack.show(
-                        context,
-                        l10n.copiedProductLink(product.name),
-                        icon: Icons.link_rounded,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    BlocBuilder<FavoritesCubit, FavoritesState>(
-                      builder: (context, favorites) {
-                        final isFavorite = favorites.contains(product.id);
-                        return CircleIconButton(
-                          icon: isFavorite
-                              ? Icons.favorite_rounded
-                              : Icons.favorite_border_rounded,
-                          tooltip: isFavorite
-                              ? l10n.removeFromFavorites
-                              : l10n.addToFavorites,
-                          background: isFavorite
-                              ? AppColors.dangerSoft
-                              : AppColors.surface,
-                          foreground: isFavorite
-                              ? AppColors.danger
-                              : AppColors.inkSoft,
-                          onTap: () async {
-                            final saved = await context
-                                .read<FavoritesCubit>()
-                                .toggle(product);
-                            if (!context.mounted || !saved) return;
-                            AppSnack.show(
-                              context,
-                              isFavorite
-                                  ? l10n.removedProductFromFavorites(
-                                      product.name,
-                                    )
-                                  : l10n.addedProductToFavorites(product.name),
-                              icon: Icons.favorite_rounded,
-                            );
-                          },
-                        );
-                      },
-                    ),
-                    const SizedBox(width: 16),
                   ],
                 ),
-                SliverToBoxAdapter(child: _ProductBody(product: product)),
-              ],
-            ),
-            bottomNavigationBar: _BottomCta(
-              product: product,
-              savedBuildRepository: savedBuildRepository,
-            ),
-          );
-        },
-      ),
+                actions: [
+                  BlocBuilder<FavoritesCubit, FavoritesState>(
+                    builder: (context, favorites) {
+                      final isFavorite = favorites.contains(product.id);
+                      return CircleIconButton(
+                        icon: isFavorite
+                            ? Icons.favorite_rounded
+                            : Icons.favorite_border_rounded,
+                        tooltip: isFavorite
+                            ? l10n.removeFromFavorites
+                            : l10n.addToFavorites,
+                        background: isFavorite
+                            ? AppColors.dangerSoft
+                            : AppColors.surface,
+                        foreground: isFavorite
+                            ? AppColors.danger
+                            : AppColors.inkSoft,
+                        onTap: () async {
+                          final saved = await context
+                              .read<FavoritesCubit>()
+                              .toggle(product);
+                          if (!context.mounted || !saved) return;
+                          AppSnack.show(
+                            context,
+                            isFavorite
+                                ? l10n.removedProductFromFavorites(product.name)
+                                : l10n.addedProductToFavorites(product.name),
+                            icon: Icons.favorite_rounded,
+                          );
+                        },
+                      );
+                    },
+                  ),
+                  const SizedBox(width: 16),
+                ],
+              ),
+              SliverToBoxAdapter(child: _ProductBody(product: product)),
+            ],
+          ),
+          bottomNavigationBar: _BottomCta(
+            product: product,
+            savedBuildRepository: savedBuildRepository,
+          ),
+        );
+      },
     );
   }
 }
@@ -892,33 +837,6 @@ class _BottomCta extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: Row(
             children: [
-              SizedBox(
-                width: 52,
-                height: 50,
-                child: Material(
-                  color: AppColors.softBlue,
-                  borderRadius: BorderRadius.circular(16),
-                  child: InkWell(
-                    onTap: () {
-                      context.read<AlertsBloc>().add(
-                        AlertAddedForProduct(product),
-                      );
-                      AppSnack.show(
-                        context,
-                        l10n.addingAlertFor(product.name),
-                        icon: Icons.notifications_none_rounded,
-                      );
-                    },
-                    borderRadius: BorderRadius.circular(16),
-                    child: const Icon(
-                      Icons.notifications_none_rounded,
-                      color: AppColors.primary,
-                      size: 22,
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
               Expanded(
                 child: LimeButton(
                   label: product.isLaptop

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../core/domain/entities/product.dart';
 import '../features/admin/presentation/pages/admin_review_page.dart';
-import '../features/alerts/presentation/pages/alerts_page.dart';
 import '../features/auth/presentation/pages/auth_page.dart';
 import '../features/builder/presentation/pages/builder_page.dart';
 import '../features/catalog/presentation/pages/search_page.dart';
@@ -16,10 +15,6 @@ abstract final class AppRoutes {
     return MaterialPageRoute<void>(
       builder: (context) => ProductDetailsScreen(product: product),
     );
-  }
-
-  static Route<void> alerts() {
-    return MaterialPageRoute<void>(builder: (context) => const AlertsPage());
   }
 
   static Route<void> favorites() {

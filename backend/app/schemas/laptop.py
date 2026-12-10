@@ -2,10 +2,11 @@
 
 from decimal import Decimal
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from app.schemas.builder import BuildGpuPreference
+from app.schemas.builder import RecommendationSource
 
 
 class LaptopUseCase(StrEnum):
@@ -66,6 +67,9 @@ class LaptopRecommendation(BaseModel):
     reasons: list[str] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)
     breakdown: list[ScoreDimension] = Field(default_factory=list)
+    explanation: str = ""
+    explanation_source: Literal["ai", "deterministic"] = "deterministic"
+    sources: list[RecommendationSource] = Field(default_factory=list)
 
 
 class LaptopRecommendResponse(BaseModel):

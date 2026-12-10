@@ -24,12 +24,21 @@ class BuildCalculator {
     final estimatedWatts =
         75 + parts.values.fold<int>(0, (sum, part) => sum + part.powerDraw);
     if (cpu != null && gpu != null) {
-      final cpuPower = _specInt(cpu, const ['tdp', 'power_draw_w', 'wattage']);
-      final gpuPower = _specInt(gpu, const ['tdp', 'power_draw_w', 'wattage']);
+      final cpuPower = _specInt(cpu, const [
+        'tdp',
+        'power_draw_w',
+        'wattage',
+        'power_draw',
+        'power',
+      ]);
+      final gpuPower = _specInt(gpu, const [
+        'tdp',
+        'power_draw_w',
+        'wattage',
+        'power_draw',
+        'power',
+      ]);
       final gpuReferencePower = _specInt(gpu, const ['tdp_reference_w']);
-      if (gpuPower == null && gpuReferencePower != null) {
-        warnings.add(_issue('GPU_POWER_REFERENCE', BuildIssueSeverity.warning));
-      }
       if (cpuPower == null || (gpuPower == null && gpuReferencePower == null)) {
         warnings.add(
           _issue('POWER_ESTIMATE_INCOMPLETE', BuildIssueSeverity.warning),
@@ -48,7 +57,8 @@ class BuildCalculator {
       );
     } else {
       final psuWattage =
-          psu.wattage ?? _specInt(psu, const ['wattage', 'power_w', 'watts']);
+          psu.wattage ??
+          _specInt(psu, const ['wattage', 'power_w', 'watts', 'watt']);
       if (psuWattage == null) {
         warnings.add(_issue('PSU_WATTAGE_UNKNOWN', BuildIssueSeverity.warning));
       } else if (gpu != null && psuWattage < minimumRecommendedPsuW(parts)) {
@@ -264,7 +274,13 @@ class BuildCalculator {
         'tdp',
         'max_tdp',
       ]);
-      final cpuTdp = _specInt(cpu, const ['tdp', 'power_draw_w']);
+      final cpuTdp = _specInt(cpu, const [
+        'tdp',
+        'power_draw_w',
+        'wattage',
+        'power_draw',
+        'power',
+      ]);
       if (coolerTdp != null && cpuTdp != null && coolerTdp < cpuTdp) {
         warnings.add(_issue('COOLER_UNDERSIZED', BuildIssueSeverity.error));
       }

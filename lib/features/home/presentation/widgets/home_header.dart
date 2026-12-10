@@ -3,7 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../../core/presentation/widgets/brand_wordmark.dart';
-import '../../../../core/presentation/widgets/app_buttons.dart';
 import '../../../../core/presentation/widgets/profile_avatar.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/theme/app_theme.dart';
@@ -13,12 +12,10 @@ class HomeHeader extends StatelessWidget {
   const HomeHeader({
     super.key,
     required this.onSearchTap,
-    required this.onAlertsTap,
     required this.onProfileTap,
   });
 
   final VoidCallback onSearchTap;
-  final VoidCallback onAlertsTap;
   final VoidCallback onProfileTap;
 
   @override
@@ -39,15 +36,6 @@ class HomeHeader extends StatelessWidget {
                 children: [
                   const BrandWordmark(size: 25),
                   const Spacer(),
-                  CircleIconButton(
-                    icon: Icons.notifications_none_rounded,
-                    size: 36,
-                    iconSize: 18,
-                    onTap: onAlertsTap,
-                    badge: '3',
-                    tooltip: l10n.alerts,
-                  ),
-                  const SizedBox(width: 8),
                   ProfileAvatarButton(
                     key: const ValueKey('home-profile-avatar'),
                     photoUrl: photoUrl,
